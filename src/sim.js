@@ -1,6 +1,7 @@
 // Physics core: track, car spec and the time-stepped simulation.
 // Pure: no DOM, safe to test in Node.
 import { COST, G, RHO, KWH, STOP_X, TRACK, GRIP, BRAKE_HEAT, DRIVER, CORNER, EV, HYBRID, SIM, ESC } from './tuning.js';
+import { AERO_FIT } from './tuning.js'; // B05 aero
 import * as body from './spec/body.js';
 import * as power from './spec/power.js';
 import * as driver from './spec/driver.js';
@@ -35,10 +36,12 @@ export const tipLimit = ({ hcg, k }) => G * (CORNER.trackWidth / 2) / hcg * (1 -
 export const DEFAULT_DRIVER = { boldness: DRIVER.boldness, skill: 1 };
 
 /* the corner speed the driver aims for, m/s. They respect whichever comes first:
-   sliding or tipping, but a less skilled driver overestimates both. */
+   sliding or tipping, but a less skilled driver overestimates both.
+   B05 aero: downforce grows with speed², so grip does too: v² = q × (1 + D v²), solved for v². */
 export function cornerSpeed(c, radius, drv = DEFAULT_DRIVER) {
   const believed = Math.min(c.aLat, c.aTip) * (1 + DRIVER.misjudge * (1 - drv.skill));
-  return Math.sqrt(drv.boldness * believed * radius);
+  const q = drv.boldness * believed * radius, D = 0.5 * RHO * (c.ClA || 0) / (c.m * G);
+  return Math.sqrt(q / Math.max(1 - q * D, AERO_FIT.cornerFloor));
 }
 
 /* The spec pieces, in order. Each one's apply(state, spec) adds its own fields, mass items and costParts entry
@@ -105,6 +108,7 @@ export class Sim {
     // a hybrid's motor can't be stronger than its battery can feed (HYBRID.cRate), W
     this.motP = c.mot ? Math.min(c.mot.P, c.mot.kWh * HYBRID.cRate * 1000) : 0;
     this.accUsed = 0; // energy the pumps, fans and computers really got, J
+    this.dfMax = 0; this.drsT = 0; this.drs = false; this.dragAero = 0; // B05 aero: peak downforce (N), DRS open time (s), is it open now, drag energy from the aero parts (J, part of drag)
     this.escT = 0; // B07: seconds stability control spent braking a slide
   }
   /* the engine's push at speed v, N: its own force and power limits (a hybrid's engine is the total minus the motor) */
@@ -116,11 +120,18 @@ export class Sim {
   motorPush(v) { return Math.min(this.c.mot.F, this.motP / Math.max(v, 2)); }
   step(dt) {
     const c = this.c, v = this.v, gr = trackGrade(this.x), th = Math.atan(gr), sn = Math.sin(th), cs_ = Math.cos(th);
-    const Fdrag = 0.5 * RHO * c.Cd * c.A * v * v, Froll = v > 0.02 ? c.Crr * c.m * G * cs_ : 0, Fgrade = c.m * G * sn;
+    const ci = cornerAt(this.x);
+    // B05 aero: an active wing's flap opens on straights when not braking (less drag, less downforce).
+    // Downforce presses the tyres down: more grip, a higher tip limit and more rolling resistance.
+    const open = !!c.act && ci < 0 && this.mode !== 'brake' && this.mode !== 'regen';
+    const Cd = c.Cd + (open ? c.act.dCd : 0), dCdAero = (c.dCdAero || 0) + (open ? c.act.dCd : 0);
+    const Fdf = 0.5 * RHO * (c.ClA || 0) * (open ? c.act.keep : 1) * v * v, share = Fdf / (c.m * G);
+    const aLatV = c.aLat * (1 + share), aTipV = c.aTip * (1 + share);
+    const Fdrag = 0.5 * RHO * Cd * c.A * v * v, Froll = v > 0.02 ? c.Crr * (c.m * G * cs_ + Fdf) : 0, Fgrade = c.m * G * sn;
     // cornering: sideways push needed, and tyre scrub it costs
-    const ci = cornerAt(this.x), alat = ci >= 0 ? v * v / TRACK.corners[ci].radius : 0, use = alat / c.aLat;
+    const alat = ci >= 0 ? v * v / TRACK.corners[ci].radius : 0, use = alat / aLatV;
     let Fscrub = c.m * alat * CORNER.scrub * Math.min(use, 1);
-    if (use > 1) { Fscrub += c.m * (alat - c.aLat) * CORNER.slideScrub; if (!this.sliding) this.slides++; this.sliding = true; }
+    if (use > 1) { Fscrub += c.m * (alat - aLatV) * CORNER.slideScrub; if (!this.sliding) this.slides++; this.sliding = true; }
     else this.sliding = false;
     // The driver. Skilled drivers feel fading brakes and plan with what they can really do now;
     // less skilled ones react late: they act on what they saw a moment ago, when everything was further away.
@@ -162,7 +173,7 @@ export class Sim {
     // The extra braking is in Ffric, so it's booked as brake heat and warms the brakes.
     if (c.esc && use > 1) {
       Fd = 0; Fe = 0; Fm = 0;
-      const extra = Math.min(c.m * (alat - c.aLat) * ESC.brake, c.bdec * c.m * this.fade - Ffric);
+      const extra = Math.min(c.m * (alat - aLatV) * ESC.brake, c.bdec * c.m * this.fade - Ffric);
       if (extra > 0) { Ffric += extra; this.escT += dt; }
     }
     const move = F => { // new speed and average speed this step for a drive push F
@@ -189,11 +200,12 @@ export class Sim {
     this.We += Pe * dt; this.Wm += Pm * dt; this.accUsed += accFuel + accBatt;
     if (c.mot) this.B = Math.max(0, Bleft - Pm / c.mot.eff * dt);
     this.E = Math.max(0, Eleft - Pe / c.eff * dt);
-    this.drag += Fdrag * vm * dt; this.roll += Froll * vm * dt; this.scrub += Fscrub * vm * dt;
+    this.drag += Fdrag * vm * dt; this.dragAero += 0.5 * RHO * dCdAero * c.A * v * v * vm * dt; this.roll += Froll * vm * dt; this.scrub += Fscrub * vm * dt;
     this.corner = ci; this.alat = alat; this.gripUse = use; this.maxUse = Math.max(this.maxUse, use);
     if (ci >= 0) { this.cornerV[ci] = Math.min(this.cornerV[ci], vn); this.lastCorner = ci; }
     // tyres can only push sideways as hard as their grip allows; past the tip limit the car rolls
-    this.tipUse = Math.min(alat, c.aLat) / c.aTip; this.maxTip = Math.max(this.maxTip, this.tipUse);
+    this.tipUse = Math.min(alat, aLatV) / aTipV;
+    this.drs = open; if (open) this.drsT += dt; this.dfMax = Math.max(this.dfMax, Fdf); // B05 aero this.maxTip = Math.max(this.maxTip, this.tipUse);
     const Qh = Ffric * vm * dt; this.heat += Qh;
     const rm = Freg * vm * dt; this.regenMech += rm; const rg = rm * c.regen; this.regenGain += rg;
     if (c.mot) {
@@ -223,7 +235,9 @@ export class Sim {
     this.out = {
       kind, vImpact, t: this.t, dist, avg: this.t > 0 ? dist / this.t : 0, top: this.top, net, whkm: dist > 50 ? net / 3600 / (dist / 1000) : 0,
       range: net > 0 ? c.E0 / net * dist / 1000 : 0, drag: this.drag, roll: this.roll, scrub: this.scrub, heat: this.heat, loss, regen: this.regenGain, maxT: this.maxT, left: STOP_X - dist,
-      trial: this.trial, finishT: this.finishT, fillCost: fuel / KWH * c.price + batt / KWH * EV.price, fuel, batt, flats: this.flats, flatX: this.flatX, escT: this.escT, accUsed: this.accUsed, t100: this.t100, maxUse: this.maxUse, maxTip: this.maxTip, slides: this.slides, corner: this.lastCorner, cornerV: this.cornerV.map(v => isFinite(v) ? v : 0)
+      trial: this.trial, finishT: this.finishT, fillCost: fuel / KWH * c.price + batt / KWH * EV.price, fuel, batt, flats: this.flats, flatX: this.flatX, t100: this.t100, maxUse: this.maxUse, maxTip: this.maxTip, slides: this.slides, corner: this.lastCorner, cornerV: this.cornerV.map(v => isFinite(v) ? v : 0),
+      escT: this.escT, accUsed: this.accUsed, // B07 extras
+      dfMax: this.dfMax, drsT: this.drsT, dragAero: this.dragAero // B05 aero
     };
     if (this.onFinish) this.onFinish(this);
   }

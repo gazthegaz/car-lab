@@ -403,6 +403,90 @@ export const NOTES = {
   bigEngineL: 4,       // litres, engines this big or bigger get the "big thirst" note
 };
 
+/* ---------- The report card (A to F) ----------
+   After every drive the car gets seven grades. Each one comes from two hidden
+   standard tests of the same car with the same driver: a cruise at 90 km/h
+   and a time trial. So the card grades the car, not the kind of drive you picked.
+   Each list of cuts is [A, B, C, D]: beat the first number for an A, and so on.
+   Miss all four and it's an F. Scores: A = 4, B = 3, C = 2, D = 1, F = 0. */
+export const GRADES = {
+  cruiseKmh: 90,       // km/h, the speed of the hidden cruise test (Efficiency and Range)
+  dt: 0.02,            // s, the hidden tests step the physics this often, like the test drive does
+  speed: [100, 110, 120, 132],          // s on the time trial, lower is better (slower, or not finishing, is F)
+  handling: [1.15, 0.95, 0.80, 0.60],   // g of sideways push before it slides or tips, higher is better
+  efficiency: [170, 230, 300, 800],     // Wh per km at 90 km/h, lower is better
+  range: [350, 250, 180, 110],          // km on a full load at 90 km/h, higher is better
+  cost: [25000, 35000, 50000, 80000],   // $ for the car, lower is better
+  /* Safety starts at A and drops one letter per warning. 4 warnings, or any roll, spin or crash, is F. */
+  safety: [0, 1, 2, 3],                 // warnings for A, B, C, D
+  tipRatio: 1.2,       // a car that tips before 1.2 × the push that makes it slide is "tippy"
+  weakBrakes: 8,       // m/s², brakes that stop slower than this are "weak"
+  hotBrakesC: 420,     // °C, brakes hotter than this in the time trial start to fade
+  /* Comfort points: springs, a quiet power system, and the size of the car and wheels. */
+  comfort: [8, 6, 4, 3],                // comfort points for A, B, C, D
+  perStar: 2,          // points per suspension ride star (Comfort springs have 3 stars)
+  quiet: { ev: 2, h2: 2, hybrid: 1, ice: 0 }, // points for a quiet power system: electric motors hum, engines roar
+  heavyKg: 1800,       // kg, cars this heavy or heavier float over bumps...
+  heavyBonus: 1,       // ...and get this many extra points
+  bigWheelM: 0.40,     // m, wheels this big (radius) or bigger have thin tyre walls...
+  bigWheelLoss: 1,     // ...and lose this many points
+  /* The overall grade is the average score of all seven. */
+  overall: [3.25, 2.4, 1.7, 1.0],       // average score for A, B, C, D
+  failCap: 1,          // if a drive doesn't end with a safe stop, the overall is at most a D (score 1)
+  /* Real cars to compare with, so the numbers mean something. */
+  compare: {
+    evWhkm: 160,       // Wh per km, a family electric car at motorway speed
+    petrolWhkm: 600,   // Wh per km, the fuel a petrol family car burns at motorway speed
+    familyCost: 30000, // $, about what a new family car costs
+  },
+};
+
+/* What kind of car is it? The first one that matches wins.
+   g: the grades ({ speed: { score }, … }, 4 = A ... 0 = F), c: the car, t: { failed } (true if any drive rolled, spun or crashed). */
+export const SCORE = { A: 4, B: 3, C: 2, D: 1, F: 0 }; // points for each letter
+export const PERSONAS = [
+  { n: 'Crash-test dummy', hint: "Exciting, but it didn't make it round in one piece.", when: (g, c, t) => t.failed },
+  { n: 'Supercar', hint: 'Blisteringly fast, and priced like it.', when: g => g.speed.score === SCORE.A && g.cost.score <= SCORE.D },
+  { n: 'Go-kart', hint: 'Light, sharp and every bump hurts.', when: (g, c) => c.m < 1200 && g.handling.score >= SCORE.B && g.comfort.score <= SCORE.D }, // under 1200 kg
+  { n: 'Muscle car', hint: 'Fast in a straight line, and very thirsty.', when: g => g.speed.score >= SCORE.B && g.efficiency.score === SCORE.F },
+  { n: 'Hot hatch', hint: 'Quick, and you can afford it.', when: g => g.speed.score >= SCORE.B && g.cost.score >= SCORE.B },
+  { n: 'Eco commuter', hint: "Sips energy. Nobody's in a hurry.", when: g => g.efficiency.score === SCORE.A && g.speed.score <= SCORE.C },
+  { n: 'Tank', hint: 'Huge and heavy. It gets there\u2026 eventually.', when: (g, c) => c.m >= 2000 && g.speed.score <= SCORE.D }, // 2000 kg or more
+  { n: 'Limousine', hint: 'Smooth, quiet and very expensive.', when: g => g.comfort.score === SCORE.A && g.cost.score <= SCORE.D },
+  { n: 'Sofa on wheels', hint: 'Soft and comfy, like a sofa.', when: g => g.comfort.score === SCORE.A },
+  { n: 'Road tripper', hint: 'Goes and goes without a refill.', when: g => g.range.score === SCORE.A },
+  { n: 'Gas guzzler', hint: 'Most of the fuel leaves as heat.', when: g => g.efficiency.score === SCORE.F },
+  { n: 'Barn door', hint: 'The air hates this shape.', when: (g, c) => c.Cd >= 0.7 }, // drag coefficient 0.7 or more
+  { n: 'Family car', hint: 'Does everything pretty well.', when: g => ['speed', 'handling', 'efficiency', 'range', 'comfort'].every(k => g[k].score === SCORE.B || g[k].score === SCORE.C) },
+  { n: 'All-rounder', hint: 'A bit of everything.', when: () => true },
+];
+
+/* ---------- Aero parts (B05) ----------
+   dCd: change to drag. ClA: downforce area, m². Downforce N = ½ × air density × ClA × speed².
+   At 150 km/h, ClA 1.0 pushes down with about 1,040 N, like 106 kg sitting on the car, but weighing nothing.
+   mass: kg. cost: $. */
+export const WING = {
+  none:     { n: 'None',            dCd: 0,      ClA: 0,    mass: 0,  cost: 0,    hint: 'Clean and simple.' },
+  lip:      { n: 'Lip spoiler',     dCd: -0.008, ClA: 0.06, mass: 2,  cost: 300,  hint: 'A little lip that tidies the air leaving the boot. Less drag!' },
+  ducktail: { n: 'Ducktail',        dCd: -0.004, ClA: 0.15, mass: 4,  cost: 700,  hint: 'A flick-up tail, like old Porsches. A bit of grip for free.' },
+  wing:     { n: 'Rear wing',       dCd: 0.03,   ClA: 0.45, mass: 7,  cost: 1500, hint: 'An upside-down aeroplane wing: pushes the back down.' },
+  bigwing:  { n: 'Big race wing',   dCd: 0.07,   ClA: 1.0,  mass: 12, cost: 4000, hint: 'Huge downforce in fast bends. Drag everywhere else.' },
+  active:   { n: 'Active wing + DRS', dCd: 0.07, ClA: 1.0,  mass: 14, cost: 7000, hint: 'Flattens itself on the straights, like F1 DRS, and stands up for bends and braking.',
+              open: { dCd: -0.06, keep: 0.15 } },   // flap open: drag change, share of downforce kept
+};
+export const AERO_ADDONS = {
+  splitter: { n: 'Front splitter', dCd: 0.006,  ClA: 0.2,  mass: 4, cost: 600,  hint: 'A shelf under the nose: air above pushes it down.' },
+  tray:     { n: 'Underbody tray', dCd: -0.015, ClA: 0.05, mass: 6, cost: 900,  hint: 'A flat floor: air slides underneath instead of tumbling.' },
+  diffuser: { n: 'Diffuser',       dCd: -0.006, ClA: 0.3,  mass: 5, cost: 1600, hint: 'Fins at the back that suck the car down. Works best with a flat floor.' },
+  covers:   { n: 'Wheel covers',   dCd: -0.008, ClA: 0,    mass: 2, cost: 300,  hint: 'Flat wheel faces stir up less air.' },
+};
+/* where aero parts sit and when the report talks about them */
+export const AERO_FIT = {
+  bootH: 0.8,        // aero parts sit this share of the way up the body (about boot height), for the centre of mass
+  specKmh: 150,      // km/h, the spec sheet says how hard the parts push down at this speed
+  noteKg: 10,        // kg, the report mentions downforce only if it was worth at least this much at the fastest bend
+  cornerFloor: 0.2,  // the driver's corner-speed sum never lets downforce more than about double the speed (keeps the maths safe)
+};
 /* ---------- Stability control (ESC) ----------
    While the car slides (asking the tyres for more grip than they have), ESC cuts the power
    and brakes: extra brake force = mass × (sideways need − grip) × brake, N.
