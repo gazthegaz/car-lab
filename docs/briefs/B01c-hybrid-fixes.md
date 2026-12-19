@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| Status | in review |
+| Status | done 2026-12-19, merged ebd42f6 |
 | Depends on | B01 (the engine builder), merged |
 | Runs beside | B01b (split the code). Stay out of `buildSpec`, `src/ui.js` and `src/build.js`; touch only `Sim` in `src/sim.js`, `src/tuning.js` and tests |
 | Check | npm test; no review (small and covered by tests) |
