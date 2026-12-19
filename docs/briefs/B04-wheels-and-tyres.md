@@ -188,6 +188,6 @@ Learner (skill 50 %, boldness 105 %), 205/xx R17 Standard: aspect 70 **finishes*
 
 ## Questions
 
-- **Real wheel weights?** A real 17" alloy plus tyre weighs about 19 kg a corner; the game has 11 kg. Default: keep today's light masses so quick picks don't change (rule 6). If the author wants real weights, take the difference (29 kg) off `MASS.interior` so the default car stays exact, and accept the Small and Large picks moving by about 10 kg.
+- **Real wheel weights?** Decided by the author (2026-12-19): **use real weights.** A 17" alloy plus tyre is about 19 kg a corner. Take the difference (29 kg) off `MASS.interior` so the default car stays exact. The Small and Large picks move by about 10 kg; that's an approved one-time exception to rule 6. Update any test numbers it moves, and say which in the hand-back.
 - **Should wear make slicks lose grip during the drive?** Default: no, wear is only a cost. 3.6 km barely scratches them.
 - **Should wet grip exist?** Default: no wet track, no wet numbers.

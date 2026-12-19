@@ -41,6 +41,7 @@ The design proposal for items 1–3, with tables and formulas, is in `docs/propo
 - **Time trial:** flat out. The clock stops at 3,200 m, and the last 400 m is run-off before the wall.
 - **Course:** ten named corners. Names appear in the scene and report, numbers on the track strip.
 - **Materials:** frame (190 kg in steel) and panels (160 kg per m² of side area) scale by material. Stiffer frames help cornering. Fibreglass is panels only. All-steel weighs what the old body did.
+- **Wheels use real weights** (the author, 2026-12-19). It's an approved one-time exception to rule 6 (quick picks keep their numbers); the default car stays exact.
 - **Prices:** in US dollars. A car is $8,000 base plus each part, with storage priced per kWh. A drive's cost is the energy used times its price per kWh.
 
 ## The author
