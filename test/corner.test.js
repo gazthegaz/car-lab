@@ -1,8 +1,9 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { drive, makeSpec, relErr } from './helpers.js';
-import { TRACK, PRESETS, SYS, TIRE, SUSP, G } from '../src/tuning.js';
+import { TRACK, PRESETS, SYS, SUSP, G } from '../src/tuning.js';
 import { cornerGrip, cornerSpeed } from '../src/sim.js';
+import { suspension } from '../src/spec/suspension.js';
 
 const grip = opts => makeSpec(opts).aLat;
 const tight = TRACK.corners.reduce((a, k, i) => k.radius < TRACK.corners[a].radius ? i : a, 0);
@@ -16,7 +17,7 @@ test('stiffer suspension gives more sideways grip: Comfort < Sport < Race', () =
 });
 
 test('more mass on the same tyres means less grip', () => {
-  const base = { mu: 1, hcg: 0.6, k: SUSP.sport.k };
+  const base = { mu: 1, hcg: 0.6, k: suspension(SUSP.sport).k };
   let prev = Infinity;
   for (const m of [1200, 1500, 1800, 2200]) {
     const a = cornerGrip({ ...base, m });
@@ -26,7 +27,7 @@ test('more mass on the same tyres means less grip', () => {
 });
 
 test('a higher centre of mass means less grip', () => {
-  const base = { mu: 1, m: 1500, k: SUSP.sport.k };
+  const base = { mu: 1, m: 1500, k: suspension(SUSP.sport).k };
   assert.ok(cornerGrip({ ...base, hcg: 0.8 }) < cornerGrip({ ...base, hcg: 0.5 }));
 });
 
@@ -51,8 +52,11 @@ test('the battery sits low: the electric car has the lowest centre of mass', () 
   for (const sys of Object.keys(SYS).filter(s => s !== 'ev')) assert.ok(ev < makeSpec({ sys }).hcg, sys);
 });
 
+// the Tyres quick picks: semi-slicks and slicks really do pass 1.3 g
+const QUICK_TIRES = ['hard', 'std', 'grip'];
+
 test('grip numbers are in a believable range for road cars (0.4 to 1.3 g)', () => {
-  for (const body of Object.keys(PRESETS)) for (const tire of Object.keys(TIRE)) for (const susp of Object.keys(SUSP)) {
+  for (const body of Object.keys(PRESETS)) for (const tire of QUICK_TIRES) for (const susp of Object.keys(SUSP)) {
     const g = grip({ body, tire, susp }) / G;
     assert.ok(g > 0.4 && g < 1.3, `${body}/${tire}/${susp}: ${g} g`);
   }

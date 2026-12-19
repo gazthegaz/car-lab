@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| Status | ready |
+| Status | done 2026-12-19, merged f63c633 |
 | Depends on | B01b (the code split: `src/spec/aero.js`, note rules in `src/report.js`), B02a (`GROUPS`) |
 | Check | npm test, Verify in the browser, **full review** (downforce changes rolling, grip, tipping and the driver's corner speed) |
 
@@ -138,3 +138,7 @@ A carbon sedan with a 340 kW engine (stand-in for B01's big V8), semi-slicks and
 - **Should downforce help braking too?** Default: no. It would make the driver's stopping plan depend on speed.
 - **Should DRS only work in the time trial, like F1's rule?** Default: no, it opens on every straight in both modes.
 - **Are wings a quick pick or Customise?** Default: both groups are quick (one click each); there are no sub-parts.
+- *Implementer (B05):* DRS also stays shut during regenerative braking, not only friction braking: for an EV almost all braking is regen, and the brief says "closes under braking".
+- *Implementer (B05):* the old `AERO` table (body drag formula) already existed, so the new placement and note numbers are `AERO_FIT` (boot height share, 150 km/h for the spec line, 10 kg note threshold, the corner-speed safety floor 0.2).
+- *Implementer (B05):* the spec line "Downforce at 150 km/h…" is `downforceLine(c)` in `src/groups/aero.js`, given to both groups as `out`. B02a's renderer only shows `out` for sliders, so showing it on the Aero page needs B02a (or a follow-up) to render `out` for table groups too.
+- *Implementer (B05):* `costParts.aero` only appears when something costs money, so old cars keep identical price rows. `PRICE_ROWS` in `src/bin.js` needs `['aero', 'Aero parts']` (not added: `src/bin.js` is off limits in this wave).

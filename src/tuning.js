@@ -71,15 +71,7 @@ export const CORNER = {
   rollTip: 0.3,
 };
 
-/* ---------- Suspension ----------
-   k     how much weight transfer hurts grip (lower = stiffer, flatter in corners)
-   mass  extra kg for stiffer springs, bars and dampers
-   ride  comfort over bumps, 1 to 3 stars */
-export const SUSP = {
-  soft: { n: 'Comfort', k: 0.55, mass: 0, ride: 3, cost: 1500 },
-  sport: { n: 'Sport', k: 0.38, mass: 6, ride: 2, cost: 2500 },
-  race: { n: 'Race', k: 0.2, mass: 12, ride: 1, cost: 5000 },
-};
+/* ---------- Suspension: see "Suspension parts" at the end of this file ---------- */
 
 /* ---------- Body shape to drag ----------
    Cd = base + front × F + rear × R
@@ -95,12 +87,10 @@ export const AERO = {
 
 /* ---------- How mass adds up (kg) ---------- */
 export const MASS = {
-  interior: 110,       // kg, seats, glass, dashboard (the same whatever the material)
+  interior: 78.888,    // kg, seats, glass, dashboard (the same whatever the material). Was 110 before wheels got
+                       // their real weight: the 31.112 kg the Medium wheels gained came off here, so the default car weighs the same.
   frame: 190,          // kg, the chassis frame if it is made of steel (MATERIAL.mul scales it)
   bodyPerArea: 160,    // kg of steel body panels per m² of side-view area (MATERIAL.mul scales it)
-  wheelBase: 9,        // kg per wheel at the smallest size
-  wheelPerRadius: 45,  // extra kg per wheel for each metre of radius above wheelRefRadius
-  wheelRefRadius: 0.28,// m
   driver: 75,          // kg
 };
 
@@ -353,13 +343,7 @@ export const MATERIAL = {
   carbon: { n: 'Carbon fibre', mul: 0.55, costPerKg: 90, stiff: 0.03, frame: true, hint: 'Race-car stuff: super light and stiff, super expensive.' },
 };
 
-/* ---------- Wheels ----------  r = radius, m */
-export const WHEEL = { s: { n: 'Small', r: 0.28, cost: 600 }, m: { n: 'Medium', r: 0.33, cost: 900 }, l: { n: 'Large', r: 0.40, cost: 1400 } }; // cost: set of four, $
-
-/* ---------- Tyres ----------
-   crr  rolling resistance coefficient (lower rolls easier)
-   mu   grip (1.0 = a normal road tyre on dry tarmac) */
-export const TIRE = { hard: { n: 'Hard', crr: 0.008, mu: 0.75, cost: 500 }, std: { n: 'Standard', crr: 0.011, mu: 1.0, cost: 600 }, grip: { n: 'Grippy', crr: 0.016, mu: 1.3, cost: 900 } }; // cost: set of four, $
+/* Wheels and tyres (WHEEL, TIRE and their parts) are at the end of this file. */
 
 /* ---------- Brakes ----------
    dec  strongest stop, m/s² (also limited by tyre grip)
@@ -402,6 +386,248 @@ export const NOTES = {
   battShortKW: 0.5,    // kW, if the battery gives the motor this much less than it could use, say so
   bigEngineL: 4,       // litres, engines this big or bigger get the "big thirst" note
 };
+
+/* ---------- Suspension parts ----------
+   k     = 0.55 − the parts' dk     how much weight shifts in corners (lower grips better)
+   kRoll = 0.55 − the parts' dRoll  how much the body leans (lower tips later)
+   ride  = bumpiness points: comfort stars = 5 − 2 × total ride points (1 to 5 stars)
+   mass kg, cost $ (all four corners) */
+export const SUSP_BASE = { k: 0.55, kRoll: 0.55 };
+export const RIDE_STARS = {
+  max: 5,      // the comfiest ride: 5 stars
+  perPoint: 2, // each bumpiness point takes away 2 stars
+};
+export const SPRINGS = {
+  soft:   { n: 'Soft',   dk: 0,    dRoll: 0,    ride: 0,   mass: 0, cost: 600, hint: 'Floats over bumps, leans in bends.' },
+  medium: { n: 'Medium', dk: 0.08, dRoll: 0.08, ride: 0.4, mass: 2, cost: 700, hint: 'A bit of both.' },
+  stiff:  { n: 'Stiff',  dk: 0.16, dRoll: 0.16, ride: 0.8, mass: 4, cost: 900, hint: 'Flat in bends. You feel every pebble.' },
+};
+export const DAMPERS = {
+  basic:  { n: 'Basic',  dk: 0,    dRoll: 0,    ride: 0,    mass: 0, cost: 900,  hint: 'Lets the car bounce a little.' },
+  sport:  { n: 'Sport',  dk: 0.05, dRoll: 0.02, ride: 0.3,  mass: 1, cost: 1400, hint: 'Holds the tyres on the road.' },
+  race:   { n: 'Race',   dk: 0.10, dRoll: 0.04, ride: 0.7,  mass: 2, cost: 3500, hint: 'Keeps the tyres pressed down hard. Very firm.' },
+  active: { n: 'Active (computer)', dk: 0.08, dRoll: 0.04, ride: -0.3, mass: 8, cost: 4500, hint: 'A computer firms them up in bends and softens them on bumps.' },
+};
+export const ANTIROLL = {
+  none:  { n: 'None',      dk: 0,    dRoll: 0,    ride: 0,   mass: 0, cost: 0,   hint: 'Left and right move on their own.' },
+  thin:  { n: 'Thin bar',  dk: 0.04, dRoll: 0.07, ride: 0.3, mass: 3, cost: 400, hint: 'A twisty bar ties left and right together, so the body leans less.' },
+  thick: { n: 'Thick bar', dk: 0.09, dRoll: 0.15, ride: 0.5, mass: 6, cost: 600, hint: 'Hardly any lean, so it tips much later.' },
+};
+/* drop: m lower than standard (negative = raised). Lower cars push less air under them. */
+export const RIDE_HEIGHT = {
+  raised:  { n: 'Raised 4 cm',  drop: -0.04, ride: -0.3, cost: 600, hint: 'Lift kit: comfy and tough-looking, but the weight sits higher.' },
+  std:     { n: 'Standard',     drop: 0,     ride: 0,    cost: 0,   hint: 'The height the factory picked.' },
+  lowered: { n: 'Lowered 3 cm', drop: 0.03,  ride: 0.3,  cost: 400, hint: 'Short springs: lower weight, less drag.' },
+  slammed: { n: 'Slammed 6 cm', drop: 0.06,  ride: 0.8,  cost: 900, hint: 'Almost scraping. Grips and slips through the air, but ouch.' },
+};
+export const RIDE_DRAG = 0.002; // Cd change for each cm the car sits lower (more if raised)
+/* Parts that hang below the springs don't move when the car is lowered or raised (mass item names). */
+export const UNSPRUNG = ['wheels', 'tyres', 'tires', 'brakes', 'suspension'];
+export const SUSP_TYPE = {
+  parts: { n: 'Springs and dampers', hint: 'The normal kind: pick each part.' },
+  coil:  { n: 'Coilovers', mass: 4, cost: 5500, hint: 'Race-style springs you can screw up and down, and set from soft to rock hard.',
+           perStiff: { dk: 0.03, dRoll: 0.025, ride: 0.2 }, // per step of the 1–10 stiffness slider
+           freeDrop: 0.03,                                   // m: down to 3 cm lower the ride stays the same...
+           lowRide: 20 },                                    // ...then this many ride points per m lower (bump stops start to hit)
+  air:   { n: 'Air suspension', mass: 25, cost: 7500, hint: 'Air bags instead of springs, with a pump and tank. Super comfy and it sinks low at speed.',
+           lowAt: 100, lowDrop: 0.03,                        // km/h, and how far it sinks above that (m)
+           firm: { soft: { dk: 0.02, dRoll: 0, ride: -0.4 }, firm: { dk: 0.13, dRoll: 0.10, ride: 0.5 } } },
+};
+export const AIR_FIRM = { soft: { n: 'Soft', hint: 'Like a sofa. Floats and leans in fast bends.' }, firm: { n: 'Firm', hint: 'Pumped up hard for corners.' } };
+/* where Customise starts: the coilover sliders' first settings */
+export const SUSP_CUSTOM = {
+  stiff: 5,    // coilover stiffness, 1 (soft) to 10 (rock hard)
+  drop: 0.03,  // m, coilovers start 3 cm lower than standard
+  firm: 'soft',
+};
+
+/* quick picks: bundles. These give the old k, kRoll, mass, cost and ride exactly. */
+export const SUSP = {
+  soft:  { n: 'Comfort', hint: 'Soft springs and no anti-roll bar: comfy, but it leans in bends.', springs: 'soft',   dampers: 'basic', bars: 'none'  },
+  sport: { n: 'Sport',   hint: 'Medium springs, sport dampers and a thin bar: good at both.',     springs: 'medium', dampers: 'sport', bars: 'thin'  },
+  race:  { n: 'Race',    hint: 'Stiff springs, race dampers and a thick bar: flat and grippy, but bumpy.', springs: 'stiff', dampers: 'race', bars: 'thick' },
+};
+
+/* When the suspension notes in the report show up */
+export const SUSP_NOTES = {
+  slamDrop: 0.06,  // m, a car this much lower than standard counts as "slammed"
+  stiffCoil: 8,    // coilover stiffness this high or more counts as "stiff"
+  harshStars: 2,   // a ride this many stars or fewer is harsh
+};
+
+/* ---------- Wheels ----------  (B04: wheels and tyres)
+   A tyre size like 245/40 R19 means: 245 mm wide, the sidewall is 40 % as tall as the tyre is wide,
+   and it fits a 19-inch rim. Wheel radius = rim / 2 + sidewall = 19 × 25.4 / 2 + 245 × 0.40 mm.
+   Real weights: a 17-inch alloy rim is about 10 kg and its 205/55 tyre about 9 kg, so 19 kg a corner. */
+export const RIM_SIZE = { // m: one alloy rim, kg. cost: a set of four alloy rims, $
+  14: { m: 7.3, cost: 600 },  15: { m: 8.2, cost: 700 },  16: { m: 9.1, cost: 800 },
+  17: { m: 10.0, cost: 900 }, 18: { m: 10.9, cost: 1020 }, 19: { m: 11.8, cost: 1140 },
+  20: { m: 12.8, cost: 1270 }, 21: { m: 13.8, cost: 1400 }, 22: { m: 14.8, cost: 1550 },
+};
+export const RIM_MAT = { // massMul: rim weight × this. costMul: rim price × this
+  steel:  { n: 'Steel',  massMul: 1.35, costMul: 0.4, hint: 'Cheap and tough, but heavy.' },
+  alloy:  { n: 'Alloy',  massMul: 1.0,  costMul: 1.0, hint: 'Cast aluminium. What most cars have.' },
+  forged: { n: 'Forged', massMul: 0.75, costMul: 3,   hint: 'Squeezed under huge pressure: lighter and stronger.' },
+  carbon: { n: 'Carbon', massMul: 0.5,  costMul: 9,   hint: 'Feather-light, eye-watering price.' },
+};
+export const TYRE = {
+  inch: 25.4,          // mm in one inch
+  kgPerM2: 67,         // kg of tyre per m² of (width × wheel diameter): a 205/55 R17 tyre weighs about 9 kg
+  refWidth: 205,       // mm, the width the quick-pick tyres have
+  muWidthExp: 0.2,     // grip × (width / 205) ^ 0.2: wider grips a bit more
+  crrWidthExp: 0.25,   // rolling resistance × (width / 205) ^ 0.25: wider rolls a bit harder
+  dCdPerMm: 0.0001,    // Cd added per mm wider than 205 (fat tyres stick out into the air)
+  costWidthExp: 1.5,   // tyre price × (width / 205) ^ 1.5: wide tyres use a lot more rubber
+  rMin: 0.26, rMax: 0.45, // m, the wheel radius has to be between these to fit in the wheel arch
+  spin: 0.6,           // a wheel spins as well as rolls, so each kg lighter or heavier than a normal alloy
+                       // wheel counts as 1.6 kg when speeding up or braking
+};
+export const TYRE_WIDTHS = [155, 175, 195, 205, 225, 245, 275, 305, 335]; // mm, the tyre widths you can buy
+/* Sidewall (aspect): how tall the sidewall is, as a % of the tyre's width.
+   mu: grip ×. spin: added to the spin limit (a tall sidewall bends and warns you first).
+   ride: bumpiness points (more = harsher). costMul: tyre price × this (low-profile tyres are dearer). */
+export const ASPECT = {
+  30: { mu: 1.04, spin: -0.12, ride: 0.5,  costMul: 1.5,  hint: 'Rubber band tyre: sharp, harsh, and it lets go suddenly.' },
+  35: { mu: 1.03, spin: -0.09, ride: 0.4,  costMul: 1.35, hint: 'Very low profile: sharp steering, hard ride.' },
+  40: { mu: 1.02, spin: -0.06, ride: 0.3,  costMul: 1.2,  hint: 'Sports car look.' },
+  45: { mu: 1.01, spin: -0.03, ride: 0.2,  costMul: 1.1,  hint: 'A little sporty.' },
+  50: { mu: 1.0,  spin: 0,     ride: 0,    costMul: 1,    hint: 'Normal road tyre.' },
+  55: { mu: 1.0,  spin: 0,     ride: 0,    costMul: 1,    hint: 'Normal family car.' },
+  60: { mu: 1.0,  spin: 0.03,  ride: -0.1, costMul: 1,    hint: 'A bit softer over bumps.' },
+  65: { mu: 1.0,  spin: 0.05,  ride: -0.2, costMul: 1,    hint: 'Soft and forgiving.' },
+  70: { mu: 0.98, spin: 0.08,  ride: -0.3, costMul: 1,    hint: 'Tall soft sidewall: comfy, and it warns you before it slides.' },
+};
+/* ---------- Tyre compounds ----------  (the Tyres quick picks; hard, std and grip keep their old numbers)
+   mu: grip (1.0 = a normal road tyre on dry tarmac). crr: rolling resistance (lower rolls easier).
+   cost: a set of four 205 mm tyres, $. life: km before they're worn out. massMul: tyre weight × this.
+   ride: bumpiness points (more = harsher). */
+export const TIRE = {
+  hard:      { n: 'Eco',        mu: 0.75, crr: 0.008, cost: 500,  life: 80000, massMul: 1,    ride: 0,   hint: 'Hard rubber that rolls easily. Saves energy, slides early.' },
+  allseason: { n: 'All-season', mu: 0.92, crr: 0.010, cost: 550,  life: 60000, massMul: 1.05, ride: 0,   hint: 'Grips in rain and snow too. On this dry track, a bit less grip.' },
+  std:       { n: 'Standard',   mu: 1.0,  crr: 0.011, cost: 600,  life: 50000, massMul: 1,    ride: 0,   hint: 'An ordinary road tyre: fair grip, fair rolling, lasts years.' },
+  grip:      { n: 'Sport',      mu: 1.3,  crr: 0.016, cost: 900,  life: 25000, massMul: 1,    ride: 0,   hint: 'Softer, stickier rubber. Corners faster, costs energy to roll.' },
+  semi:      { n: 'Semi-slick', mu: 1.42, crr: 0.019, cost: 1600, life: 8000,  massMul: 1.05, ride: 0.2, hint: 'Track-day tyre with hardly any tread. Wears fast.' },
+  slick:     { n: 'Full slick', mu: 1.65, crr: 0.024, cost: 2800, life: 150,   massMul: 1.1,  ride: 0.3, hint: 'Race tyre, no tread at all. Huge grip, gone in 150 km.' },
+};
+/* Wheel quick picks: sizes chosen so the radius matches the old 0.28 / 0.33 / 0.40 m wheels */
+export const WHEEL = {
+  s: { n: 'Small',  rim: 14, width: 205, aspect: 50, hint: '205/50 R14' },
+  m: { n: 'Medium', rim: 17, width: 205, aspect: 55, hint: '205/55 R17' },
+  l: { n: 'Large',  rim: 21, width: 205, aspect: 65, hint: '205/65 R21' },
+};
+/* When the wheel and tyre notes show up in the report */
+export const WHEEL_NOTES = {
+  wearUSD: 20,     // $, tyre wear bigger than this in one drive gets the "rubber" note
+  tipMu: 1.2,      // tyre grip above this, on a car that tips before it slides, blames the tyres
+};
+/* ---------- The report card (A to F) ----------
+   After every drive the car gets seven grades. Each one comes from two hidden
+   standard tests of the same car with the same driver: a cruise at 90 km/h
+   and a time trial. So the card grades the car, not the kind of drive you picked.
+   Each list of cuts is [A, B, C, D]: beat the first number for an A, and so on.
+   Miss all four and it's an F. Scores: A = 4, B = 3, C = 2, D = 1, F = 0. */
+export const GRADES = {
+  cruiseKmh: 90,       // km/h, the speed of the hidden cruise test (Efficiency and Range)
+  dt: 0.02,            // s, the hidden tests step the physics this often, like the test drive does
+  speed: [100, 110, 120, 132],          // s on the time trial, lower is better (slower, or not finishing, is F)
+  handling: [1.15, 0.95, 0.80, 0.60],   // g of sideways push before it slides or tips, higher is better
+  efficiency: [170, 230, 300, 800],     // Wh per km at 90 km/h, lower is better
+  range: [350, 250, 180, 110],          // km on a full load at 90 km/h, higher is better
+  cost: [25000, 35000, 50000, 80000],   // $ for the car, lower is better
+  /* Safety starts at A and drops one letter per warning. 4 warnings, or any roll, spin or crash, is F. */
+  safety: [0, 1, 2, 3],                 // warnings for A, B, C, D
+  tipRatio: 1.2,       // a car that tips before 1.2 × the push that makes it slide is "tippy"
+  weakBrakes: 8,       // m/s², brakes that stop slower than this are "weak"
+  hotBrakesC: 420,     // °C, brakes hotter than this in the time trial start to fade
+  /* Comfort points: springs, a quiet power system, and the size of the car and wheels. */
+  comfort: [8, 6, 4, 3],                // comfort points for A, B, C, D
+  perStar: 1,          // points per ride-comfort star (Comfort suspension has 5 stars)...
+  starBase: 1,         // ...plus this many, so Comfort 5 stars = 6 points, Sport 3 = 4, Race 1 = 2, as before
+  quiet: { ev: 2, h2: 2, hybrid: 1, ice: 0 }, // points for a quiet power system: electric motors hum, engines roar
+  heavyKg: 1800,       // kg, cars this heavy or heavier float over bumps...
+  heavyBonus: 1,       // ...and get this many extra points
+  bigWheelM: 0.40,     // m, wheels this big (radius) or bigger have thin tyre walls...
+  bigWheelLoss: 1,     // ...and lose this many points
+  /* The overall grade is the average score of all seven. */
+  overall: [3.25, 2.4, 1.7, 1.0],       // average score for A, B, C, D
+  failCap: 1,          // if a drive doesn't end with a safe stop, the overall is at most a D (score 1)
+  /* Real cars to compare with, so the numbers mean something. */
+  compare: {
+    evWhkm: 160,       // Wh per km, a family electric car at motorway speed
+    petrolWhkm: 600,   // Wh per km, the fuel a petrol family car burns at motorway speed
+    familyCost: 30000, // $, about what a new family car costs
+  },
+};
+
+/* What kind of car is it? The first one that matches wins.
+   g: the grades ({ speed: { score }, … }, 4 = A ... 0 = F), c: the car, t: { failed } (true if any drive rolled, spun or crashed). */
+export const SCORE = { A: 4, B: 3, C: 2, D: 1, F: 0 }; // points for each letter
+export const PERSONAS = [
+  { n: 'Crash-test dummy', hint: "Exciting, but it didn't make it round in one piece.", when: (g, c, t) => t.failed },
+  { n: 'Supercar', hint: 'Blisteringly fast, and priced like it.', when: g => g.speed.score === SCORE.A && g.cost.score <= SCORE.D },
+  { n: 'Go-kart', hint: 'Light, sharp and every bump hurts.', when: (g, c) => c.m < 1200 && g.handling.score >= SCORE.B && g.comfort.score <= SCORE.D }, // under 1200 kg
+  { n: 'Muscle car', hint: 'Fast in a straight line, and very thirsty.', when: g => g.speed.score >= SCORE.B && g.efficiency.score === SCORE.F },
+  { n: 'Hot hatch', hint: 'Quick, and you can afford it.', when: g => g.speed.score >= SCORE.B && g.cost.score >= SCORE.B },
+  { n: 'Eco commuter', hint: "Sips energy. Nobody's in a hurry.", when: g => g.efficiency.score === SCORE.A && g.speed.score <= SCORE.C },
+  { n: 'Tank', hint: 'Huge and heavy. It gets there\u2026 eventually.', when: (g, c) => c.m >= 2000 && g.speed.score <= SCORE.D }, // 2000 kg or more
+  { n: 'Limousine', hint: 'Smooth, quiet and very expensive.', when: g => g.comfort.score === SCORE.A && g.cost.score <= SCORE.D },
+  { n: 'Sofa on wheels', hint: 'Soft and comfy, like a sofa.', when: g => g.comfort.score === SCORE.A },
+  { n: 'Road tripper', hint: 'Goes and goes without a refill.', when: g => g.range.score === SCORE.A },
+  { n: 'Gas guzzler', hint: 'Most of the fuel leaves as heat.', when: g => g.efficiency.score === SCORE.F },
+  { n: 'Barn door', hint: 'The air hates this shape.', when: (g, c) => c.Cd >= 0.7 }, // drag coefficient 0.7 or more
+  { n: 'Family car', hint: 'Does everything pretty well.', when: g => ['speed', 'handling', 'efficiency', 'range', 'comfort'].every(k => g[k].score === SCORE.B || g[k].score === SCORE.C) },
+  { n: 'All-rounder', hint: 'A bit of everything.', when: () => true },
+];
+
+/* ---------- Aero parts (B05) ----------
+   dCd: change to drag. ClA: downforce area, m². Downforce N = ½ × air density × ClA × speed².
+   At 150 km/h, ClA 1.0 pushes down with about 1,040 N, like 106 kg sitting on the car, but weighing nothing.
+   mass: kg. cost: $. */
+export const WING = {
+  none:     { n: 'None',            dCd: 0,      ClA: 0,    mass: 0,  cost: 0,    hint: 'Clean and simple.' },
+  lip:      { n: 'Lip spoiler',     dCd: -0.008, ClA: 0.06, mass: 2,  cost: 300,  hint: 'A little lip that tidies the air leaving the boot. Less drag!' },
+  ducktail: { n: 'Ducktail',        dCd: -0.004, ClA: 0.15, mass: 4,  cost: 700,  hint: 'A flick-up tail, like old Porsches. A bit of grip for free.' },
+  wing:     { n: 'Rear wing',       dCd: 0.03,   ClA: 0.45, mass: 7,  cost: 1500, hint: 'An upside-down aeroplane wing: pushes the back down.' },
+  bigwing:  { n: 'Big race wing',   dCd: 0.07,   ClA: 1.0,  mass: 12, cost: 4000, hint: 'Huge downforce in fast bends. Drag everywhere else.' },
+  active:   { n: 'Active wing + DRS', dCd: 0.07, ClA: 1.0,  mass: 14, cost: 7000, hint: 'Flattens itself on the straights, like F1 DRS, and stands up for bends and braking.',
+              open: { dCd: -0.06, keep: 0.15 } },   // flap open: drag change, share of downforce kept
+};
+export const AERO_ADDONS = {
+  splitter: { n: 'Front splitter', dCd: 0.006,  ClA: 0.2,  mass: 4, cost: 600,  hint: 'A shelf under the nose: air above pushes it down.' },
+  tray:     { n: 'Underbody tray', dCd: -0.015, ClA: 0.05, mass: 6, cost: 900,  hint: 'A flat floor: air slides underneath instead of tumbling.' },
+  diffuser: { n: 'Diffuser',       dCd: -0.006, ClA: 0.3,  mass: 5, cost: 1600, hint: 'Fins at the back that suck the car down. Works best with a flat floor.' },
+  covers:   { n: 'Wheel covers',   dCd: -0.008, ClA: 0,    mass: 2, cost: 300,  hint: 'Flat wheel faces stir up less air.' },
+};
+/* where aero parts sit and when the report talks about them */
+export const AERO_FIT = {
+  bootH: 0.8,        // aero parts sit this share of the way up the body (about boot height), for the centre of mass
+  specKmh: 150,      // km/h, the spec sheet says how hard the parts push down at this speed
+  noteKg: 10,        // kg, the report mentions downforce only if it was worth at least this much at the fastest bend
+  cornerFloor: 0.2,  // the driver's corner-speed sum never lets downforce more than about double the speed (keeps the maths safe)
+};
+/* ---------- Stability control (ESC) ----------
+   While the car slides (asking the tyres for more grip than they have), ESC cuts the power
+   and brakes: extra brake force = mass × (sideways need − grip) × brake, N.
+   spinAdd: how much further past the grip limit the car can go before it spins (0.25 = 25 % more).
+   mass in kg, cost in $. */
+export const ESC = { n: 'Stability control (ESC)', spinAdd: 0.25, brake: 1.0, mass: 1, cost: 400, hint: 'A computer that brakes single wheels to stop a slide turning into a spin.' };
+
+/* ---------- Roll cage ----------
+   mass: kg of steel tubes. hShare: they sit this share of the way up the body (0.8 = near the roof).
+   stiff: how much flatter the stiffer frame keeps the car (taken off the suspension's k, like carbon). cost in $. */
+export const CAGE = { n: 'Roll cage', mass: 40, hShare: 0.8, stiff: 0.03, cost: 3000, hint: 'Steel tubes round the driver. Safe if you roll, and stiffer, but heavy and high up.' };
+
+/* ---------- Comfort extras ----------
+   mass in kg, cost in $. acc: extra power the accessories use all the time, kW.
+   ride: bumpiness points (negative = comfier; see RIDE_STARS for how points become stars). */
+export const COMFORT = {
+  ac:    { n: 'Air conditioning', mass: 22, acc: 1.0, ride: 0,    cost: 1500, hint: 'Cool air, but the pump runs all the time: 1 kW.' },
+  quiet: { n: 'Sound deadening',  mass: 25, acc: 0,   ride: -0.3, cost: 800,  hint: 'Thick mats under the carpet. Quieter and smoother, heavier.' },
+};
+
+/* ---------- Where the extras sit ----------
+   hShare: the ESC box, the AC and the mats sit this share of the way up the body (0.5 = halfway). */
+export const EXTRAS = { hShare: 0.5 };
 
 /* ---------- The speed trace and the energy bars (the report's pictures) ---------- */
 export const TRACE_EVERY_M = 10; // m, the speed trace writes down the car's speed once every 10 metres

@@ -60,5 +60,6 @@ Builds Car Lab for their kids, and maybe later other kids, as edutainment about 
 (One line each: brief, date, commit.)
 
 - B01 (the engine builder), 2026-12-19, aecab7e. The review found an empty-tank hybrid energy leak and a missing hybrid C-rate; fixes are in B01c (hybrid fixes). Later: the spec-sheet 0–100 includes gear changes but the track one doesn't; a hybrid's "estimated range" mixes its two stores.
+- B05 (aero), B10 (report card), B04 (wheels and tyres), B03 (suspension), B07 (stability control, cage, comfort): 2026-12-19. Follow-ups for B02a or later: price rows for aero, chassis and extras; the Safety grade should read the roll cage (spec.safety).
 - B01b (split the code), 2026-12-19. Contracts are in README. Later: the Race tune note quotes the whole engine's cost.
 - B01c (hybrid fixes), 2026-12-19, ebd42f6. Hybrid battery C-rate 320. Later: the spec sheet doesn't show the C-rate cap on power and 0–100 for tiny-battery hybrids.

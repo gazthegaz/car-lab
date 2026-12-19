@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| Status | ready |
+| Status | done 2026-12-19, merged fd55a1f |
 | Depends on | — (works on today's `main`; B01 (the engine builder) keeps the quick picks' numbers, so the thresholds below hold after it lands) |
 | Check | npm test, Verify in the browser. No physics change, so no full review |
 | Followed by | B11 (achievements): its badges read these grades |
@@ -58,7 +58,7 @@ The result report is a wall of numbers. Kids understand grades. After each run t
    - Efficiency: "Efficiency C: 264 Wh per km at 90 km/h. A family EV uses about 160; a petrol car burns about 600 in fuel."
    - Range: "Range C: about 243 km on a full load. 250 km gets a B."
    - Safety: "Safety A: stops hard, stays flat, brakes stay cool." Otherwise list the warnings: "Safety C: weak brakes (6.5 m/s²) and it slid wide."
-   - Comfort: "Comfort B: Sport springs (2 stars) and a quiet motor."
+   - Comfort: "Comfort B: Sport suspension (3 of 5 stars) and a quiet motor."
    - Cost: "Cost B: $30,900. A family car costs about $30,000."
    Comparison numbers (160, 600, 30,000) live in `GRADES.compare`.
 7. **Where kids see it:** a card at the top of `#result`, above the stat grid. A big overall letter, the personality name and hint, then seven rows (name, letter chip, line). Letter colours: A/B green, C neutral, D/F orange (reuse the `ok`/`bad` colours). The run log gets a **Grade** column with the overall letter.
@@ -118,3 +118,10 @@ Measured on today's `main` (driver 85 %, skill 80 %); the tests check these:
 - **Is Safety too generous?** The default gets A, because it has good brakes and stays flat. Default: keep it; Safety is for spotting tippy, weak-braked or sliding builds.
 - **Personality name:** decided by the author (2026-12-19): "Eco commuter", not a real model name. Gasoline cars getting an honest F for Efficiency is also approved.
 - **Should the card show on the summary too?** Default: no, the result report only. B11 shows badges on the front page.
+- **Implementer's choices (B10 build):**
+  - Thresholds kept as written. Re-run after B01 (the engine builder): every Acceptance row matches; the V8 and twin-turbo six come out Muscle car (Speed B, Efficiency F, Cost F, overall D), the V8 in a wedge with grippy tyres is a Supercar (94 s), the F1 hybrids get Cost F ($1.1M+) and Speed B on the sedan body. The spread looks right, so no cut moved.
+  - Comfort's `quiet` adds B01's engine smoothness (`LAYOUT.ride`, e.g. inline 6 +0.5, V8 +0.2) for fuel engines; the quick picks use an inline 4 (0), so their grades are unchanged.
+  - A kid's own run that rolled, spun or crashed also makes Safety F and the name Crash-test dummy (item 4 groups it with the tests).
+  - The card is kept as `out.card` on the run's log entry in `st.log`, for B11 (achievements).
+  - Hidden tests take about 3 to 17 ms in the browser (the first run is the slowest), 2 to 21 ms in Node.
+  - Fixed a bug outside scope in `src/report.js` `head()`: it built every headline at once and threw on a time trial that spun or rolled (`fmt(null)`), so the report never showed. Now `fmt(o.finishT ?? 0, 1)`.
