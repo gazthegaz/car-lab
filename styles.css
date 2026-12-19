@@ -258,3 +258,36 @@ td.empty{color:var(--muted);white-space:normal}
 /* B02b: the "Custom" tag on a quick pick whose Customise parts differ from its bundle */
 .opt .tag{display:inline-block;margin-left:6px;padding:0 6px;border-radius:999px;background:var(--accent);color:var(--accent-ink);font-size:11px;font-style:normal;font-weight:600;letter-spacing:.03em;vertical-align:2px}
 .seg .opt .tag{margin-left:3px;padding:0 4px;font-size:10px}
+
+/* B14 what-if: the "What if…?" panel under the energy bars. The charts are inline SVG drawn at the panel's real width, so their text stays 12 px. */
+.whatif{margin:14px 0 4px;border-top:1px solid var(--line);padding-top:6px;--wi-ink:var(--ink);--wi-muted:var(--muted);--wi-grid:var(--line)}
+.whatif>summary{cursor:pointer;font-weight:600;font-size:16px;min-height:44px;display:flex;align-items:center;gap:8px;list-style:none}
+.whatif>summary::-webkit-details-marker{display:none}
+.whatif>summary::before{content:"\25B8";transition:transform .15s;color:var(--accent)}
+.whatif[open]>summary::before{transform:rotate(90deg)}
+.whatif h4{margin:14px 0 0;font-size:16px}
+.whatif .wi-sub{margin:2px 0 6px;color:var(--muted);font-size:14px}
+.whatif .wi-read{margin:4px 0 0;font-size:14px;font-variant-numeric:tabular-nums}
+.whatif .wi-chips{margin:8px 0 2px}
+.whatif .wi-c1,.whatif .wi-c2{min-width:0;max-width:100%}
+.wi-svg{display:block;max-width:100%;overflow:visible;font-family:inherit;cursor:default}
+.wi-svg text{font-size:12px;fill:var(--wi-ink)}
+.wi-svg .wi-ax{fill:var(--wi-muted);font-size:11px;font-variant-numeric:tabular-nums}
+.wi-svg .wi-strong{font-weight:600}
+.wi-svg .wi-grid{stroke:var(--wi-grid);stroke-width:1;opacity:.7}
+.wi-svg .wi-base{stroke:var(--wi-muted);stroke-width:1}
+.wi-svg .wi-roll{fill:var(--e-roll);fill-opacity:.55;stroke:none}
+.wi-svg .wi-air{fill:var(--e-air);fill-opacity:.45;stroke:none}
+.wi-svg .wi-up{fill:none;stroke:var(--wi-ink);stroke-width:1.2;stroke-dasharray:5 4}
+.wi-svg .wi-max{stroke:var(--warn);stroke-width:1.2}
+.wi-svg .wi-dot-muted{fill:var(--warn)}
+.wi-svg .wi-tick{stroke:var(--accent);stroke-width:2}
+.wi-svg .wi-cursor{stroke:var(--accent);stroke-width:1;stroke-dasharray:2 3}
+.wi-svg .wi-line{fill:none;stroke:var(--wi-ink);stroke-width:1.5}
+.wi-svg .wi-dot-line{fill:var(--wi-ink)}
+.wi-svg .wi-lab{fill:none;stroke:var(--wi-muted);stroke-width:1}
+.wi-svg .wi-me{fill:var(--accent)}
+.wi-svg .wi-x,.wi-svg .wi-xl{fill:var(--warn);font-size:12px}
+.wi-svg .wi-bar{fill:var(--e-roll);fill-opacity:.6}
+.wi-svg .wi-bar.wi-own{fill:var(--accent);fill-opacity:.35;stroke:var(--accent);stroke-width:2}
+@media (max-width:500px){.whatif .wi-chips .chip{min-height:44px}}

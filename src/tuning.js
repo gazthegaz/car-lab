@@ -841,3 +841,18 @@ export const TORQUE = {
   NmPerL: 100,        // N·m of twist per litre from a normal engine with no turbo (a 2.0 L makes about 200)
   motorNmPerKW: 2,    // N·m per kW for an electric motor: they twist hard from a standstill
 };
+
+/* ---------- "What if…?" under the report (B14) ----------
+   Two pictures: the power it takes to keep going at each speed, and the energy per km
+   if you change one thing. The second one quietly drives copies of your car. */
+export const WHATIF = {
+  powerTopKmh: 160,   // km/h, the power chart goes at least this fast (further if your car's top speed is higher)
+  powerMaxKmh: 400,   // km/h, but never further than this, even for a rocket
+  powerHeadroom: 1.15, // the power chart's top is 15 % above the biggest number on it, so lines don't touch the edge
+  speeds: [30, 40, 50, 60, 70, 80, 90, 100, 110, 120, 130, 140], // km/h, the cruise speeds the what-if chart tries
+  massKg: [-400, -200, 0, 200, 400], // kg, weight taken off or added (like sandbags) to see what mass costs
+  minKg: 200,         // kg, the lightest the what-if will make a car (lighter than this isn't a car)
+  cds: [0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9], // drag numbers (Cd) the what-if tries, as slippery as a fish to as draggy as a box
+  chartH: 220,        // px, how tall each chart is drawn
+  phoneW: 480,        // px, charts narrower than this use shorter labels
+};
