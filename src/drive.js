@@ -116,7 +116,7 @@ export function drawDrive() {
   x.fillStyle = '#5d6a75'; x.fillRect(-500, 0, 1500, 3);
   x.fillStyle = '#e8eef2'; const ph = (px * 14) % 90; for (let X = -500 - ph; X < 1000; X += 90)x.fillRect(X, 28, 44, 4);
   drawBendMarkers(x, px);
-  const sc = 46, Ox = -a.L * sc * 0.5, bodyBottom = -0.2 * sc;
+  const sc = 46, Ox = -a.L * sc * 0.5, bodyBottom = -(0.2 + (a.gap || 0)) * sc; // B13b: the floor gap under the body
   const ended = s && s.done ? s.out.kind : '';
   if (ended === 'rolled' || ended === 'spun') { // on its roof, or knocked sideways
     const cy = bodyBottom - a.H * sc * 0.5;
@@ -126,12 +126,12 @@ export function drawDrive() {
   x.fillStyle = st.color; x.fill(); x.lineWidth = 1.8; x.lineJoin = 'round'; x.strokeStyle = 'rgba(10,20,28,.8)'; x.stroke();
   drawWing(x, a, c, s, Ox, bodyBottom, sc); // B05 aero
   const ang = s ? s.wheelAng : 0;
-  for (const f of [0.22, 0.78]) drawWheel(x, Ox + f * a.L * sc, -c.r * sc, c.r * sc, ang);
+  for (const ax of [a.axles.rear, a.axles.front]) drawWheel(x, Ox + ax * sc, -c.r * sc, c.r * sc, ang); // B13b: at the chassis axles
   if (s && !s.done && s.gripUse > 0.97) { // tyres at the limit: smoke
     x.fillStyle = 'rgba(200,205,210,.55)';
-    for (let i = 0; i < 6; i++) { const t = (s.t * 7 + i * 0.37) % 1; x.beginPath(); x.arc(Ox + 0.22 * a.L * sc - t * 60 - 4, -c.r * sc * 0.4 - t * 18, 5 + t * 12, 0, 7); x.fill(); }
+    for (let i = 0; i < 6; i++) { const t = (s.t * 7 + i * 0.37) % 1; x.beginPath(); x.arc(Ox + a.axles.rear * sc - t * 60 - 4, -c.r * sc * 0.4 - t * 18, 5 + t * 12, 0, 7); x.fill(); }
   }
-  if (s && s.mode === 'brake') { x.fillStyle = 'rgba(255,70,40,.9)'; x.beginPath(); x.arc(Ox + 0.78 * a.L * sc, -c.r * sc, c.r * sc * 0.35, 0, 7); x.fill(); }
+  if (s && s.mode === 'brake') { x.fillStyle = 'rgba(255,70,40,.9)'; x.beginPath(); x.arc(Ox + a.axles.front * sc, -c.r * sc, c.r * sc * 0.35, 0, 7); x.fill(); }
   x.restore();
   x.fillStyle = cssv('--cv-ink'); x.font = '600 14px Barlow,sans-serif';
   const label = { drive: 'power on', regen: 'regenerative braking', brake: 'friction brakes', coast: 'coasting' }[s ? s.mode : 'coast'];

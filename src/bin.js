@@ -9,9 +9,11 @@ import { updateHud, resetSim } from './hud.js';
 import { money, skillWord } from './report.js';
 import { PAGES, GROUPS, pageGroups, groupHtml, groupDeltas, pickEntry, setPath } from './pages.js';
 import { refreshSummary } from './summary.js';
+import { resnap } from './sketch.js';
 
-export function setBody(px) {
-  st.pts = px; st.info = analyze(px); resetSim(); refreshSpec(); buildTunnel();
+/* axlesPx: where the chassis axles are on the drawing stage (B13b) */
+export function setBody(px, axlesPx) {
+  st.pts = px; st.info = analyze(px, axlesPx); resetSim(); refreshSpec(); buildTunnel();
 }
 
 const PRICE_ROWS = [['car', 'Basic car (seats, glass, lights)'], ['frame', 'Frame'], ['panels', 'Body panels'], ['power', 'Power system and storage'], ['wheels', 'Wheels and tyres'], ['brakes', 'Brakes'], ['suspension', 'Suspension'], ['aero', 'Aero parts'], ['extras', 'Safety and comfort extras'], ['chassis', 'Chassis (engine position, track)']];
@@ -69,6 +71,7 @@ function renderOutputs(id, c) {
 /* live: a slider is being dragged, so don't redraw the page's buttons */
 export function refreshSpec(live) {
   if (!st.info) return;
+  if (!live && resnap()) return; // B13b: the parts changed, so the body was snapped again from the kid's own line (that refreshed everything)
   const c = spec(), v = st.vc / 3.6;
   refreshSummary(c);
   if (st.page) live ? renderOutputs(st.page, c) : renderGroups(st.page, c);

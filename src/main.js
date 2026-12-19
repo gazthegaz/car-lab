@@ -4,11 +4,11 @@ import { presetPx } from './body.js';
 import { Sim } from './sim.js';
 import { $, $$, hi } from './dom.js';
 import { st, app, spec, driver } from './state.js';
-import { drawSketch, say } from './sketch.js';
+import { drawSketch, setStroke } from './sketch.js';
 import { drawTunnel } from './tunnel.js';
 import { drawDrive } from './drive.js';
 import { drawTrace, pickGhosts } from './trace.js';
-import { buildPage, setBody, refreshSpec } from './bin.js';
+import { buildPage, refreshSpec } from './bin.js';
 import { PAGES, pageShown } from './pages.js';
 import { buildSummary, drawSummaryCar } from './summary.js';
 import { updateHud, resetSim } from './hud.js';
@@ -57,7 +57,7 @@ window.addEventListener('hashchange', () => showPage(location.hash.slice(1)));
 
 Object.entries(PRESETS).forEach(([k, v]) => {
   const b = document.createElement('button'); b.className = 'chip'; b.textContent = v.n; b.setAttribute('aria-pressed', k === 'sedan');
-  b.addEventListener('click', () => { $$('#presets .chip').forEach(o => o.setAttribute('aria-pressed', o === b)); st.chassis.wb = st.chassis.bodyWb = v.wb || 'medium'; setBody(presetPx(k)); say(); });
+  b.addEventListener('click', () => { $$('#presets .chip').forEach(o => o.setAttribute('aria-pressed', o === b)); st.chassis.wb = st.chassis.bodyWb = v.wb || 'medium'; setStroke(presetPx(k)); }); // B13b: presets go through the snap too
   $('#presets').appendChild(b);
 });
 COLORS.forEach((col, i) => {
@@ -102,6 +102,6 @@ function frame(now) {
 buildSummary();
 buildNav();
 PAGES.forEach(p => buildPage(p.id));
-setBody(presetPx('sedan'));
+setStroke(presetPx('sedan')); // B13b: the starting body, snapped to the hard points
 showPage(location.hash.slice(1) || 'body');
 requestAnimationFrame(frame);

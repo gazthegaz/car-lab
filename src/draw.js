@@ -1,6 +1,7 @@
 // Shared drawing: wheels and the car body.
 import { radius, wheelOf } from './spec/wheels.js';
 import { st } from './state.js';
+import { CORNER } from './tuning.js';
 
 export function drawWheel(x, cx, cy, r, ang) {
   x.save(); x.translate(cx, cy);
@@ -19,6 +20,7 @@ export function drawCar(x, info, sc, ox, oy, ang, outline) {
   x.closePath();
   x.fillStyle = st.color; x.fill();
   x.lineWidth = outline || 1.5; x.strokeStyle = 'rgba(10,20,28,.75)'; x.lineJoin = 'round'; x.stroke();
-  const r = radius(wheelOf(st)), ground = oy + 0.2 * sc;
-  for (const f of [0.22, 0.78]) drawWheel(x, ox + f * info.L * sc, ground - r * sc, r * sc, ang || 0);
+  // B13b: the wheels sit at the chassis axles; the ground is the floor gap below the body's lowest point
+  const r = radius(wheelOf(st)), ground = oy + (CORNER.clearance + (info.gap || 0)) * sc;
+  for (const ax of [info.axles.rear, info.axles.front]) drawWheel(x, ox + ax * sc, ground - r * sc, r * sc, ang || 0);
 }
