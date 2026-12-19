@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| Status | in progress (brief/B01-engine-builder) |
+| Status | in review |
 | Depends on | — (materials and prices are already on `main`) |
 | Check | npm test, Verify in the browser, **full review** (it changes the physics: turbo lag, all-wheel drive, the hybrid's two stores) |
 
@@ -128,3 +128,13 @@ The power system gets sub-parts behind a **Customise** expander. The four quick 
 - **Should the race tune wear out the engine?** Default: no wear model. Cost and efficiency are the downsides.
 - **Can an F1 engine go in a brick truck?** Default: yes, every combination is allowed (CLAUDE.md rule 4). It will probably spin or tip, which is the fun.
 - **How should the presets show up?** Default: a row of chips at the top of Customise. Picking a part afterwards turns the preset chip off.
+
+Choices made while building (implementer):
+
+- All four defaults above were taken as written. The engine never charges the battery; only braking does.
+- **The one-click Hybrid stays the simple kind** (one shared tank, blended efficiency 0.34), so its runs are unchanged (rule 6). Changing any part in Customise, or moving a slider, gives the motor its own battery. Picking those same parts by hand therefore drives a bit differently from the quick pick. Customise says so in a hint.
+- **2014 vs 2026 engines:** the same sub-parts can't give both 560 kW and 400 kW, so the 2014 preset uses the big turbo and the 2026 one the small turbo (559 and 399 kW with race tune).
+- **Race tune** multiplies revs (×2.6) and boost (×1.93), so it adds most to turbo engines. Sport tune costs ×7 and race ×120 on the engine's price, to hit the price targets.
+- **EV battery C-rates** are set so the Battery electric quick pick keeps 140 kW even at 25 % (NMC 7 C). Lead-acid (1.5 C) and small packs do limit power.
+- Hybrid battery energy is priced at the wall rate in "This drive cost". AWD is only offered as the EV's twin motors.
+- Measured 0–100 on the track has no gear-change time, so it reads a little quicker than the spec sheet for manuals and automatics.
