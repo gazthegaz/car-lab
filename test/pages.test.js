@@ -5,7 +5,7 @@ import { PAGES, GROUPS, groupHtml, groupDeltas, getPath, setPath, pageShown, pic
 import { SYS, POWER_PRESETS, FUEL, LAYOUT, ASPIRATION, TUNE, GEARBOX, MOTOR, BATTERY, FC_STACK, H2_TANK } from '../src/tuning.js';
 import { SIZES } from '../src/groups/power.js';
 import { buildSpec } from '../src/sim.js';
-import { analyze, presetPx } from '../src/body.js';
+import { analyze, presetPx, hardOf } from '../src/body.js';
 import { st as defaults } from '../src/state.js';
 
 const car = () => ({ ...defaults, info: analyze(presetPx('sedan')) });
@@ -115,4 +115,50 @@ test('a hybrid preset tags the Hybrid card "Custom"; clicking Hybrid again reset
 test('an electric car can draw every Power group without reading engine parts it doesn\u2019t have', () => {
   const s = car(), c = buildSpec(s);
   for (const g of GROUPS.filter(x => x.page === 'power')) groupHtml(g, s, c, groupDeltas(g, s, c));
+});
+
+/* ---------- B18: the page order follows what each page reads ---------- */
+// which page owns each st field (its picks are made there)
+const OWNER = { sys: 'power', power: 'power', size: 'power', chassis: 'chassis', wheel: 'wheels', wheelC: 'wheels', tire: 'wheels',
+  brake: 'brakes', brakeX: 'brakes', susp: 'suspension', suspC: 'suspension', pts: 'body', info: 'body', stroke: 'body', comfort: 'body', color: 'body',
+  frame: 'materials', panels: 'materials', cage: 'materials', wing: 'aero', aero: 'aero', vc: 'driver', bold: 'driver', skill: 'driver', esc: 'driver' };
+// what each page reads, from the code: its groups' show, only, off, note, value and label, and (Body) the drawing's hard points.
+// Materials and Aero also read the drawn body (the panels' mass, the drag), through buildSpec.
+const READS = { power: ['sys', 'power', 'size'], chassis: ['chassis', 'sys', 'power'], wheels: ['wheel', 'wheelC', 'tire'], brakes: ['brake', 'brakeX', 'wheel', 'wheelC'],
+  suspension: ['susp', 'suspC'], body: ['comfort', 'chassis', 'sys', 'power', 'size', 'wheel', 'wheelC'], materials: ['frame', 'panels', 'cage', 'info'],
+  aero: ['wing', 'aero', 'info'], driver: ['vc', 'bold', 'skill', 'esc'] };
+
+test('B18: no page reads a pick made on a later page', () => {
+  const order = PAGES.map(p => p.id);
+  for (const [page, fields] of Object.entries(READS))
+    for (const f of fields) assert.ok(order.indexOf(OWNER[f]) <= order.indexOf(page), page + ' reads ' + f + ', which is picked later on ' + OWNER[f]);
+});
+
+test('B18: the READS table matches what the groups and the drawing really read', () => {
+  const fns = ['show', 'only', 'off', 'note', 'value', 'label'];
+  for (const sys of ['ev', 'gas', 'hyb', 'h2']) { // each power system shows different groups
+    const seen = new Set(), base = { ...car(), sys }, c = buildSpec(base);
+    // a copy made with {...st} reads every field, which isn't a real read: copying asks for each field's descriptor first, so skip those
+    let copying = null;
+    const spy = new Proxy(base, { getOwnPropertyDescriptor: (o, k) => { copying = k; return Reflect.getOwnPropertyDescriptor(o, k); },
+      get: (o, k) => { if (copying === k) copying = null; else seen.add(k); return o[k]; } });
+    for (const g of GROUPS) {
+      if (g.show && !g.show(base)) continue; // a hidden group isn't drawn
+      seen.clear();
+      for (const f of fns) if (typeof g[f] === 'function') {
+        if (f === 'only' || f === 'off') for (const e of Object.values(g.table || {})) g[f](e, spy);
+        else if (f === 'note' || f === 'label') g[f](c, spy); else g[f](spy);
+      }
+      seen.add(g.key.split('.')[0]);
+      for (const k of seen) if (OWNER[k]) assert.ok(READS[g.page].includes(k), g.page + ' (' + g.key + ') reads ' + k);
+    }
+    seen.clear(); hardOf(spy);
+    for (const k of seen) if (OWNER[k]) assert.ok(READS.body.includes(k), 'the drawing reads ' + k);
+  }
+});
+
+test('B18: the app opens on Power, and Chassis holds the wheelbase, track and engine position', () => {
+  assert.equal(PAGES[0].id, 'power');
+  assert.equal(defaults.page, 'power');
+  assert.deepEqual(GROUPS.filter(g => g.page === 'chassis').map(g => g.key), ['chassis.wb', 'chassis.track', 'chassis.mount']);
 });

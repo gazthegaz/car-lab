@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { drive, makeSpec, relErr } from './helpers.js';
 import { SYS, PRESETS, POWER_PRESETS, CORNER, CHASSIS, GRIP, G } from '../src/tuning.js';
 import { cornerGrip, tipLimit, zeroTo100, trackH } from '../src/sim.js';
-import { GROUPS, balanceText } from '../src/groups/body.js';
+import { GROUPS, balanceText } from '../src/groups/chassis.js';
 import { notes } from '../src/report.js';
 
 // B13a (chassis and engine position). The rule cars: a 6.5 L NA V8, sport tune, standard tyres, sedan.

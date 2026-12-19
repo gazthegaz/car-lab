@@ -1,12 +1,19 @@
 // Test drive view: side scene plus the track overview strip (its x scale, sx, is shared with the speed trace in trace.js).
-import { STOP_X, TRACK, G, CORNER } from './tuning.js';
+import { STOP_X, TRACK, G, CORNER, SCREEN } from './tuning.js';
 import { trackH, trackGrade, headingAt, cornerSpeed } from './sim.js';
 import { $, cssv, hi } from './dom.js';
 import { st, app, spec } from './state.js';
 import { drawWheel } from './draw.js';
-import { X0, sx } from './trace.js';
+import { X0, sx, textScale } from './trace.js';
 
 const xd = hi($('#cd'), 760, 300), xo = hi($('#co'), 760, 76);
+let K = 1, thin = false; // B18 layout: label scale on a phone (see textScale in trace.js), set each frame
+/* an inset's small label: SCREEN.labelPx on screen, shrunk only if it would spill out of the inset (maxW drawing px). Returns its size. */
+function insetFont(x, text, maxW) {
+  let px = SCREEN.labelPx * K; x.font = px.toFixed(1) + 'px Barlow,sans-serif';
+  const w = x.measureText(text).width; if (w > maxW) { px *= maxW / w; x.font = px.toFixed(1) + 'px Barlow,sans-serif'; }
+  return px;
+}
 
 /* small inset: the car seen from behind, leaning in bends (soft springs lean more) */
 function drawRearView(x, s, c, a) {
@@ -24,8 +31,8 @@ function drawRearView(x, s, c, a) {
   x.fillStyle = st.color; x.strokeStyle = 'rgba(10,20,28,.8)'; x.lineWidth = 1.5;
   x.beginPath(); x.roundRect(cx - tw / 2 - 2, gy - 8 - bh, tw + 4, bh, 5); x.fill(); x.stroke();
   x.restore();
-  x.fillStyle = s && s.tipUse > 0.9 ? cssv('--warn') : cssv('--muted'); x.font = '11px Barlow,sans-serif'; x.textAlign = 'center';
-  x.fillText(rolled ? 'tipped over!' : 'rear view', X + W / 2, Y + 13); x.textAlign = 'left';
+  x.fillStyle = s && s.tipUse > 0.9 ? cssv('--warn') : cssv('--muted'); const t = rolled ? 'tipped over!' : 'rear view', fpx = insetFont(x, t, W - 6); x.textAlign = 'center';
+  x.fillText(t, X + W / 2, Y + 2 + fpx); x.textAlign = 'left';
 }
 
 /* B05 aero: a rear wing on two struts over the tail (wings with real downforce only). The active wing lies flat when DRS is open. */
@@ -66,7 +73,7 @@ function drawMap(x, px) {
   for (const c of TRACK.corners) { x.beginPath(); P.pts.filter(p => p[2] >= c.at && p[2] <= c.at + c.len).forEach((p, i) => i ? x.lineTo(mx(p), my(p)) : x.moveTo(mx(p), my(p))); x.stroke(); }
   const at = P.pts[Math.min(P.pts.length - 1, Math.round(px / 10))];
   x.fillStyle = st.color; x.strokeStyle = cssv('--cv-ink'); x.lineWidth = 1.5; x.beginPath(); x.arc(mx(at), my(at), 4.5, 0, 7); x.fill(); x.stroke();
-  x.fillStyle = cssv('--muted'); x.font = '11px Barlow,sans-serif'; x.textAlign = 'center'; x.fillText('map', X + W / 2, Y + 13); x.textAlign = 'left';
+  x.fillStyle = cssv('--muted'); const fpx = insetFont(x, 'map', W - 6); x.textAlign = 'center'; x.fillText('map', X + W / 2, Y + 2 + fpx); x.textAlign = 'left';
   x.restore();
 }
 
@@ -99,6 +106,7 @@ function drawBendMarkers(x, px) {
 
 export function drawDrive() {
   const x = xd, a = st.info, c = spec(), s = app.sim, v = s ? s.v : 0, px = s ? s.x : 0;
+  ({ k: K, thin } = textScale(xd.canvas));
   const gr = trackGrade(px), tilt = Math.atan(gr) * 2.4;
   const sky = x.createLinearGradient(0, 0, 0, 300); sky.addColorStop(0, cssv('--cv')); sky.addColorStop(1, cssv('--cv-grid'));
   x.fillStyle = sky; x.fillRect(0, 0, 760, 300);
@@ -133,22 +141,24 @@ export function drawDrive() {
   }
   if (s && s.mode === 'brake') { x.fillStyle = 'rgba(255,70,40,.9)'; x.beginPath(); x.arc(Ox + a.axles.front * sc, -c.r * sc, c.r * sc * 0.35, 0, 7); x.fill(); }
   x.restore();
-  x.fillStyle = cssv('--cv-ink'); x.font = '600 14px Barlow,sans-serif';
+  x.fillStyle = cssv('--cv-ink'); x.font = '600 ' + (14 * K).toFixed(1) + 'px Barlow,sans-serif';
+  const L1 = 10 + 14 * K, L2 = L1 + 20 * K; // the two text lines, top left
   const label = { drive: 'power on', regen: 'regenerative braking', brake: 'friction brakes', coast: 'coasting' }[s ? s.mode : 'coast'];
-  if (s && !s.done) x.fillText(label, 14, 24);
-  if (s && !s.done && s.drs) { x.fillStyle = cssv('--accent'); x.fillText('DRS open', 14 + x.measureText(label).width + 16, 24); x.fillStyle = cssv('--cv-ink'); } // B05 aero
+  if (s && !s.done) x.fillText(label, 14, L1);
+  if (s && !s.done && s.drs) { x.fillStyle = cssv('--accent'); x.fillText('DRS open', 14 + x.measureText(label).width + 16, L1); x.fillStyle = cssv('--cv-ink'); } // B05 aero
   drawRearView(x, s, c, a);
   drawMap(x, px);
   const next = TRACK.corners.findIndex(k => k.at > px && k.at - px < 160);
   if (s && !s.done && s.corner < 0 && next >= 0) {
     const k = TRACK.corners[next];
     x.fillStyle = cssv('--warn');
-    x.fillText(k.n + ' ahead in ' + Math.round(k.at - px) + ' m: ' + k.radius + ' m radius, turning ' + k.dir + '. Driver aims for ' + Math.round(cornerSpeed(c, k.radius, s.drv) * 3.6) + ' km/h', 14, 44);
+    const aim = Math.round(cornerSpeed(c, k.radius, s.drv) * 3.6), far = Math.round(k.at - px);
+    x.fillText(thin ? k.n + ' in ' + far + ' m: aim ' + aim + ' km/h' : k.n + ' ahead in ' + far + ' m: ' + k.radius + ' m radius, turning ' + k.dir + '. Driver aims for ' + aim + ' km/h', 14, L2); // B18 layout: short on a phone
   }
   if (s && !s.done && s.corner >= 0) {
     const k = TRACK.corners[s.corner];
     x.fillStyle = s.gripUse > 0.9 ? cssv('--warn') : cssv('--accent');
-    x.fillText(k.n + ' (' + k.radius + ' m, ' + k.dir + '): ' + (s.alat / G).toFixed(2) + ' g sideways', 14, 44);
+    x.fillText(k.n + ' (' + k.radius + ' m, ' + k.dir + '): ' + (s.alat / G).toFixed(2) + ' g' + (thin ? '' : ' sideways'), 14, L2);
   }
   // overview
   const o = xo; o.fillStyle = cssv('--cv'); o.fillRect(0, 0, 760, 76);
@@ -157,13 +167,14 @@ export function drawDrive() {
   o.fillStyle = cssv('--cv-grid'); o.fill(); o.strokeStyle = cssv('--cv-ink'); o.lineWidth = 2; o.beginPath(); for (let d = 0; d <= STOP_X; d += 30)d ? o.lineTo(sx(d), sy(trackH(d))) : o.moveTo(sx(d), sy(trackH(d))); o.stroke();
   TRACK.corners.forEach((k, i) => { // bends: shaded band with the radius
     o.fillStyle = cssv('--accent'); o.globalAlpha = .18; o.fillRect(sx(k.at), 4, sx(k.at + k.len) - sx(k.at), 66); o.globalAlpha = 1;
-    o.font = '600 11px Barlow,sans-serif'; o.textAlign = 'center'; o.fillText(String(i + 1), sx(k.at + k.len / 2), 14); o.textAlign = 'left';
+    if (thin && i % 2) return; // B18 layout: a narrow strip shows every other corner number
+    o.font = '600 ' + (11 * K).toFixed(1) + 'px Barlow,sans-serif'; o.textAlign = 'center'; o.fillText(String(i + 1), sx(k.at + k.len / 2), 3 + 11 * K); o.textAlign = 'left';
   });
   o.fillStyle = cssv('--warn'); o.fillRect(sx(STOP_X) - 3, 18, 6, 52);
   if (st.mode === 'trial') { // checkered finish line
     for (let j = 0; j < 8; j++) for (let i = 0; i < 2; i++) { o.fillStyle = (i + j) % 2 ? cssv('--cv-ink') : cssv('--cv'); o.fillRect(sx(TRACK.finish) - 4 + i * 4, 22 + j * 5, 4, 5); }
-    o.fillStyle = cssv('--muted'); o.font = '11px Barlow,sans-serif'; o.fillText('finish', sx(TRACK.finish) + 7, 34);
+    o.fillStyle = cssv('--muted'); o.font = (11 * K).toFixed(1) + 'px Barlow,sans-serif'; if (!thin) o.fillText('finish', sx(TRACK.finish) + 7, 23 + 11 * K); // a narrow strip: the flag says it, and 'wall' needs the room
   }
-  o.fillStyle = cssv('--muted'); o.font = '12px Barlow,sans-serif'; o.textAlign = 'right'; o.fillText('wall', sx(STOP_X) - 8, 30); o.textAlign = 'left'; o.fillText('start', X0, 14);
+  o.fillStyle = cssv('--muted'); o.font = (12 * K).toFixed(1) + 'px Barlow,sans-serif'; o.textAlign = 'right'; o.fillText('wall', sx(STOP_X) - 8, 18 + 12 * K); o.textAlign = 'left'; if (!thin) o.fillText('start', X0, 14); // a narrow strip: corner 1's number sits where 'start' was
   o.fillStyle = st.color; o.strokeStyle = cssv('--cv-ink'); o.lineWidth = 2; o.beginPath(); o.arc(sx(px), sy(trackH(px)) - 7, 7, 0, 7); o.fill(); o.stroke();
 }

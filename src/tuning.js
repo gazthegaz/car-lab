@@ -857,6 +857,13 @@ export const WHATIF = {
   phoneW: 480,        // px, charts narrower than this use shorter labels
 };
 
+/* ---------- B18: the screen (layout only; nothing here changes the physics) ---------- */
+export const SCREEN = {
+  wideFromPx: 940,      // px, from this window width the car summary is a column at the side (styles.css uses the same width)
+  labelPx: 11,          // px, the drive scene, track strip and speed trace keep their small labels at least this big on screen
+  thinLabelsPx: 560,    // px, a speed trace narrower than this on screen labels only the slowest corner (the strip shows every other corner number)
+};
+
 /* ---------- B16 saves: autosave and "My cars" ---------- */
 export const SAVES = {
   slots: 6,       // how many cars fit in "My cars"

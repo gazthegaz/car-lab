@@ -25,21 +25,23 @@ button{font:inherit;color:inherit}
 :focus-visible{outline:3px solid var(--accent);outline-offset:2px}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 
-.top{max-width:1240px;margin:0 auto;padding:22px 20px 8px;display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 18px}
+.top{max-width:1240px;margin:0 auto;padding:22px max(20px,env(safe-area-inset-right)) 8px max(20px,env(safe-area-inset-left));display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 18px}
 .top h1{font-size:40px;line-height:1}
 .top p{margin:0;color:var(--muted);max-width:62ch}
 
-.lab{max-width:1240px;margin:0 auto;padding:10px 20px 24px;display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:18px;align-items:start}
+.lab{max-width:1240px;margin:0 auto;padding:10px max(20px,env(safe-area-inset-right)) 24px max(20px,env(safe-area-inset-left));display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:18px;align-items:start}
 @media (max-width:939px){.lab{grid-template-columns:minmax(0,1fr)}}
 .card{background:var(--panel);border:1px solid var(--line);border-radius:10px}
 .view{padding:14px}
 .view[hidden]{display:none}
 canvas{display:block;width:100%;height:auto;border-radius:6px;background:var(--cv);border:1px solid var(--line)}
-canvas.draw{cursor:crosshair;touch-action:none}
+canvas.draw{cursor:crosshair;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+.turn-tip{display:none}
+@media (max-width:499px) and (orientation:portrait){.turn-tip{display:block;margin-top:6px;font-size:14px}} /* B18: the stage is small on a phone held upright */
 .bar{display:flex;flex-wrap:wrap;align-items:center;gap:8px 10px;margin-top:12px}
 .bar .lbl{font-size:13px;color:var(--muted);font-weight:600;text-transform:uppercase;letter-spacing:.06em}
 .chip{padding:6px 12px;border:1px solid var(--line);background:var(--panel);border-radius:999px;cursor:pointer;font-weight:500;font-size:15px}
-.chip:hover{border-color:var(--accent)}
+@media (hover:hover){.chip:hover{border-color:var(--accent)}}
 .chip[aria-pressed="true"]{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
 .sw{width:26px;height:26px;border-radius:50%;border:2px solid var(--panel);box-shadow:0 0 0 1px var(--line);cursor:pointer;padding:0}
 .sw[aria-pressed="true"]{box-shadow:0 0 0 3px var(--accent)}
@@ -47,7 +49,7 @@ canvas.draw{cursor:crosshair;touch-action:none}
 .note b{color:var(--ink)}
 .btn{padding:10px 18px;border-radius:8px;border:1px solid var(--accent);background:var(--accent);color:var(--accent-ink);font-weight:600;cursor:pointer}
 .btn.ghost{background:none;color:var(--ink);border-color:var(--line)}
-.btn:hover{filter:brightness(1.08)}
+@media (hover:hover){.btn:hover{filter:brightness(1.08)}}
 
 .grp{margin:0 0 16px}
 .grp h3{font-size:15px;color:var(--muted);text-transform:uppercase;letter-spacing:.07em;margin-bottom:6px;font-family:var(--body);font-weight:600}
@@ -68,7 +70,7 @@ canvas.draw{cursor:crosshair;touch-action:none}
 .cust .hint{margin:4px 0 0;font-size:13px;color:var(--muted);line-height:1.3}
 .cust .sum{margin-top:10px;font-size:13.5px;font-weight:600}
 .row{display:flex;justify-content:space-between;gap:8px;font-size:14px}
-.row output{font-weight:600;font-variant-numeric:tabular-nums}
+.row output{font-weight:600;font-variant-numeric:tabular-nums;text-align:right;min-width:0;overflow-wrap:anywhere}
 .spec{border-top:1px solid var(--line);padding-top:12px}
 .stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:8px 0}
 .stat{background:var(--bg);border-radius:8px;padding:8px 9px}
@@ -121,7 +123,7 @@ canvas.draw{cursor:crosshair;touch-action:none}
 .res ul{margin:6px 0 0;padding-left:20px}
 .res li{margin:3px 0}
 
-.below{max-width:1240px;margin:0 auto;padding:0 20px 40px;display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:18px}
+.below{max-width:1240px;margin:0 auto;padding:0 max(20px,env(safe-area-inset-right)) 40px max(20px,env(safe-area-inset-left));display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:18px}
 @media (max-width:940px){.below{grid-template-columns:minmax(0,1fr)}}
 .below .card{padding:16px}
 .below h2{font-size:24px;margin-bottom:8px}
@@ -141,13 +143,13 @@ td.empty{color:var(--muted);white-space:normal}
 .try li b{font-weight:600}
 
 /* ---------- the page nav: one numbered strip, Build then Test, scrolls sideways on a phone ---------- */
-.pnav{display:flex;gap:8px;overflow-x:auto;padding:8px 8px 0;border-bottom:1px solid var(--line);scrollbar-width:thin}
+.pnav{display:flex;gap:6px;overflow-x:auto;padding:8px 8px 0;border-bottom:1px solid var(--line);scrollbar-width:thin}
 .pnav .step{display:flex;flex-direction:column;flex:none}
 .pnav .steplbl{font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.1em;color:var(--muted);padding:0 4px 3px}
-.pnav .steptabs{display:flex;gap:3px}
-.pnav [role="tab"]{flex:none;white-space:nowrap;padding:7px 6px 8px;background:var(--bg);border:1px solid var(--line);border-bottom:0;border-radius:8px 8px 0 0;font-family:var(--display);font-weight:600;font-size:15.5px;letter-spacing:0;cursor:pointer;color:var(--muted);margin-bottom:-1px}
-.pnav [role="tab"]:hover{color:var(--ink);border-color:var(--accent)}
-.pnav [role="tab"] .n{display:inline-block;width:20px;height:20px;line-height:18px;text-align:center;border-radius:50%;border:1.5px solid currentColor;font-size:12px;margin-right:4px;vertical-align:1px}
+.pnav .steptabs{display:flex;gap:2px}
+.pnav [role="tab"]{flex:none;white-space:nowrap;padding:7px 5px 8px;background:var(--bg);border:1px solid var(--line);border-bottom:0;border-radius:8px 8px 0 0;font-family:var(--display);font-weight:600;font-size:15.5px;letter-spacing:0;cursor:pointer;color:var(--muted);margin-bottom:-1px}
+@media (hover:hover){.pnav [role="tab"]:hover{color:var(--ink);border-color:var(--accent)}}
+.pnav [role="tab"] .n{display:inline-block;width:19px;height:19px;line-height:17px;text-align:center;border-radius:50%;border:1.5px solid currentColor;font-size:11.5px;margin-right:3px;vertical-align:1px}
 .pnav [role="tab"][aria-selected="true"]{background:var(--panel);color:var(--ink);border-color:var(--line);box-shadow:inset 0 3px 0 var(--accent)}
 @media (min-width:940px){.pnav{flex-wrap:wrap;row-gap:4px}}
 .pnext{display:flex;justify-content:space-between;gap:10px;padding:0 14px 14px}
@@ -163,7 +165,7 @@ td.empty{color:var(--muted);white-space:normal}
 
 /* ---------- controls look pressable ---------- */
 .opt{transition:border-color .12s,background .12s}
-.opt:hover:not(:disabled){border-color:var(--accent);background:color-mix(in srgb,var(--accent) 6%,var(--panel))}
+@media (hover:hover){.opt:hover:not(:disabled){border-color:var(--accent);background:color-mix(in srgb,var(--accent) 6%,var(--panel))}}
 .opt:active:not(:disabled){transform:translateY(1px)}
 .opt{box-shadow:0 1px 0 var(--line)}
 .opt[aria-pressed="true"]{background:color-mix(in srgb,var(--accent) 10%,var(--panel))}
@@ -177,10 +179,10 @@ td.empty{color:var(--muted);white-space:normal}
 .cust>summary::-webkit-details-marker{display:none}
 .cust>summary::before{content:"\25B8";transition:transform .15s}
 .cust[open]>summary::before{transform:rotate(90deg)}
-.cust>summary:hover{border-color:var(--accent)}
+@media (hover:hover){.cust>summary:hover{border-color:var(--accent)}}
 
 /* ---------- the car summary: a column when wide, a bottom bar and sheet when narrow ---------- */
-.summary{padding:16px;position:sticky;top:12px}
+.summary{padding:16px;position:sticky;top:12px;max-height:calc(100dvh - 24px);overflow-y:auto;overscroll-behavior:contain}
 .summary h2{font-size:24px}
 .sumhead{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px}
 .sumhead .close{display:none;padding:4px 12px}
@@ -201,8 +203,8 @@ td.empty{color:var(--muted);white-space:normal}
 @keyframes flfade{0%,60%{opacity:1}100%{opacity:0}}
 
 @media (max-width:939px){
-  body{padding-bottom:76px}
-  .summary{position:fixed;left:0;right:0;bottom:0;top:auto;z-index:20;padding:0;border-radius:12px 12px 0 0;box-shadow:0 -2px 12px rgba(0,0,0,.15)}
+  body{padding-bottom:calc(var(--barH,64px) + env(safe-area-inset-bottom) + 12px)} /* --barH: the bar's real height (summary.js) */
+  .summary{position:fixed;left:0;right:0;bottom:0;top:auto;z-index:20;padding:0 env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);border-radius:12px 12px 0 0;box-shadow:0 -2px 12px rgba(0,0,0,.15);max-height:none}
   .sumbar{display:flex;align-items:center;gap:8px;width:100%;min-height:60px;padding:6px 10px;background:none;border:0;cursor:pointer;text-align:left}
   .sumbar canvas{width:64px;flex:none;border:0;background:none}
   .sumbar .nums{flex:1;display:flex;flex-wrap:wrap;gap:2px 10px;font-size:14px;font-variant-numeric:tabular-nums;min-width:0}
@@ -210,14 +212,15 @@ td.empty{color:var(--muted);white-space:normal}
   .sumbar .sn b{font-weight:700}
   .sumbar .sn em{font-style:normal;color:var(--muted);font-size:12.5px;margin:0 1px}
   .sumbar .fl{right:auto;left:0;top:auto;bottom:100%;background:var(--panel);border-radius:4px;padding:0 3px}
-  .sumbar .open{flex:none;width:32px;height:32px;line-height:30px;text-align:center;border:1px solid var(--line);border-radius:8px;color:var(--accent);font-size:16px}
+  .sumbar .open{position:relative;flex:none;width:44px;height:44px;line-height:42px;text-align:center;border:1px solid var(--line);border-radius:8px;color:var(--accent);font-size:16px}
   .sumfull{display:none}
-  .summary.open{top:auto;max-height:85vh;overflow-y:auto}
+  .sumbar.newb .open::after{content:"";position:absolute;top:-4px;right:-4px;width:12px;height:12px;border-radius:50%;background:var(--warn);border:2px solid var(--panel)} /* B18: a new badge waits in the sheet */
+  .summary.open{top:auto;max-height:85dvh;overflow-y:auto}
   .summary.open .sumbar{display:none}
   .summary.open .sumfull{display:block;padding:16px}
-  .sumhead .close{display:inline-block}
+  .sumhead .close{display:inline-block;min-width:44px;min-height:44px}
 }
-@media (max-width:420px){.sumbar .nums{font-size:13px;gap:0 8px}}
+@media (max-width:420px){.sumbar .nums{display:grid;grid-template-columns:repeat(3,auto);justify-content:start;font-size:13px;gap:0 10px}} /* B18: five stats in a tidy 3 + 2 grid */
 
 /* The A to F report card: A/B green, C neutral, D/F orange */
 .rcard{border:1px solid var(--line);border-radius:10px;background:var(--panel);padding:10px 12px;margin-bottom:12px}
@@ -231,20 +234,20 @@ td.empty{color:var(--muted);white-space:normal}
 .grade{font-weight:700} .grade.gA,.grade.gB{color:var(--good)} .grade.gD,.grade.gF{color:var(--warn)}
 
 /* B11: the trophy shelf (Body page) and the "New badge!" banner */
-.shelf{margin:0 0 12px}
+/* B18: the trophies sit in the car summary (side column, or the phone's sheet): small icon buttons, 5 across */
+.shelf{margin:14px 0 0;border-top:1px solid var(--line);padding-top:10px}
 .shelf-h{font-size:20px;margin-bottom:6px}
-.shelf-row{display:flex;flex-wrap:wrap;gap:6px}
-.badge{position:relative;display:flex;flex-direction:column;align-items:center;gap:1px;width:118px;padding:6px 6px 7px;border:1px solid var(--line);border-radius:14px;background:var(--bg);text-align:center;cursor:default;opacity:.62;filter:grayscale(1)}
-.badge .bicon{font-size:22px;line-height:1.1}
-.badge b{font-size:13.5px;font-weight:600;line-height:1.15}
-.badge .bhint{font-size:11.5px;line-height:1.2;color:var(--muted)}
-.badge.got{opacity:1;filter:none;cursor:pointer;background:var(--panel);border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent)}
-.badge.got[aria-pressed="true"]{background:var(--accent);color:var(--accent-ink)}
-.badge .dot{position:absolute;top:5px;right:7px;width:9px;height:9px;border-radius:50%;background:var(--warn)}
-.shelf-info{margin:6px 0 0;font-size:14px;color:var(--muted);min-height:1.2em}
+.shelf-h:focus{outline:none} .shelf-h:focus-visible{outline:3px solid var(--accent)}
+.shelf-grid{display:grid;grid-template-columns:repeat(5,44px);gap:6px 8px}
+.badge{position:relative;display:grid;place-items:center;width:44px;height:44px;padding:0;border:1px solid var(--line);border-radius:12px;background:var(--bg);cursor:pointer}
+.badge .bicon{font-size:22px;line-height:1;opacity:.45;filter:grayscale(1)}
+.badge.got{background:var(--panel);border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent)}
+.badge.got .bicon{opacity:1;filter:none}
+.badge[aria-pressed="true"]{outline:3px solid var(--accent);outline-offset:1px}
+.badge .dot{position:absolute;top:-3px;right:-3px;width:11px;height:11px;border-radius:50%;background:var(--warn);border:2px solid var(--panel)}
+.shelf-info{margin:8px 0 0;font-size:14px;color:var(--muted);line-height:1.35}
 .shelf-info:empty{display:none}
-.shelf-reset{margin-top:4px;padding:0;border:0;background:none;color:var(--muted);font-size:13px;text-decoration:underline;cursor:pointer}
-@media (max-width:939px){.shelf-row{flex-wrap:nowrap;overflow-x:auto;padding-bottom:4px;scrollbar-width:thin}.badge{flex:none}}
+.shelf-reset{display:inline-flex;align-items:center;min-height:44px;margin-top:2px;padding:0 2px;border:0;background:none;color:var(--muted);font-size:13px;text-decoration:underline;cursor:pointer}
 .newbadge{margin:0 0 12px;padding:10px 12px;border:2px solid var(--good);border-radius:10px;background:var(--panel);animation:badgepop .45s cubic-bezier(.2,1.4,.4,1)}
 .newbadge strong{font-family:var(--display);font-size:22px;color:var(--good)}
 .newbadge ul{list-style:none;margin:4px 0 6px;padding:0}
@@ -252,7 +255,7 @@ td.empty{color:var(--muted);white-space:normal}
 .newbadge .bicon{font-size:20px;margin-right:6px}
 .newbadge em{color:var(--muted);font-size:14px}
 .newbadge .bhint{display:block;color:var(--muted);font-size:14px;margin-left:30px}
-.newbadge a{color:var(--accent);font-weight:600}
+.newbadge .linkbtn{display:inline-flex;align-items:center;min-height:44px;padding:0;border:0;background:none;color:var(--accent);font-weight:600;text-decoration:underline;cursor:pointer}
 @keyframes badgepop{from{transform:scale(.85);opacity:0}to{transform:none;opacity:1}}
 
 /* B02b: the "Custom" tag on a quick pick whose Customise parts differ from its bundle */
@@ -291,6 +294,45 @@ td.empty{color:var(--muted);white-space:normal}
 .wi-svg .wi-bar{fill:var(--e-roll);fill-opacity:.6}
 .wi-svg .wi-bar.wi-own{fill:var(--accent);fill-opacity:.35;stroke:var(--accent);stroke-width:2}
 @media (max-width:500px){.whatif .wi-chips .chip{min-height:44px}}
+
+/* ---------- B18: phone polish ---------- */
+/* The tab strip on a phone: one scrolling row, 44 px tabs, a soft fade on the side that has more (main.js sets more-l / more-r) */
+@media (max-width:939px){
+  .pnav{scrollbar-width:none;--fl:0px;--fr:0px;mask-image:linear-gradient(to right,transparent 0,#000 var(--fl),#000 calc(100% - var(--fr)),transparent 100%);-webkit-mask-image:linear-gradient(to right,transparent 0,#000 var(--fl),#000 calc(100% - var(--fr)),transparent 100%)}
+  .pnav::-webkit-scrollbar{display:none}
+  .pnav.more-l{--fl:28px} .pnav.more-r{--fr:28px}
+  .pnav [role="tab"]{min-height:44px;padding:9px 8px 10px}
+}
+/* Hit areas at least 44 × 44 px wherever a finger taps (what's drawn can be smaller) */
+@media (max-width:939px),(pointer:coarse){
+  .chip{min-height:44px;min-width:44px;padding:8px 14px}
+  .opt{min-height:44px}
+  .seg{flex-wrap:wrap} .seg .opt{flex:1 0 48px;min-width:48px} /* long rows (nine rim sizes) wrap rather than squeeze */
+  .btn{min-height:44px}
+  .cust>summary{min-height:44px}
+  .sheet>summary{min-height:44px;display:flex;align-items:center}
+  .sw{width:44px;height:44px;padding:8px;background-clip:content-box!important;border:0;box-shadow:inset 0 0 0 7px var(--panel),inset 0 0 0 8px var(--line)}
+  .sw[aria-pressed="true"]{box-shadow:inset 0 0 0 4px var(--accent)}
+  .rng{height:44px}
+  .rng::-webkit-slider-thumb{width:28px;height:28px}
+  .teach a,.note a,.res a{display:inline-block;padding:12px 0;margin:-12px 0} /* links inside a sentence: a taller hit area, same line spacing */
+}
+/* The report and the run log under 500 px */
+@media (max-width:499px){
+  .view{padding:12px 10px}
+  .res{padding:10px}
+  .res .grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .res .details{overflow-wrap:anywhere}
+  .tw th:nth-child(3),.tw td:nth-child(3),.tw th:nth-child(8),.tw td:nth-child(8),.tw th:nth-child(9),.tw td:nth-child(9){display:none} /* Cd, Brake peak, Driver */
+  .lab,.below{padding-left:max(10px,env(safe-area-inset-left));padding-right:max(10px,env(safe-area-inset-right))}
+  .top{padding-left:max(14px,env(safe-area-inset-left));padding-right:max(14px,env(safe-area-inset-right))}
+}
+/* B18: one row of tabs at 1280 px (two are fine from 940 to 1279) */
+@media (min-width:940px){
+  .pnav .steptabs{gap:1px}
+  .pnav [role="tab"]{padding:7px 4px 8px;font-size:15px}
+  .pnav [role="tab"] .n{margin-right:2px}
+}
 
 /* ---------- B16 saves: the "My cars" button and dialog ---------- */
 .summary .mycars{display:flex;gap:6px;margin-top:8px}

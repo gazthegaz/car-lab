@@ -50,35 +50,56 @@ run the same car again.
 | `src/spec/suspension.js` | Spec piece: suspension parts (springs, dampers, anti-roll bar, ride height, coilovers, air), plus `suspension(parts)`, which adds them up |
 | `src/groups/suspension.js` | The Suspension page's option groups (`GROUPS`): the quick picks and Customise |
 | `src/spec/aero.js` | Spec piece: rear wing and aero add-ons (Cd change, downforce area ClA, the DRS flap) |
-| `src/pages.js` | The parts pages as data: `PAGES` (the nav), `GROUPS`, `getPath`/`setPath`, delta labels and `groupHtml`. Pure: no DOM |
-| `src/groups/<page>.js` | One file per page (body, materials, power, suspension, wheels, brakes, aero, driver), each exporting that page's option groups (`GROUPS`) |
+| `src/pages.js` | The parts pages as data: `PAGES` (the nav, in build order: see *Page order* below), `GROUPS`, `getPath`/`setPath`, delta labels and `groupHtml`. Pure: no DOM |
+| `src/groups/<page>.js` | One file per page (power, chassis, wheels, brakes, suspension, body, materials, aero, driver), each exporting that page's option groups (`GROUPS`) |
 | `src/groups/power.js` | The Power page's groups: the power system and storage quick picks, then Customise (famous-engine presets, engine, hybrid, motor, battery and fuel cell parts) |
 | `src/groups/index.js` | Collects every page file's groups into one list |
 | `src/groups/aero.js` | The Aero page's option groups (`GROUPS`) |
 | `src/spec/extras.js` | Spec piece: stability control, roll cage and comfort extras (air conditioning, sound deadening) |
 | `src/groups/driver.js` | Option groups for the Driver page: cruise speed, boldness and skill sliders, and stability control |
 | `src/groups/extras.js` | Option groups for the roll cage (Materials page) and comfort extras (Body page) |
-| `src/groups/body.js` | Option groups for the Body page (the chassis picks), in B02a's `GROUPS` shape, plus spec sheet rows |
+| `src/groups/chassis.js` | Option groups for the Chassis page (wheelbase, track width, engine or motor position), plus spec sheet rows (`SPEC_ROWS`, the weight balance) |
+| `src/groups/body.js` | The Body page has no groups of its own (the drawing is `sketch.js`); it passes on `SPEC_ROWS` from `chassis.js` for older imports |
 | `src/sketch.js` | Drawing the body: the hard-point ghosts, snapping (`setStroke`, and `resnap` when the parts change, from the kid's own line in `st.stroke`), the glow and the note |
 | `src/tunnel.js` | Wind tunnel smoke |
-| `src/drive.js` | Test drive scene and track strip |
+| `src/drive.js` | Test drive scene and track strip (labels stay readable on a phone; a narrow strip shows every other corner number) |
 | `src/bin.js` | Builds each page from its groups (quick picks, then one Customise expander), `refreshSpec()` and `PRICE_ROWS` |
-| `src/trace.js` | The speed trace under the track strip (this run, the last run as a ghost, the best trial), and the x scale `sx` the strip shares |
-| `src/summary.js` | The car summary on every page: picture, five stats with a change flash, the full spec sheet; a bottom bar on a phone |
+| `src/trace.js` | The speed trace under the track strip (this run, the last run as a ghost, the best trial), the x scale `sx` the strip shares, and `textScale` (how much to grow labels on a small screen) |
+| `src/summary.js` | The car summary on every page: picture, five stats with a change flash, the full spec sheet and the trophies; a bottom bar on a phone (its real height sets `--barH`, the page's bottom padding) |
 | `src/hud.js` | The HUD during a drive |
 | `src/report.js` | The report: verdict, report card, four result tiles with the lab sedan (the default car, driven the same way) under each, the efficiency scale, a details line, energy bars (this run and the last, on one scale) and test driver notes |
 | `src/whatif.js` | "What if…?" under the report's energy bars (B14): `powerParts` (the power to hold a speed), `sweep` (quick hidden drives of copies of the car: cruise speed, mass, Cd, tyres; the list is `SWEEPS`) and `mountWhatIf`, which draws the two SVG charts when it's opened |
 | `src/grades.js` | The A to F report card: two hidden standard tests (90 km/h cruise, time trial), seven grades and a personality name. Pure: no DOM |
 | `src/log.js` | The run log: changed inputs, the change since the last run in the same mode, the best in each column (and, after each run, any new badges) |
 | `src/badges.js` | Badges: `checkBadges(r)`, `newBadges`, and the small try/catch `loadBadges`/`saveBadges` (localStorage `carlab.badges.v1`). The badges themselves are `BADGES` in `src/tuning.js` |
-| `src/shelf.js` | The trophy shelf on the Body page (`#shelf`) and the "New badge!" banner in the report |
+| `src/shelf.js` | The trophies (`#shelf`, a grid of small badge buttons in the car summary: the side column when wide, the bottom sheet on a phone) and the "New badge!" banner in the report |
 | `src/store.js` | `loadJSON(key, fallback)`, `saveJSON(key, value) → true \| false` and `storageWorks()`: localStorage helpers that never throw (private mode, a full quota, Node) |
 | `src/builds.js` | Saved builds, pure: `toSaved(st)`, `fromSaved(obj)` / `readBuild(obj)` (safe loading: unknown keys dropped, bad picks back to the default, sliders clamped, missing fields from `DEFAULTS`), `bodyOf(state)`, `stateFor(partial)`, and the slot functions on the stored object (`carlab.builds.v1`) |
 | `src/saves.js` | `applyBuild` (the one way to load a whole car), autosave (`scheduleSave`, `saveNow`, `startCar`), Start over with its Undo, and the "My cars" dialog (`#saves`) |
-| `src/main.js` | Startup, the page nav (with the back button), Back/Next and the frame loop |
+| `src/main.js` | Startup (opens on page 1, Power), the page nav (with the back button), Back/Next and the frame loop |
 
 `test/fixtures/spec-before-split.json` holds `buildSpec` numbers for 14 builds from before the split.
 If a test says one changed, your brief changed an old car's numbers: make sure it meant to.
+
+## Page order
+
+The pages follow what each one reads, so nothing sends you back (`test/pages.test.js` checks it):
+
+| # | Page | Reads picks from |
+| --- | --- | --- |
+| 1 | Power | itself |
+| 2 | Chassis | Power (which engine positions fit, whether the engine is too long) |
+| 3 | Wheels & tyres | itself (it swaps brakes that no longer fit) |
+| 4 | Brakes | Wheels (big discs need bigger rims) |
+| 5 | Suspension | itself |
+| 6 | Body | Power, Chassis and Wheels (the dashed hard points the drawing snaps around) |
+| 7 | Materials | Body (panel mass grows with the drawn side) |
+| 8 | Aero | Body (the wing adds to the body's drag) |
+| 9 | Driver | itself |
+| 10 | Wind tunnel | Body and Aero |
+| 11 | Test drive | everything |
+
+The one exception: a "Start from" body sets the wheelbase (the truck brings a long one), and the Body page says so.
 
 ## Contracts for adding features
 
