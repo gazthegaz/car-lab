@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| Status | in review (brief/B11-achievements) |
+| Status | done 2026-12-19, merged a570b8a |
 | Depends on | B10 (the report card): its standard tests and grades. B02a (parts pages): the Body page |
 | Check | npm test, Verify in the browser. One bookkeeping field in the sim (`climbWh`), no new force, so no full review |
 
