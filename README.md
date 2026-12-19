@@ -66,9 +66,9 @@ run the same car again.
 | `src/trace.js` | The speed trace under the track strip (this run, the last run as a ghost, the best trial), and the x scale `sx` the strip shares |
 | `src/summary.js` | The car summary on every page: picture, five stats with a change flash, the full spec sheet; a bottom bar on a phone |
 | `src/hud.js` | The HUD during a drive |
-| `src/report.js` | The report: verdict, report card, result grid, energy bars (this run and the last, on one scale) and test driver notes |
+| `src/report.js` | The report: verdict, report card, four result tiles with the lab sedan (the default car, driven the same way) under each, the efficiency scale, a details line, energy bars (this run and the last, on one scale) and test driver notes |
 | `src/grades.js` | The A to F report card: two hidden standard tests (90 km/h cruise, time trial), seven grades and a personality name. Pure: no DOM |
-| `src/log.js` | The run log (and, after each run, any new badges) |
+| `src/log.js` | The run log: changed inputs, the change since the last run in the same mode, the best in each column (and, after each run, any new badges) |
 | `src/badges.js` | Badges: `checkBadges(r)`, `newBadges`, and the small try/catch `loadBadges`/`saveBadges` (localStorage `carlab.badges.v1`). The badges themselves are `BADGES` in `src/tuning.js` |
 | `src/shelf.js` | The trophy shelf on the Body page (`#shelf`) and the "New badge!" banner in the report |
 | `src/main.js` | Startup, the page nav (with the back button), Back/Next and the frame loop |
@@ -87,8 +87,9 @@ Add to a list; don't edit a long function. The first comment line of every file 
   - A new `costParts` key also needs a row in `PRICE_ROWS` in `src/bin.js`.
 - **A report note** is one function in `NOTE_RULES` (`src/report.js`): `(out, spec, drv) → string | null`.
   `out` is `Sim.out`, `spec` is `buildSpec`'s result, `drv` is `{ boldness, skill }` (0.6 to 1.3, 0 to 1). Return `null` to stay quiet. Place it where it should read in the list.
-- **A result-grid stat** is one function in `STATS` (`src/report.js`): `(out, spec, ctx) → { label, value, unit } | null`.
-  `ctx` is `{ best }` (best trial time, s, or `null`). `value` is already formatted text.
+- **A result tile** is one function in `STATS` (`src/report.js`): `(out, spec, ctx) → { label, value, unit, sub } | null`. Keep it to four: smaller numbers go in `DETAILS`.
+  `ctx` is `{ best, lab }` (best trial time, s, or `null`; `lab` is `{ o, same }`, the lab sedan's drive and whether this run is it). `value` is already formatted text; `sub` is muted lines under it.
+- **A details-line number** is one function in `DETAILS` (`src/report.js`): `(out, spec) → words with the number in <b> | null`.
 - **An option group** is one entry in `GROUPS` in `src/groups/<page>.js` (the shape is in `src/pages.js`): `page`, `n`, `key` (a `st` path, dots allowed), and a `table`, a `slider` or `multi`.
   Optional: `depth: 'custom'` (inside the page's Customise), `look: 'seg'` or `'chips'`, `show(st)`, `value(st)` (the current value, when it isn't simply at `key`), `custom(st)` (true puts a "Custom" tag on the picked quick pick), `note(c, st)` (a hint line under the group), `only(entry, st)`, `off(entry, st)`, `pick(st, k)`, `delta: ['m', 'cost', …]`, `label`, `out(c, st)`.
   A page with no groups and no view is hidden from the nav. A new option in an existing table needs no UI code.

@@ -1,4 +1,4 @@
-// The report after a drive: verdict, head, result grid (STATS: stat makers), energy bars (this run and the last, one scale) and test driver notes (NOTE_RULES: (out, spec, drv) → string | null).
+// The report after a drive: verdict, head, four result tiles (STATS: stat makers) with the lab sedan under each, the efficiency scale, a details line (DETAILS), energy bars (this run and the last, one scale) and test driver notes (NOTE_RULES: (out, spec, drv) → string | null).
 import { G, TRACK, CORNER, GRIP, MASS, ASPIRATION, LAYOUT, NOTES, ASPECT, WHEEL_NOTES, SUSP_NOTES, SUSP_TYPE, CAGE, ENERGY_BARS } from './tuning.js';
 import { RHO, AERO_FIT } from './tuning.js'; // B05 aero
 import { BRAKE, BRAKE_HEAT } from './tuning.js'; // B06 brakes
@@ -7,6 +7,10 @@ import { CHASSIS, MOUNT } from './tuning.js'; // B13a chassis
 import { zeroTo100 } from './sim.js'; // B13a: did the launch grip set the 0-100 time?
 import { clamp } from './util.js';
 import { $, fmt } from './dom.js';
+import { REF, GRADES } from './tuning.js'; // B12b: the real-world bands, and the step the hidden drives use
+import { Sim, buildSpec } from './sim.js'; // B12b: the lab sedan's drive
+import { analyze, presetPx } from './body.js';
+import { st } from './state.js';
 
 /* 'the Hairpin', but just 'Turn 1' */
 export const theCorner = i => i < 0 ? 'a bend' : (/^Turn /.test(TRACK.corners[i].n) ? '' : 'the ') + TRACK.corners[i].n;
@@ -118,28 +122,90 @@ export const NOTE_RULES = [
 
 export const notes = (o, c, drv) => NOTE_RULES.map(rule => rule(o, c, drv)).filter(n => n);
 
-/* The result grid, in order. Each stat maker: (out, spec, ctx) → { label, value, unit }, or null to skip it.
-   ctx: { best } (the best trial time so far, s, or null). */
+/* ---------- The lab sedan: the default car, driven the same way (B12b) ----------
+   Kids change one thing; the lab sedan shows what that one thing did. The app's state before any click is the default car. */
+const LAB_ST = structuredClone(st);
+let labCar = null;
+const labRuns = new Map(); // 'cruise 25 0.85 0.8' → the lab sedan's drive (Sim.out)
+export const labSpec = () => labCar ??= buildSpec({ ...LAB_ST, info: analyze(presetPx('sedan')) });
+/* the lab sedan's drive in the same mode, at the same cruise speed (vt, m/s, Infinity for the trial), with the same driver */
+export function labRun(vt, drv) {
+  const key = (isFinite(vt) ? 'cruise ' + vt : 'trial') + ' ' + drv.boldness + ' ' + drv.skill;
+  if (!labRuns.has(key)) {
+    const sim = new Sim(labSpec(), vt, null, drv);
+    while (!sim.done) sim.step(GRADES.dt);
+    labRuns.set(key, sim.out);
+  }
+  return labRuns.get(key);
+}
+/* is this drive the lab sedan's own? Same car, same drive: the sim gives exactly the same numbers. */
+const isLab = (o, c, L) => o.t === L.t && o.net === L.net && o.dist === L.dist && c.cost === labSpec().cost;
+
+/* the lab sedan's line under a tile: 'lab sedan 115.2 s', or 'this is the lab sedan'. x.lab is missing in tests that skip it. */
+const labLine = (x, say) => !x.lab ? null : x.lab.same ? 'this is the lab sedan' : say(x.lab.o);
+const labTime = L => 'lab sedan ' + (L.kind !== 'stopped' ? VERDICT[L.kind].toLowerCase() : L.trial ? fmt(L.finishT, 1) + ' s' : fmt(L.t) + ' s');
+
+/* The result tiles, in order: the four key numbers. Each stat maker: (out, spec, ctx) → { label, value, unit, sub }, or null to skip it.
+   sub: muted lines under the number (a string, or a list; empty ones are skipped).
+   ctx: { best, lab } (the best trial time so far, s, or null; lab: { o: the lab sedan's drive, same: is this run the lab sedan? }). */
 export const STATS = [
-  o => o.trial ? { label: 'Trial time', value: o.finishT === null ? 'DNF' : fmt(o.finishT, 1), unit: o.finishT === null ? 'did not finish' : 's' } : null,
-  (o, c, x) => o.trial ? { label: 'Best time', value: x.best === null ? '\u2013' : fmt(x.best, 1), unit: 's' } : null,
-  o => o.trial ? { label: 'Top speed', value: fmt(o.top * 3.6), unit: 'km/h' } : null,
-  o => o.trial && o.t100 !== null ? { label: '0 to 100 km/h', value: fmt(o.t100, 1), unit: 's on the track' } : null,
-  o => ({ label: 'Time', value: fmt(o.t), unit: 's' }),
-  (o, c) => ({ label: 'Car price', value: money(c.cost), unit: priceWord(c.cost) }),
-  o => ({ label: 'This drive cost', value: o.fillCost < 1 ? fmt(o.fillCost * 100) : '$' + o.fillCost.toFixed(2), unit: o.fillCost < 1 ? 'cents' : 'to fill back up' }),
-  o => ({ label: 'Tyre wear', value: o.tyreWear < 1 ? fmt(o.tyreWear * 100) : '$' + fmt(o.tyreWear), unit: o.tyreWear < 1 ? 'cents of rubber' : 'of rubber' }), // B04
-  o => ({ label: 'Average', value: fmt(o.avg * 3.6), unit: 'km/h' }),
-  o => ({ label: 'Energy used', value: fmt(o.net / 3600), unit: 'Wh' }),
-  (o, c) => c.mot ? { label: 'Fuel used', value: fmt(o.fuel / 3600), unit: 'Wh' } : null,
-  (o, c) => c.mot ? { label: 'Battery used', value: fmt(o.batt / 3600), unit: 'Wh' + (o.flats ? ', ran flat' : '') } : null,
-  o => ({ label: 'Efficiency', value: fmt(o.whkm), unit: 'Wh per km' }),
-  o => ({ label: 'Estimated range', value: fmt(o.range), unit: 'km on this load' }),
+  (o, c, x) => o.trial ? { label: 'Trial time', value: o.finishT === null ? 'DNF' : fmt(o.finishT, 1), unit: o.finishT === null ? 'did not finish' : 's', sub: [x.best === null || x.best === undefined || x.best === o.finishT ? null : 'best ' + fmt(x.best, 1) + ' s', labLine(x, labTime)] }
+    : { label: 'Time', value: fmt(o.t), unit: 's to stop', sub: labLine(x, labTime) },
+  o => ({ label: 'Energy', value: fmt(o.whkm), unit: 'Wh per km' }), // the lab sedan's is on the scale under the tiles
+  (o, c, x) => ({ label: 'Car price', value: money(c.cost), unit: priceWord(c.cost), sub: labLine(x, () => 'lab sedan ' + money(labSpec().cost)) }),
+  (o, c, x) => ({ label: 'Estimated range', value: fmt(o.range), unit: 'km on this load', sub: labLine(x, L => L.kind === 'stopped' ? 'lab sedan ' + fmt(L.range) + ' km' : null) }),
+];
+
+/* The quiet details line under the tiles, in order. Each: (out, spec) → a few words with the numbers in <b>, or null to skip it. */
+const n = v => '<b>' + v + '</b>';
+export const DETAILS = [
+  o => 'top ' + n(fmt(o.top * 3.6)) + ' km/h',
+  o => o.trial && o.t100 !== null ? '0 to 100 km/h in ' + n(fmt(o.t100, 1)) + ' s' : null,
+  o => 'average ' + n(fmt(o.avg * 3.6)) + ' km/h',
+  o => n(fmt(o.net / 3600)) + ' Wh used',
+  (o, c) => c.mot ? n(fmt(o.fuel / 3600)) + ' Wh of fuel and ' + n(fmt(o.batt / 3600)) + ' Wh of battery' + (o.flats ? ' (it ran flat)' : '') : null,
+  o => o.fillCost < 1 ? n(fmt(o.fillCost * 100)) + ' cents to fill up' : n('$' + o.fillCost.toFixed(2)) + ' to fill up',
+  o => o.tyreWear < 1 ? n(fmt(o.tyreWear * 100)) + ' cents of tyre rubber' : n('$' + fmt(o.tyreWear)) + ' of tyre rubber', // B04
   o => {
-    const reached = o.cornerV.filter(v => v > 0);
-    return { label: 'Slowest corner', value: fmt((reached.length ? Math.min(...reached) : 0) * 3.6), unit: 'km/h' };
+    const reached = o.cornerV.map((v, i) => [v, i]).filter(([v]) => v > 0);
+    if (!reached.length) return null;
+    const [v, i] = reached.reduce((a, b) => b[0] < a[0] ? b : a);
+    return 'slowest corner ' + n(fmt(v * 3.6)) + ' km/h (' + TRACK.corners[i].n + ')';
   },
 ];
+const details = (o, c) => { const s = DETAILS.map(d => d(o, c)).filter(d => d).join(' \u00b7 '); return s[0].toUpperCase() + s.slice(1); };
+
+/* Efficiency compared: a one-line scale from 0 Wh per km, with your car's dot, the lab sedan's tick and the real-world bands (REF) */
+function effScale(o, lab) {
+  const max = Math.max(REF.scaleWhkm, o.whkm * REF.scaleRoom), at = v => Math.min(v / max, 1), pc = v => (at(v) * 100).toFixed(2) + '%';
+  const band = ([a, b], name) => ({ bar: '<i class="esband" style="left:' + pc(a) + ';width:calc(' + pc(b) + ' - ' + pc(a) + ')"></i>', tag: '<span data-x="' + at(a) + '" data-a="start">' + name + ' ' + a + '\u2013' + b + '</span>' });
+  const bands = [band(REF.evWhkm, 'EVs'), band(REF.petrolWhkm, 'petrol cars')];
+  const L = lab && lab.o.kind === 'stopped' && lab.o.dist > 0 ? lab.o : null;
+  return '<div class="escale"><small>Efficiency compared, Wh per km</small><div class="estrack">' +
+    '<div class="eslane up">' + bands.map(b => b.tag).join('') + '</div>' +
+    '<span class="esend lo">0</span><div class="esbar">' + bands.map(b => b.bar).join('') +
+      (L ? '<i class="estick" style="left:' + pc(L.whkm) + '"></i>' : '') + '<i class="esdot" style="left:' + pc(o.whkm) + '"></i></div><span class="esend hi">' + fmt(Math.round(max / 100) * 100) + '</span>' +
+    '<div class="eslane down"><span class="you" data-x="' + at(o.whkm) + '" data-a="mid">your car</span>' +
+      (L ? '<span data-x="' + at(L.whkm) + '" data-a="mid">' + (lab.same ? 'this is the lab sedan' : 'lab sedan ' + fmt(L.whkm)) + '</span>' : '') + '</div>' +
+    '</div><p class="note">Our course is hilly with ' + TRACK.corners.length + ' corners, so every car uses more here than on a normal road.</p></div>';
+}
+
+/* Lays out the scale's labels: each sits at its spot (start: from it, mid: centred on it), kept inside the scale,
+   and drops to another line if it would overlap one already placed. Needs the page laid out. */
+export function fitScale(root = document) {
+  for (const lane of root.querySelectorAll('.eslane')) {
+    const W = lane.getBoundingClientRect().width, placed = [];
+    for (const s of lane.children) {
+      const w = s.getBoundingClientRect().width, x = s.dataset.x * W;
+      const a = Math.max(0, Math.min(W - w, s.dataset.a === 'mid' ? x - w / 2 : x));
+      let line = 0;
+      while (placed.some(p => p.line === line && a < p.b + 6 && a + w > p.a - 6)) line++;
+      placed.push({ a, b: a + w, line });
+      s.style.left = a + 'px'; s.style[lane.classList.contains('up') ? 'bottom' : 'top'] = (line * 14) + 'px';
+    }
+    lane.style.height = ((placed.length ? Math.max(...placed.map(p => p.line)) + 1 : 0) * 14 + 2) + 'px';
+  }
+}
 
 /* Where the energy went: one stacked bar per run (this run and the one before), on one shared Wh scale.
    Each slice: [short name, key in out, colour variable]. The engine-or-motor slice is named for the car. */
@@ -208,10 +274,14 @@ export function fitEnergyLabels(root = document) {
     under.style.height = (lanes ? 4 + lanes * 15 + 4 : 0) + 'px';
   }
 }
+const fitReport = root => { fitEnergyLabels(root); fitScale(root); };
 let fitting = false;
-const watchFit = () => { // fit again when the page changes width or the theme flips (the text colour depends on it)
+const watchFit = () => { // fit again when the page changes width, the report comes into view, or the theme flips (the text colour depends on it)
   if (fitting) return; fitting = true;
-  addEventListener('resize', () => fitEnergyLabels()); matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => fitEnergyLabels());
+  addEventListener('resize', () => fitReport());
+  let w = -1; // also when the Test drive page shows again after the report was drawn out of sight (only a width change, so fitting can't loop)
+  new ResizeObserver(([e]) => { if (e.contentRect.width !== w) { w = e.contentRect.width; fitReport($('#result')); } }).observe($('#result'));
+  matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => fitReport());
 };
 
 /* the headline: how the drive ended */
@@ -227,12 +297,15 @@ function head(o, newBest, prevBest) {
 export function showReport(s, { best, newBest, prevBest, prev = null, prevN = 0 }) {
   const o = s.out, c = s.c;
   lossNames.set(o, LOSS_NAME[c.picks.type] ?? 'engine or motor');
-  const stat = x => '<div class="stat"><small>' + x.label + '</small><strong>' + x.value + '</strong> <em>' + x.unit + '</em></div>';
+  const L = labRun(s.vt, s.drv), lab = { o: L, same: isLab(o, c, L) };
+  const sub = x => [x.sub].flat().filter(t => t).map(t => '<span class="ref">' + t + '</span>').join('');
+  const stat = x => '<div class="stat"><small>' + x.label + '</small><strong>' + x.value + '</strong> <em>' + x.unit + '</em>' + sub(x) + '</div>';
   $('#result').innerHTML = '<div class="res"><h3 class="' + (o.kind === 'stopped' ? 'ok' : 'bad') + '">' + head(o, newBest, prevBest) + '</h3>' +
-    '<div class="grid">' + STATS.map(m => m(o, c, { best })).filter(x => x).map(stat).join('') + '</div>' +
+    '<div class="grid">' + STATS.map(m => m(o, c, { best, lab })).filter(x => x).map(stat).join('') + '</div>' +
+    effScale(o, lab) + '<p class="note details">' + details(o, c) + '.</p>' +
     '<h3 style="font-size:20px;margin-bottom:2px">Where the energy went</h3>' + energyBars(o, prev, prevN) +
     '<h3 style="font-size:20px;margin-bottom:2px">Test driver notes</h3><ul>' + notes(o, c, s.drv).map(n => '<li>' + n + '</li>').join('') + '</ul></div>';
-  fitEnergyLabels($('#result')); watchFit();
+  fitReport($('#result')); watchFit();
 }
 
 /* The A to F report card (from grades.js reportCard): big overall letter, the car's personality, then one row per grade. */

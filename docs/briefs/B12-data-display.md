@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| Status | B12a done 2026-12-19, merged 7caf668; B12b to do |
+| Status | B12a done 2026-12-19, merged 7caf668; B12b in review (brief/B12b-data-display) |
 | Depends on | B01b (the split): `report.js`, `log.js`, `hud.js`. The B02a and B10 parts of item 6 land after those briefs |
 | Check | npm test, Verify in the browser in light and dark at 1280 px and 375 px. Physics unchanged (the sim only *records* more), so no full review |
 
@@ -214,3 +214,15 @@ Show both the real-world ranges and the lab sedan. Colour the speed line by brak
   - The growth note says "when flat out" when a time trial follows a cruise test, and "since run N" otherwise.
   - The engine-or-motor slice is named for the car: "motor" (EV), "engine" (petrol or hybrid), "fuel cell" (hydrogen).
   - `bin.js`'s spec-sheet split still uses its own hex colours. It is B02a's file, so moving it to `--e-air`/`--e-roll` is left for later.
+- **B12b choices (implementer, 2026-12-19):**
+  - B12b built items 3, 4 and 5. Item 6 (sparklines, meter ticks, spec-sheet labels, summary "sedan" lines, grade bullets) is not built. The spec sheet's air/tyres split now uses `--e-air` and `--e-roll` (it lives in `summary.js`, not `bin.js`).
+  - The lab sedan is the app's state before any click (a copy taken when `report.js` loads), so it follows the defaults if they ever change. It is run with `GRADES.dt`, the app's step.
+  - "This is the lab sedan" means the drive gave exactly the lab sedan's numbers (time, energy, distance and price). Paint doesn't count.
+  - If the lab sedan doesn't finish with this driver, its time line says how it ended ("lab sedan rolled over") and the scale and range drop its tick and line.
+  - The time tile's "best" line is hidden when this run is the best (the headline already says "a new best!").
+  - The scale's labels sit on lines like the energy bars': band labels above, "your car" and "lab sedan 264" below, dropping a line when they would touch. When this run is the lab sedan, the tick's label says "this is the lab sedan".
+  - The details line keeps fuel and battery for hybrids, tyre wear and 0 to 100 km/h (trial), so nothing from the old grid is lost.
+  - The run log compares what each cell shows, so "changed" means a change you can see (boldness 85 to 86 shows; a mass change under 1 kg doesn't). The first row has no previous run, so nothing is muted. A trial-to-cruise switch marks Cruise as changed.
+  - Deltas round like the cell: none when they round to zero. Best in column is across all runs, both modes.
+  - The report refits its labels when it comes into view (a ResizeObserver on `#result`), so a run that finishes on another page lays out right when you come back. This also fixes B12a's energy-bar labels in that case.
+  - `LOG.minWhkmM` (1 km) moved the log's old bare 1000 into `tuning.js`.
