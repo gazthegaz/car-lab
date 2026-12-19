@@ -2,11 +2,12 @@
 import { PRESETS, COLORS } from './tuning.js';
 import { presetPx } from './body.js';
 import { Sim } from './sim.js';
-import { $, $$ } from './dom.js';
+import { $, $$, hi } from './dom.js';
 import { st, app, spec, driver } from './state.js';
 import { drawSketch, say } from './sketch.js';
 import { drawTunnel } from './tunnel.js';
 import { drawDrive } from './drive.js';
+import { drawTrace, pickGhosts } from './trace.js';
 import { buildPage, setBody, refreshSpec } from './bin.js';
 import { PAGES, pageShown } from './pages.js';
 import { buildSummary, drawSummaryCar } from './summary.js';
@@ -58,7 +59,7 @@ window.addEventListener('hashchange', () => showPage(location.hash.slice(1)));
 
 Object.entries(PRESETS).forEach(([k, v]) => {
   const b = document.createElement('button'); b.className = 'chip'; b.textContent = v.n; b.setAttribute('aria-pressed', k === 'sedan');
-  b.addEventListener('click', () => { $$('#presets .chip').forEach(o => o.setAttribute('aria-pressed', o === b)); setBody(presetPx(k)); say(); });
+  b.addEventListener('click', () => { $$('#presets .chip').forEach(o => o.setAttribute('aria-pressed', o === b)); st.chassis.wb = st.chassis.bodyWb = v.wb || 'medium'; setBody(presetPx(k)); say(); });
   $('#presets').appendChild(b);
 });
 COLORS.forEach((col, i) => {
@@ -83,6 +84,7 @@ $('#run').addEventListener('click', () => {
 $('#stop').addEventListener('click', resetSim);
 
 /* ---------- main loop ---------- */
+const xtr = hi($('#ctr'), 760, 150); // the speed trace under the track strip
 let acc = 0, lastT = performance.now();
 function frame(now) {
   const dt = Math.min(0.05, (now - lastT) / 1000); lastT = now; app.idleWheel += dt * 0.8;
@@ -96,7 +98,7 @@ function frame(now) {
   const view = (pageOf(st.page) || {}).view; // only the visible page's canvas is drawn
   if (view === 'sketch') drawSketch();
   else if (view === 'tunnel') drawTunnel(dt);
-  else if (view === 'drive') drawDrive();
+  else if (view === 'drive') { drawDrive(); const g = pickGhosts(app.sim, st.log, st.mode); drawTrace(xtr, app.sim, g.ghost, g.best); }
   requestAnimationFrame(frame);
 }
 buildSummary();

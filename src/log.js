@@ -14,7 +14,7 @@ export function logRun(s) {
   $('#log').prepend(tr); st.log.push(o);
   const prevBest = st.best, newBest = o.trial && o.kind === 'stopped' && (prevBest === null || o.finishT < prevBest);
   if (newBest) st.best = o.finishT;
-  showReport(s, { best: st.best, newBest, prevBest });
+  showReport(s, { best: st.best, newBest, prevBest, prev: st.log[st.log.length - 2] ?? null, prevN: st.log.length - 1 });
   $('#result .grid')?.insertAdjacentHTML('beforebegin', cardHtml(o.card));
   $('#result .res')?.insertAdjacentHTML('afterbegin', awardBadges(s)); // B11: "New badge!" above the card
 }

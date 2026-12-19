@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| Status | ready (start after B01b (the split) merges; can run beside B02a (the parts pages) and B10 (the report card), see "Shared files") |
+| Status | B12a done 2026-12-19, merged 7caf668; B12b to do |
 | Depends on | B01b (the split): `report.js`, `log.js`, `hud.js`. The B02a and B10 parts of item 6 land after those briefs |
 | Check | npm test, Verify in the browser in light and dark at 1280 px and 375 px. Physics unchanged (the sim only *records* more), so no full review |
 
@@ -204,3 +204,13 @@ Show both the real-world ranges and the lab sedan. Colour the speed line by brak
 - **Which ghost on the trace?** Default: the previous run, plus the best trial in time-trial mode when that is a different run.
 - **Colour the speed line by mode, or plain?** Default: by mode (ink, orange, green). It joins "where" with "where the energy went", which is the lesson. If it looks busy, use a plain line with orange ticks along the bottom where it braked.
 - **Tap a log row to choose the ghost?** Default: not now (display only). If the author wants it, the rows get `.opt`-style affordances per the rule.
+- **B12a choices (implementer, 2026-12-19):**
+  - B12a built items 1 and 2 only. The lab-sedan reference run, the efficiency scale with the real-world bands (`REF`), the four tiles and the run-log cells stay in B12b, as the split says.
+  - "hill 45 m" sits low inside the hill, in the stretch farthest from any corner. At the top of the hill it collided with the dip labels of corners 5 to 7.
+  - Where two corner dips are close (2 and 3, 5 and 6), the second speed label drops one line.
+  - Text inside a bar slice is white or dark, whichever contrasts more with the slice. White on today's gold and grey failed contrast.
+  - Labels under thin slices hang on leaders. A small search picks the side and line so no leader crosses a label.
+  - At 375 px the regen line goes under the labels.
+  - The growth note says "when flat out" when a time trial follows a cruise test, and "since run N" otherwise.
+  - The engine-or-motor slice is named for the car: "motor" (EV), "engine" (petrol or hybrid), "fuel cell" (hydrogen).
+  - `bin.js`'s spec-sheet split still uses its own hex colours. It is B02a's file, so moving it to `--e-air`/`--e-roll` is left for later.

@@ -45,7 +45,8 @@ export function pickEntry(g, st, k) {
   else setPath(st, g.key, typeof cur === 'number' ? Number(k) : k);
 }
 
-export const isOn = (g, st, k) => { const cur = getPath(st, g.key); return g.multi ? Array.isArray(cur) && cur.includes(k) : String(cur) === String(k); };
+/* value(st): for a group whose state can be null for 'the default' (B13a's engine position) */
+export const isOn = (g, st, k) => { const cur = g.value ? g.value(st) : getPath(st, g.key); return g.multi ? Array.isArray(cur) && cur.includes(k) : String(cur) === String(k); };
 const entries = (g, st) => Object.entries(g.table).filter(([, v]) => !g.only || g.only(v, st));
 
 /* How each delta field reads. Under 500 px wide only the first two fields show. */
@@ -100,7 +101,7 @@ export function groupHtml(g, st, c, deltas = {}) {
     h += '<div class="' + (seg ? 'seg' : 'opts') + '">' + list.map(([k, v]) => {
       const why = g.off ? g.off(v, st) : null, hint = why || v.hint, dl = deltas[k];
       return '<button class="opt" data-k="' + esc(k) + '" aria-pressed="' + isOn(g, st, k) + '"' + (why ? ' disabled' : '') + (seg && hint ? ' title="' + esc(hint) + '"' : '') + '><b>' + (v.n || v.name) + '</b>' +
-        (!seg && hint ? '<span>' + hint + '</span>' : '') + (dl ? '<small class="dl">' + dl + '</small>' : '') + '</button>';
+        (!seg && hint ? '<span>' + hint + '</span>' : '') + (why && seg ? '<small class="dl">' + why + '</small>' : dl && !why ? '<small class="dl">' + dl + '</small>' : '') + '</button>'; // a greyed button shows why, not a delta
     }).join('') + '</div>';
     if (seg) { const sel = list.find(([k]) => isOn(g, st, k)); if (sel && sel[1].hint) h += '<p class="hint">' + sel[1].hint + '</p>'; }
     if (g.out) h += '<p class="gout"><output>' + g.out(c, st) + '</output></p>'; // a readout under the buttons (aero's downforce line)

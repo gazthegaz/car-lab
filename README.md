@@ -38,12 +38,14 @@ run the same car again.
 | --- | --- |
 | `src/tuning.js` | Every tunable number |
 | `src/body.js` | Turns a drawn outline into length, height, area and Cd |
-| `src/sim.js` | Track shape, `buildSpec` (runs the spec pieces, then totals), and the step-by-step physics |
+| `src/sim.js` | Track shape, `buildSpec` (runs the spec pieces, then totals), and the step-by-step physics (it also records a speed sample every 10 m in `trace`) |
 | `src/spec/body.js` | Spec piece: Cd, frontal area, frame and panel materials |
 | `src/spec/wheels.js` | Spec piece: wheels and tyres (tyre size, rims, compounds, spinning mass, spin limit, wear) |
 | `src/groups/wheels.js` | Option groups for the Wheels & tyres page (`GROUPS`, the Customise pickers) |
-| `src/spec/brakes.js` | Spec piece: brakes |
+| `src/spec/brakes.js` | Spec piece: brakes (drum to carbon-ceramic, cooling ducts, minimum rim size) |
+| `src/groups/brakes.js` | The Brakes page's option groups (`GROUPS`), and `fitBrakes` to swap brakes that no longer fit the rim |
 | `src/spec/power.js` | Spec piece: the power system, plus the composer that turns part picks (engine, motor, battery, fuel cell) into numbers |
+| `src/spec/chassis.js` | Spec piece: wheelbase, track and engine position; `layout(state)` (where the heavy parts sit) and the weight split, launch grip and balance |
 | `src/spec/driver.js` | Spec piece: the driver's mass and seat height |
 | `src/spec/suspension.js` | Spec piece: suspension parts (springs, dampers, anti-roll bar, ride height, coilovers, air), plus `suspension(parts)`, which adds them up |
 | `src/groups/suspension.js` | The Suspension page's option groups (`GROUPS`): the quick picks and Customise |
@@ -55,13 +57,19 @@ run the same car again.
 | `src/spec/extras.js` | Spec piece: stability control, roll cage and comfort extras (air conditioning, sound deadening) |
 | `src/groups/driver.js` | Option groups for the Driver page: cruise speed, boldness and skill sliders, and stability control |
 | `src/groups/extras.js` | Option groups for the roll cage (Materials page) and comfort extras (Body page) |
+| `src/groups/body.js` | Option groups for the Body page (the chassis picks), in B02a's `GROUPS` shape, plus spec sheet rows |
 | `src/sketch.js` | Drawing the body |
 | `src/tunnel.js` | Wind tunnel smoke |
 | `src/drive.js` | Test drive scene and track strip |
+<<<<<<< HEAD
+| `src/trace.js` | The speed trace under the track strip (this run, the last run as a ghost, the best trial), and the x scale `sx` the strip shares |
+| `src/bin.js` | Parts bin and spec sheet |
+=======
 | `src/bin.js` | Builds each page from its groups, `refreshSpec()`, B01's power Customise panel and `PRICE_ROWS` |
 | `src/summary.js` | The car summary on every page: picture, five stats with a change flash, the full spec sheet; a bottom bar on a phone |
+>>>>>>> main
 | `src/hud.js` | The HUD during a drive |
-| `src/report.js` | The report: verdict, report card, result grid, energy flow and test driver notes |
+| `src/report.js` | The report: verdict, report card, result grid, energy bars (this run and the last, on one scale) and test driver notes |
 | `src/grades.js` | The A to F report card: two hidden standard tests (90 km/h cruise, time trial), seven grades and a personality name. Pure: no DOM |
 | `src/log.js` | The run log (and, after each run, any new badges) |
 | `src/badges.js` | Badges: `checkBadges(r)`, `newBadges`, and the small try/catch `loadBadges`/`saveBadges` (localStorage `carlab.badges.v1`). The badges themselves are `BADGES` in `src/tuning.js` |

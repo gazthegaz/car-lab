@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| Status | ready (after B04 (wheels and tyres), which adds `spinExtra` and rim sizes) |
+| Status | done 2026-12-19, merged fac8b0a |
 | Depends on | B01b (`src/spec/brakes.js`), B02a (`GROUPS`), B04 (wheels and tyres) |
 | Check | npm test, Verify in the browser. Small physics change (per-brake fade start), no full review needed |
 
@@ -112,3 +112,9 @@ If B02a has no `toggle`, use a one-entry `multi` table `{ ducts: BRAKE_DUCTS }` 
 
 - **What if the kid shrinks the wheels after picking ceramics?** Default: snap the brakes to Disc and flash a one-line note.
 - **ABS as an option?** Default: no (see Not in scope).
+- **Implementer's choices (B06 (brakes)):**
+  - No `toggle` in B02a (the parts pages), so ducts are a one-entry `multi` table, key `brakeX` (`[]` or `['ducts']`), default `[]` in `src/state.js`.
+  - Brakes are cards, not `seg`, so "Needs 18-inch wheels or bigger" shows on the greyed button (with `seg` it only shows as a tooltip).
+  - Shrinking the wheels after big brakes: the spec drives the car on Disc (and the report says so). `fitBrakes(st)` in `src/groups/brakes.js` snaps `st.brake` to Disc and returns the one-line note, but nothing calls it yet: that needs a hook in the wheels pick or `src/bin.js`, outside this brief's files.
+  - The fade note waits for the brake's own fade start (ceramic: 350 °C later than the others); Drum and Disc read as before.
+  - Drum hint written: "Old-style brakes hidden inside a drum. Cheap, but they trap the heat."

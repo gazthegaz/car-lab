@@ -1,8 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { makeSpec, DEFAULTS } from './helpers.js';
-import { buildSpec } from '../src/sim.js';
-import { analyze, presetPx } from '../src/body.js';
 import { reportCard } from '../src/grades.js';
 import { checkBadges, newBadges, loadBadges } from '../src/badges.js';
 import { BADGES } from '../src/tuning.js';
@@ -33,11 +31,8 @@ test('badges: Cheap and fast (wedge, gasoline, grippy, race, small wheels)', () 
 });
 
 test('badges: Luxury liner, a truck with a big V8 hybrid and comfort springs, costs $150,000 or more and rides like a sofa', () => {
-  const o = { ...DEFAULTS, body: 'truck', sys: 'hyb', susp: 'soft' };
   const power = { type: 'hybrid', fuel: 'gasoline', L: 6.5, layout: 'v8', asp: 'na', tune: 'sport', gearbox: 'auto8', motorKW: 100, battKWh: 5 };
-  const c = buildSpec({ info: analyze(presetPx(o.body)), sys: o.sys, size: o.size, wheel: o.wheel, wheelC: null, tire: o.tire, brake: o.brake, susp: o.susp, frame: o.frame, panels: o.panels, power, suspC: null });
-  const card = reportCard(c, o.sys, { boldness: o.boldness, skill: o.skill });
-  assert.ok(checkBadges({ c, cruise: card.tests.cruise, trial: card.tests.trial, card, run: null }).includes('luxury'));
+  assert.ok(checkBadges(record({ body: 'truck', sys: 'hyb', susp: 'soft', power })).includes('luxury'));
 });
 
 test('badges: newBadges returns only the ids not saved yet', () => {
