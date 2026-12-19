@@ -460,3 +460,29 @@ export const WHEEL_NOTES = {
   wearUSD: 20,     // $, tyre wear bigger than this in one drive gets the "rubber" note
   tipMu: 1.2,      // tyre grip above this, on a car that tips before it slides, blames the tyres
 };
+/* ---------- Aero parts (B05) ----------
+   dCd: change to drag. ClA: downforce area, m². Downforce N = ½ × air density × ClA × speed².
+   At 150 km/h, ClA 1.0 pushes down with about 1,040 N, like 106 kg sitting on the car, but weighing nothing.
+   mass: kg. cost: $. */
+export const WING = {
+  none:     { n: 'None',            dCd: 0,      ClA: 0,    mass: 0,  cost: 0,    hint: 'Clean and simple.' },
+  lip:      { n: 'Lip spoiler',     dCd: -0.008, ClA: 0.06, mass: 2,  cost: 300,  hint: 'A little lip that tidies the air leaving the boot. Less drag!' },
+  ducktail: { n: 'Ducktail',        dCd: -0.004, ClA: 0.15, mass: 4,  cost: 700,  hint: 'A flick-up tail, like old Porsches. A bit of grip for free.' },
+  wing:     { n: 'Rear wing',       dCd: 0.03,   ClA: 0.45, mass: 7,  cost: 1500, hint: 'An upside-down aeroplane wing: pushes the back down.' },
+  bigwing:  { n: 'Big race wing',   dCd: 0.07,   ClA: 1.0,  mass: 12, cost: 4000, hint: 'Huge downforce in fast bends. Drag everywhere else.' },
+  active:   { n: 'Active wing + DRS', dCd: 0.07, ClA: 1.0,  mass: 14, cost: 7000, hint: 'Flattens itself on the straights, like F1 DRS, and stands up for bends and braking.',
+              open: { dCd: -0.06, keep: 0.15 } },   // flap open: drag change, share of downforce kept
+};
+export const AERO_ADDONS = {
+  splitter: { n: 'Front splitter', dCd: 0.006,  ClA: 0.2,  mass: 4, cost: 600,  hint: 'A shelf under the nose: air above pushes it down.' },
+  tray:     { n: 'Underbody tray', dCd: -0.015, ClA: 0.05, mass: 6, cost: 900,  hint: 'A flat floor: air slides underneath instead of tumbling.' },
+  diffuser: { n: 'Diffuser',       dCd: -0.006, ClA: 0.3,  mass: 5, cost: 1600, hint: 'Fins at the back that suck the car down. Works best with a flat floor.' },
+  covers:   { n: 'Wheel covers',   dCd: -0.008, ClA: 0,    mass: 2, cost: 300,  hint: 'Flat wheel faces stir up less air.' },
+};
+/* where aero parts sit and when the report talks about them */
+export const AERO_FIT = {
+  bootH: 0.8,        // aero parts sit this share of the way up the body (about boot height), for the centre of mass
+  specKmh: 150,      // km/h, the spec sheet says how hard the parts push down at this speed
+  noteKg: 10,        // kg, the report mentions downforce only if it was worth at least this much at the fastest bend
+  cornerFloor: 0.2,  // the driver's corner-speed sum never lets downforce more than about double the speed (keeps the maths safe)
+};
