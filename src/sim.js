@@ -1,6 +1,6 @@
 // Physics core: track, car spec and the time-stepped simulation.
 // Pure: no DOM, safe to test in Node.
-import { G, RHO, KWH, STOP_X, TRACK, MASS, ROLLING, GRIP, BRAKE_HEAT, DRIVER, CORNER, SYS, WHEEL, TIRE, BRAKE, SUSP } from './tuning.js';
+import { MATERIAL, COST, G, RHO, KWH, STOP_X, TRACK, MASS, ROLLING, GRIP, BRAKE_HEAT, DRIVER, CORNER, SYS, WHEEL, TIRE, BRAKE, SUSP } from './tuning.js';
 import { clamp, sm } from './util.js';
 
 export const trackH = x => TRACK.hillHeight * sm(clamp((x - TRACK.climbStart) / TRACK.rampLength, 0, 1)) - TRACK.hillHeight * sm(clamp((x - TRACK.descentStart) / TRACK.rampLength, 0, 1));
@@ -37,15 +37,24 @@ export function cornerSpeed(c, radius, drv = DEFAULT_DRIVER) {
 export function buildSpec(state) {
   const a = state.info, S = SYS[state.sys], W = WHEEL[state.wheel], T = TIRE[state.tire], B = BRAKE[state.brake], Su = SUSP[state.susp ?? 'sport'];
   const capKWh = S.cap * state.size / 100;
-  const bodyM = MASS.bodyBase + MASS.bodyPerArea * a.area, wheelM = 4 * (MASS.wheelBase + MASS.wheelPerRadius * (W.r - MASS.wheelRefRadius)), storeM = capKWh * S.mk;
+  const Fr = MATERIAL[state.frame ?? 'steel'], Pa = MATERIAL[state.panels ?? 'steel'];
+  const frameM = MASS.frame * Fr.mul, panelM = MASS.bodyPerArea * a.area * Pa.mul;
+  const bodyM = MASS.interior + frameM + panelM, wheelM = 4 * (MASS.wheelBase + MASS.wheelPerRadius * (W.r - MASS.wheelRefRadius)), storeM = capKWh * S.mk;
   const m = bodyM + wheelM + S.pt + storeM + MASS.driver + Su.mass;
   // centre of mass height: each part's mass times its height, averaged
   const hcg = (bodyM * (CORNER.clearance + CORNER.bodyCg * a.H) + (wheelM + Su.mass) * W.r + S.pt * CORNER.powertrainHeight +
     storeM * S.storeH + MASS.driver * CORNER.seatHeight) / m;
-  const aLat = cornerGrip({ mu: T.mu, m, hcg, k: Su.k }), aTip = tipLimit({ hcg, k: Su.k });
+  const k = Su.k - Fr.stiff; // a stiff frame helps the suspension
+  const aLat = cornerGrip({ mu: T.mu, m, hcg, k }), aTip = tipLimit({ hcg, k });
+  // the price tag, part by part ($)
+  const costParts = {
+    car: COST.base, frame: frameM * Fr.costPerKg, panels: panelM * Pa.costPerKg,
+    power: S.cost + S.costPerKWh * capKWh, wheels: W.cost + T.cost, brakes: B.cost, suspension: Su.cost
+  };
+  const cost = Object.values(costParts).reduce((x, y) => x + y, 0);
   return {
     m, Cd: a.Cd, A: a.A, Crr: T.crr * Math.pow(ROLLING.refRadius / W.r, ROLLING.exponent), mu: T.mu, r: W.r, S, B, capKWh, E0: capKWh * KWH,
-    Pmax: S.P * 1000, Fmax: S.F, eff: S.eff, regen: S.regen, acc: S.acc * 1000, bdec: Math.min(B.dec, T.mu * G * GRIP.brakeLimit), storeM, Su, hcg, aLat, aTip
+    Pmax: S.P * 1000, Fmax: S.F, eff: S.eff, regen: S.regen, acc: S.acc * 1000, bdec: Math.min(B.dec, T.mu * G * GRIP.brakeLimit), storeM, Su, hcg, aLat, aTip, frameM, panelM, costParts, cost, price: S.price
   };
 }
 
@@ -127,7 +136,7 @@ export class Sim {
     this.out = {
       kind, vImpact, t: this.t, dist, avg: this.t > 0 ? dist / this.t : 0, top: this.top, net, whkm: dist > 50 ? net / 3600 / (dist / 1000) : 0,
       range: net > 0 ? c.E0 / net * dist / 1000 : 0, drag: this.drag, roll: this.roll, scrub: this.scrub, heat: this.heat, loss, regen: this.regenGain, maxT: this.maxT, left: STOP_X - dist,
-      trial: this.trial, finishT: this.finishT, maxUse: this.maxUse, maxTip: this.maxTip, slides: this.slides, corner: this.lastCorner, cornerV: this.cornerV.map(v => isFinite(v) ? v : 0)
+      trial: this.trial, finishT: this.finishT, fillCost: net / KWH * c.price, maxUse: this.maxUse, maxTip: this.maxTip, slides: this.slides, corner: this.lastCorner, cornerV: this.cornerV.map(v => isFinite(v) ? v : 0)
     };
     if (this.onFinish) this.onFinish(this);
   }

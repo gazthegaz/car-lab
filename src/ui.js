@@ -1,5 +1,5 @@
 // HUD, results report, run log, parts bin and spec sheet.
-import { G, RHO, SYS, WHEEL, TIRE, BRAKE, SUSP, TRACK, CORNER } from './tuning.js';
+import { G, RHO, SYS, WHEEL, TIRE, BRAKE, SUSP, TRACK, CORNER, MATERIAL, MASS } from './tuning.js';
 import { analyze } from './body.js';
 import { clamp } from './util.js';
 import { $, $$, fmt } from './dom.js';
@@ -43,6 +43,7 @@ function notes(o, c, drv) {
   if (o.maxT > 420) L.push('The brakes got scorching hot on the way down (peak ' + fmt(o.maxT) + ' \u00b0C) and started to fade. Try disc brakes, a lighter car, or regenerative braking.');
   else if (o.heat > o.drag * 0.6 && c.regen === 0) L.push('A lot of energy was thrown away as brake heat. A system that can regenerate would save some of it.');
   if (c.regen > 0 && o.regen > 0) L.push('Regenerative braking put back ' + fmt(o.regen / 3600, 0) + ' Wh on the downhill and the stops.');
+  if (st.frame === 'carbon' || st.panels === 'carbon') L.push('Carbon fibre saved ' + fmt(MASS.frame + MASS.bodyPerArea * st.info.area - c.frameM - c.panelM) + ' kg over an all-steel body, but the frame and panels cost ' + money(c.costParts.frame + c.costParts.panels) + '. Lighter cars climb, stop and turn with less energy.');
   if (c.m > 1900) L.push('Heavy car (' + fmt(c.m) + ' kg). Climbing and stopping both cost more with extra mass.');
   if (c.eff < 0.4) L.push('Only about ' + fmt(c.eff * 100) + '% of the fuel energy reaches the wheels. The rest leaves as heat from the engine.');
   else L.push('About ' + fmt(c.eff * 100) + '% of the stored energy reaches the wheels. Most of the losses are in the air, the tires and the brakes.');
@@ -70,7 +71,7 @@ export function logRun(s) {
   const verdict = { stopped: 'Stopped safely', crash: 'Crashed', empty: 'Out of energy', stuck: "Couldn't climb", slow: 'Too slow', rolled: 'Rolled over', spun: 'Spun off' }[o.kind];
   if ($('#log td.empty')) $('#log').innerHTML = '';
   const tr = document.createElement('tr');
-  tr.innerHTML = '<td>' + (st.log.length + 1) + '</td><td>' + c.S.name + '</td><td>' + c.Cd.toFixed(2) + '</td><td>' + fmt(c.m) + ' kg</td><td>' + (o.trial ? 'Time trial' : fmt(s.vt * 3.6) + ' km/h') + '</td><td>' + (o.dist >= 1000 ? fmt(o.whkm) : '\u2013') + '</td><td>' + fmt(o.maxT) + ' \u00b0C</td><td>' + fmt(s.drv.boldness * 100) + '% \u00b7 ' + skillWord(s.drv.skill) + '</td><td>' + (o.trial && o.kind === 'stopped' ? fmt(o.finishT, 1) + ' s' : verdict) + '</td>';
+  tr.innerHTML = '<td>' + (st.log.length + 1) + '</td><td>' + c.S.name + '</td><td>' + c.Cd.toFixed(2) + '</td><td>' + fmt(c.m) + ' kg</td><td>' + money(c.cost) + '</td><td>' + (o.trial ? 'Time trial' : fmt(s.vt * 3.6) + ' km/h') + '</td><td>' + (o.dist >= 1000 ? fmt(o.whkm) : '\u2013') + '</td><td>' + fmt(o.maxT) + ' \u00b0C</td><td>' + fmt(s.drv.boldness * 100) + '% \u00b7 ' + skillWord(s.drv.skill) + '</td><td>' + (o.trial && o.kind === 'stopped' ? fmt(o.finishT, 1) + ' s' : verdict) + '</td>';
   $('#log').prepend(tr); st.log.push(o);
   const prevBest = st.best, newBest = o.trial && o.kind === 'stopped' && (prevBest === null || o.finishT < prevBest);
   if (newBest) st.best = o.finishT;
@@ -88,6 +89,8 @@ export function logRun(s) {
       '<div class="stat"><small>Best time</small><strong>' + (st.best === null ? '\u2013' : fmt(st.best, 1)) + '</strong> <em>s</em></div>' +
       '<div class="stat"><small>Top speed</small><strong>' + fmt(o.top * 3.6) + '</strong> <em>km/h</em></div>' : '') +
     '<div class="stat"><small>Time</small><strong>' + fmt(o.t) + '</strong> <em>s</em></div>' +
+    '<div class="stat"><small>Car price</small><strong>' + money(c.cost) + '</strong> <em>' + priceWord(c.cost) + '</em></div>' +
+    '<div class="stat"><small>This drive cost</small><strong>' + (o.fillCost < 1 ? fmt(o.fillCost * 100) + '</strong> <em>cents</em>' : '$' + o.fillCost.toFixed(2) + '</strong> <em>to fill back up</em>') + '</div>' +
     '<div class="stat"><small>Average</small><strong>' + fmt(o.avg * 3.6) + '</strong> <em>km/h</em></div>' +
     '<div class="stat"><small>Energy used</small><strong>' + fmt(o.net / 3600) + '</strong> <em>Wh</em></div>' +
     '<div class="stat"><small>Efficiency</small><strong>' + fmt(o.whkm) + '</strong> <em>Wh per km</em></div>' +
@@ -104,6 +107,12 @@ export function setBody(px) {
   st.pts = px; st.info = analyze(px); resetSim(); refreshSpec(); buildTunnel();
 }
 
+/* money: $31,200, or $1.2M for the truly silly builds */
+export const money = d => d >= 1e6 ? '$' + (d / 1e6).toFixed(1) + 'M' : '$' + fmt(Math.round(d / 100) * 100);
+const PRICE_ROWS = [['car', 'Basic car (seats, glass, lights)'], ['frame', 'Frame'], ['panels', 'Body panels'], ['power', 'Power system and storage'], ['wheels', 'Wheels and tyres'], ['brakes', 'Brakes'], ['suspension', 'Suspension']];
+/* what kind of car the price says it is */
+const priceWord = d => d < 25000 ? 'budget' : d < 45000 ? 'family car' : d < 80000 ? 'premium' : d < 150000 ? 'sports car' : 'supercar money';
+
 function optBtns(group, map, key, withHint) {
   return '<div class="' + (withHint ? 'opts' : 'seg') + '" data-g="' + group + '">' + Object.entries(map).map(([k, v]) =>
     '<button class="opt" data-k="' + k + '" aria-pressed="' + (st[key] === k) + '"><b>' + (v.name || v.n) + '</b>' + (withHint ? '<span>' + v.hint + '</span>' : '') + '</button>').join('') + '</div>';
@@ -114,6 +123,8 @@ export function buildBin() {
     '<h2>Parts bin</h2>' +
     '<div class="grp"><h3>Power system</h3>' + optBtns('sys', SYS, 'sys', true) + '</div>' +
     '<div class="grp"><h3>Storage size</h3><div class="row"><span id="sizeLbl"></span><output id="sizeOut"></output></div><input class="rng" id="size" type="range" min="25" max="100" step="5" value="' + st.size + '"></div>' +
+    '<div class="grp"><h3>Frame material</h3>' + optBtns('frame', Object.fromEntries(Object.entries(MATERIAL).filter(([, v]) => v.frame)), 'frame') + '</div>' +
+    '<div class="grp"><h3>Body panels</h3>' + optBtns('panels', MATERIAL, 'panels') + '<p class="hint" id="matHint" style="margin:6px 0 0;font-size:13px;color:var(--muted)"></p></div>' +
     '<div class="grp"><h3>Wheels</h3>' + optBtns('wheel', WHEEL, 'wheel') + '</div>' +
     '<div class="grp"><h3>Tires</h3>' + optBtns('tire', TIRE, 'tire') + '</div>' +
     '<div class="grp"><h3>Brakes</h3>' + optBtns('brake', BRAKE, 'brake') + '</div>' +
@@ -127,6 +138,8 @@ export function buildBin() {
     '<div class="row"><span>Tips over at</span><output id="sT"></output></div>' +
     '<div class="row"><span>Centre of mass height</span><output id="sH"></output></div>' +
     '<div class="row"><span>Ride comfort</span><output id="sR"></output></div>' +
+    '<div class="row" style="margin-top:6px"><span><b>Price</b></span><output id="sPrice" style="font-weight:700"></output></div>' +
+    '<details id="sCost"><summary style="cursor:pointer;font-size:13px;color:var(--muted)">Where the money goes</summary><div id="sCostRows"></div></details>' +
     '<div class="row" style="margin-top:6px"><span>Power to hold <b id="sV"></b> on flat road</span><output id="sP"></output></div>' +
     '<div class="split"><i id="sAir" style="background:#3b8fc4"></i><i id="sRoll" style="background:#8a97a3"></i></div>' +
     '<div class="legend"><span><b style="background:#3b8fc4"></b>air</span><span><b style="background:#8a97a3"></b>tires</span></div></div>';
@@ -159,6 +172,9 @@ export function refreshSpec() {
   $('#skillOut').textContent = st.skill + '% \u00b7 ' + skillWord(st.skill / 100);
   $('#sR').textContent = '\u2605'.repeat(c.Su.ride) + '\u2606'.repeat(3 - c.Su.ride);
   $('#sR').setAttribute('aria-label', c.Su.ride + ' of 3 stars');
+  $('#matHint').textContent = 'Frame: ' + MATERIAL[st.frame].hint + ' Panels: ' + MATERIAL[st.panels].hint;
+  $('#sPrice').textContent = money(c.cost) + ' \u00b7 ' + priceWord(c.cost);
+  $('#sCostRows').innerHTML = PRICE_ROWS.map(([k, label]) => '<div class="row"><span>' + label + (k === 'frame' ? ' (' + MATERIAL[st.frame].n.toLowerCase() + ', ' + fmt(c.frameM) + ' kg)' : k === 'panels' ? ' (' + MATERIAL[st.panels].n.toLowerCase() + ', ' + fmt(c.panelM) + ' kg)' : '') + '</span><output>' + money(c.costParts[k]) + '</output></div>').join('');
   $('#sAir').style.width = (pa / Math.max(tot, 1) * 100) + '%'; $('#sRoll').style.width = (pr / Math.max(tot, 1) * 100) + '%';
   $('#tunNote').innerHTML = '<b>Cd ' + c.Cd.toFixed(2) + '.</b> At ' + st.vc + ' km/h the air pushes back with about <b>' + fmt(0.5 * RHO * c.Cd * c.A * v * v) + ' N</b>, roughly the weight of ' + fmt(0.5 * RHO * c.Cd * c.A * v * v / G) + ' kg hanging off the bumper. Blue lines are smooth air. Orange lines are swirling, which is where the drag comes from. Change the cruise speed slider to change the wind.';
   updateHud();

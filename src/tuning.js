@@ -69,9 +69,9 @@ export const CORNER = {
    mass  extra kg for stiffer springs, bars and dampers
    ride  comfort over bumps, 1 to 3 stars */
 export const SUSP = {
-  soft: { n: 'Comfort', k: 0.55, mass: 0, ride: 3 },
-  sport: { n: 'Sport', k: 0.38, mass: 6, ride: 2 },
-  race: { n: 'Race', k: 0.2, mass: 12, ride: 1 },
+  soft: { n: 'Comfort', k: 0.55, mass: 0, ride: 3, cost: 1500 },
+  sport: { n: 'Sport', k: 0.38, mass: 6, ride: 2, cost: 2500 },
+  race: { n: 'Race', k: 0.2, mass: 12, ride: 1, cost: 5000 },
 };
 
 /* ---------- Body shape to drag ----------
@@ -88,8 +88,9 @@ export const AERO = {
 
 /* ---------- How mass adds up (kg) ---------- */
 export const MASS = {
-  bodyBase: 300,       // kg, frame, seats, glass
-  bodyPerArea: 160,    // kg per m² of side-view area
+  interior: 110,       // kg, seats, glass, dashboard (the same whatever the material)
+  frame: 190,          // kg, the chassis frame if it is made of steel (MATERIAL.mul scales it)
+  bodyPerArea: 160,    // kg of steel body panels per m² of side-view area (MATERIAL.mul scales it)
   wheelBase: 9,        // kg per wheel at the smallest size
   wheelPerRadius: 45,  // extra kg per wheel for each metre of radius above wheelRefRadius
   wheelRefRadius: 0.28,// m
@@ -145,28 +146,48 @@ export const DRIVER = {
    eff   share of stored energy that reaches the wheels (0 to 1)
    regen share of braking energy put back into storage (0 to 1)
    acc   accessories always on (lights, pumps, computers), kW
-   storeH height of the battery or tank's centre, m (batteries sit low in the floor) */
+   storeH height of the battery or tank's centre, m (batteries sit low in the floor)
+   cost       price of the engine or motor, gearbox and electronics, $
+   costPerKWh price of each kWh of storage (batteries are pricey, a fuel tank costs about the same whatever its size)
+   price      what a kWh of stored energy costs to fill up, $ (petrol about $1.10 a litre, power from the wall, hydrogen about $13 a kg) */
 export const SYS = {
-  gas: { name: 'Gasoline engine', hint: 'Fuel packs lots of energy per kilogram, but most of it leaves as heat.', P: 110, F: 4200, pt: 170, cap: 140, mk: 0.2, eff: 0.26, regen: 0, acc: 1.0, storeH: 0.45, col: '#c8440f' },
-  ev: { name: 'Battery electric', hint: 'A very efficient motor that can also run backwards to recharge. The battery is heavy.', P: 140, F: 6500, pt: 90, cap: 80, mk: 5.5, eff: 0.9, regen: 0.65, acc: 0.3, storeH: 0.3, col: '#0b7a9c' },
-  hyb: { name: 'Hybrid', hint: 'A smaller engine plus a motor. It recovers some braking energy.', P: 100, F: 5500, pt: 230, cap: 100, mk: 0.2, eff: 0.34, regen: 0.5, acc: 0.5, storeH: 0.4, col: '#8a6d00' },
-  h2: { name: 'Hydrogen fuel cell', hint: 'Hydrogen reacts to make electricity. The tank is strong and heavy.', P: 120, F: 5500, pt: 140, cap: 120, mk: 0.6, eff: 0.55, regen: 0.45, acc: 0.6, storeH: 0.5, col: '#6a4fb3' }
+  gas: { name: 'Gasoline engine', hint: 'Fuel packs lots of energy per kilogram, but most of it leaves as heat.', P: 110, F: 4200, pt: 170, cap: 140, mk: 0.2, eff: 0.26, regen: 0, acc: 1.0, storeH: 0.45, col: '#c8440f', cost: 7600, costPerKWh: 0, price: 0.12 },
+  ev: { name: 'Battery electric', hint: 'A very efficient motor that can also run backwards to recharge. The battery is heavy.', P: 140, F: 6500, pt: 90, cap: 80, mk: 5.5, eff: 0.9, regen: 0.65, acc: 0.3, storeH: 0.3, col: '#0b7a9c', cost: 5000, costPerKWh: 130, price: 0.15 },
+  hyb: { name: 'Hybrid', hint: 'A smaller engine plus a motor. It recovers some braking energy.', P: 100, F: 5500, pt: 230, cap: 100, mk: 0.2, eff: 0.34, regen: 0.5, acc: 0.5, storeH: 0.4, col: '#8a6d00', cost: 12000, costPerKWh: 0, price: 0.12 },
+  h2: { name: 'Hydrogen fuel cell', hint: 'Hydrogen reacts to make electricity. The tank is strong and heavy.', P: 120, F: 5500, pt: 140, cap: 120, mk: 0.6, eff: 0.55, regen: 0.45, acc: 0.6, storeH: 0.5, col: '#6a4fb3', cost: 21000, costPerKWh: 30, price: 0.40 }
+};
+
+/* ---------- What every car costs before you pick parts ----------
+   Seats, glass, lights, wiring, paint, and putting it all together. */
+export const COST = { base: 8000 }; // $
+
+/* ---------- Body and frame materials ----------
+   body mass = MASS.interior + frame material mul × MASS.frame + panel material mul × MASS.bodyPerArea × side area
+   cost      = costPerKg × the mass of that part
+   stiff     a stiffer frame lets the suspension do its job: less weight shifts in corners (taken off the suspension's k)
+   frame     false if it is too floppy to build a frame from */
+export const MATERIAL = {
+  steel: { n: 'Steel', mul: 1.0, costPerKg: 5, stiff: 0, frame: true, hint: 'Strong and cheap, but heavy.' },
+  hss: { n: 'High-strength steel', mul: 0.88, costPerKg: 7, stiff: 0.01, frame: true, hint: 'A cleverer steel recipe: thinner sheets do the same job.' },
+  alu: { n: 'Aluminium', mul: 0.72, costPerKg: 14, stiff: 0.01, frame: true, hint: 'Much lighter. Costs more to make and join.' },
+  glass: { n: 'Fibreglass', mul: 0.82, costPerKg: 12, stiff: 0, frame: false, hint: 'Easy to mould into any shape. Too bendy for a frame.' },
+  carbon: { n: 'Carbon fibre', mul: 0.55, costPerKg: 90, stiff: 0.03, frame: true, hint: 'Race-car stuff: super light and stiff, super expensive.' },
 };
 
 /* ---------- Wheels ----------  r = radius, m */
-export const WHEEL = { s: { n: 'Small', r: 0.28 }, m: { n: 'Medium', r: 0.33 }, l: { n: 'Large', r: 0.40 } };
+export const WHEEL = { s: { n: 'Small', r: 0.28, cost: 600 }, m: { n: 'Medium', r: 0.33, cost: 900 }, l: { n: 'Large', r: 0.40, cost: 1400 } }; // cost: set of four, $
 
 /* ---------- Tyres ----------
    crr  rolling resistance coefficient (lower rolls easier)
    mu   grip (1.0 = a normal road tyre on dry tarmac) */
-export const TIRE = { hard: { n: 'Hard', crr: 0.008, mu: 0.75 }, std: { n: 'Standard', crr: 0.011, mu: 1.0 }, grip: { n: 'Grippy', crr: 0.016, mu: 1.3 } };
+export const TIRE = { hard: { n: 'Hard', crr: 0.008, mu: 0.75, cost: 500 }, std: { n: 'Standard', crr: 0.011, mu: 1.0, cost: 600 }, grip: { n: 'Grippy', crr: 0.016, mu: 1.3, cost: 900 } }; // cost: set of four, $
 
 /* ---------- Brakes ----------
    dec  strongest stop, m/s² (also limited by tyre grip)
    C    heat capacity, J per °C (bigger = heats up slower)
    k0   cooling while parked, per second
    k1   extra cooling per m/s of speed (air flowing over them) */
-export const BRAKE = { drum: { n: 'Drum', dec: 6.5, C: 2200, k0: 0.010, k1: 0.0006 }, disc: { n: 'Disc', dec: 9.5, C: 4200, k0: 0.014, k1: 0.0010 } };
+export const BRAKE = { drum: { n: 'Drum', dec: 6.5, C: 2200, k0: 0.010, k1: 0.0006, cost: 600 }, disc: { n: 'Disc', dec: 9.5, C: 4200, k0: 0.014, k1: 0.0010, cost: 1200 } }; // cost: all four, $
 
 /* ---------- Preset bodies ----------  outline points [x, y] in metres, nose on the right */
 export const PRESETS = {
