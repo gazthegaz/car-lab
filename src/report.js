@@ -10,7 +10,7 @@ import { $, fmt } from './dom.js';
 import { REF, GRADES } from './tuning.js'; // B12b: the real-world bands, and the step the hidden drives use
 import { Sim, buildSpec } from './sim.js'; // B12b: the lab sedan's drive
 import { analyze, presetPx } from './body.js';
-import { st } from './state.js';
+import { DEFAULTS } from './state.js'; // B16 saves: the lab sedan is DEFAULTS
 
 /* 'the Hairpin', but just 'Turn 1' */
 export const theCorner = i => i < 0 ? 'a bend' : (/^Turn /.test(TRACK.corners[i].n) ? '' : 'the ') + TRACK.corners[i].n;
@@ -123,8 +123,8 @@ export const NOTE_RULES = [
 export const notes = (o, c, drv) => NOTE_RULES.map(rule => rule(o, c, drv)).filter(n => n);
 
 /* ---------- The lab sedan: the default car, driven the same way (B12b) ----------
-   Kids change one thing; the lab sedan shows what that one thing did. The app's state before any click is the default car. */
-const LAB_ST = structuredClone(st);
+   Kids change one thing; the lab sedan shows what that one thing did. DEFAULTS (state.js) is the default car. */
+const LAB_ST = structuredClone(DEFAULTS); // B16 saves: not st, which may be the kid's autosaved car by now
 let labCar = null;
 const labRuns = new Map(); // 'cruise 25 0.85 0.8' → the lab sedan's drive (Sim.out)
 export const labSpec = () => labCar ??= buildSpec({ ...LAB_ST, info: analyze(presetPx('sedan')) });
