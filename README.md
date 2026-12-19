@@ -60,7 +60,8 @@ run the same car again.
 | `src/groups/extras.js` | Option groups for the roll cage (Materials page) and comfort extras (Body page) |
 | `src/groups/chassis.js` | Option groups for the Chassis page (wheelbase, track width, engine or motor position), plus spec sheet rows (`SPEC_ROWS`, the weight balance) |
 | `src/groups/body.js` | The Body page has no groups of its own (the drawing is `sketch.js`); it passes on `SPEC_ROWS` from `chassis.js` for older imports |
-| `src/sketch.js` | Drawing the body: the hard-point ghosts, snapping (`setStroke`, and `resnap` when the parts change, from the kid's own line in `st.stroke`), the glow and the note |
+| `src/sketch.js` | Drawing the body: the hard-point ghosts, snapping (`setStroke`, and `resnap` when the parts change, from the kid's own line in `st.stroke`), the glow and the note. B19: a drawing is simplified to at most 24 dots on release; pressing a dot or the line edits (drag a dot, double-click the line to add one, right-click, long press or the ✕ to remove one), pressing the empty grid draws afresh; the live snap preview while dragging; the outline Undo (`pushOutline`, the Undo button, Ctrl/Cmd+Z); the keyboard (arrows, comma and full stop, Delete, Enter, Escape) |
+| `src/edit.js` | B19, pure: `simplify` (Ramer–Douglas–Peucker on a closed outline), `nearestDot`, `nearestSegment`, `addDot`, `removeDot`, `moveDot` and `pushUndo` |
 | `src/tunnel.js` | Wind tunnel smoke |
 | `src/drive.js` | Test drive scene and track strip (labels stay readable on a phone; a narrow strip shows every other corner number) |
 | `src/bin.js` | Builds each page from its groups (quick picks, then one Customise expander), `refreshSpec()` and `PRICE_ROWS` |

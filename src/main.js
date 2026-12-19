@@ -4,7 +4,7 @@ import { presetPx } from './body.js';
 import { Sim } from './sim.js';
 import { $, $$, hi } from './dom.js';
 import { st, app, spec, driver } from './state.js';
-import { drawSketch, setStroke } from './sketch.js';
+import { drawSketch, setStroke, pushOutline } from './sketch.js'; // B19 edit: pushOutline
 import { drawTunnel } from './tunnel.js';
 import { drawDrive } from './drive.js';
 import { drawTrace, pickGhosts } from './trace.js';
@@ -64,6 +64,7 @@ window.addEventListener('hashchange', () => showPage(location.hash.slice(1)));
 Object.entries(PRESETS).forEach(([k, v]) => {
   const b = document.createElement('button'); b.className = 'chip'; b.textContent = v.n; b.setAttribute('aria-pressed', k === 'sedan');
   b.addEventListener('click', () => {
+    pushOutline(); // B19 edit: Undo can bring the old outline back
     st.preset = k; // B16 saves
     const was = st.chassis.wb, wb = v.wb || 'medium';
     $$('#presets .chip').forEach(o => o.setAttribute('aria-pressed', o === b)); st.chassis.wb = st.chassis.bodyWb = wb; setStroke(presetPx(k)); // B13b: presets go through the snap too

@@ -877,3 +877,21 @@ export const SAVES = {
   picW: 160, picH: 64, // px, the little picture of each saved car
   undoMs: 10000,  // ms: after Start over, the Undo button waits 10 s (or until you change something)
 };
+
+/* ---------- B19 edit: changing the body's outline with dots ---------- */
+export const EDIT = {
+  maxDots: 24,      // a new drawing keeps at most this many dots (a finger line has 50 to 150 points: too many to grab)
+  minDots: 6,       // a body keeps at least this many dots (or as many as it started with, if fewer: the brick has 4)
+  simplifyPx: 2,    // px on the stage (2 cm): dropping a dot may move the line this little, or more if there are too many dots
+  longPressMs: 500, // ms: hold your finger on a dot this long (half a second) and it is removed
+  undo: 30,         // Undo remembers this many outlines
+  hitTouchPx: 44,   // px on the screen: how close your finger must be to grab a dot (a 44 px square around it)
+  hitMousePx: 24,   // px on the screen: the same for a mouse, which points more exactly
+  segHitPx: 12,     // px on the screen: how close to the line a double-click must be to add a dot there
+  dotPx: 7,         // px on the screen: how big a dot looks
+  doubleMs: 400,    // ms: two clicks or taps closer together than this are a double-click
+  slopPx: 6,        // px on the screen: a finger can wobble this much and still count as holding still
+  shrinkMs: 200,    // ms: a removed dot shrinks away for this long
+  tolStep: 1.25,    // if a drawing still has too many dots, the 2 cm above is raised by a quarter and tried again
+  maxAddMul: 1.5,   // you can add dots up to this many times maxDots (24 × 1.5 = 36)
+};

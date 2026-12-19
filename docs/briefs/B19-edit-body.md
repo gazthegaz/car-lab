@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| Status | ready |
+| Status | in review |
 | Depends on | B13b (snapping, merged): `st.stroke`, `setStroke`, `resnap`, `snap`, `sitOnFloor` and `analyze`. Wave 2: start after B18 (layout and phone polish) merges, because B18 moves the Body page in the nav and takes the trophy shelf off it. This brief only adds a small row of buttons under the canvas, so it doesn't clash with that. If B16 (saving builds) has merged, also set `st.preset = null` on the first edit |
 | Owns | Editing in `src/sketch.js` |
 | Check | npm test, and Verify in the browser at 1280 px and 375 px, with a mouse, touch emulation and the keyboard. No physics change (the body's numbers still come from `analyze` on the snapped outline), so no full review |
@@ -127,3 +127,16 @@ All coordinates are stage px (760 × 340). Hit areas are worked out in screen px
 - **Remove a dot on touch: long press, or a ✕?** Default: both. Long press for speed, and the ✕ on the selected dot because long press is hard to discover.
 - **Redo?** Default: no. Undo covers the "oops"; add redo later if kids ask.
 - **Show the dots all the time, or only on hover or tap?** Default: all the time on the Body page. They are the affordance that says "you can change this" (B12's rule: controls look like controls).
+
+### Implementer's choices (B19)
+
+- All the defaults above were taken: no confirm, straight edges, simplify on release, long press and ✕, no redo, dots always shown.
+- **Double-click timing:** a double-click or double-tap is found by the canvas itself (two presses on the line within `EDIT.doubleMs`, 400 ms), so it works the same for mouse and touch. The second press grabs the new dot at once.
+- **Extra numbers in `EDIT`:** `dotPx` (7), `doubleMs` (400), `slopPx` (6: how far a finger may wobble before a press becomes a drag), `shrinkMs` (200), `tolStep` (1.25: how much the 2 px tolerance grows each try) and `maxAddMul` (1.5).
+- **Long press is for touch and pen only.** With a mouse, holding still on a dot before dragging must not remove it; the mouse has right-click.
+- **Loading a car (start-up, My cars, Start over, challenges) starts a fresh Undo.** Otherwise Undo after a load would paste the last car's outline onto the new car. `setStroke` clears the stack unless `pushOutline()` came just before it.
+- **The brick's minimum:** when the line started with fewer than 6 dots, the note says "A body needs at least 6 dots, or as many as it started with (4)."
+- **Notes:** a mouse or finger drag ends with "Drag Cd 0.47 → 0.38." Removing says "Dot 4 removed. Drag Cd 0.43." The first drawing says how many dots it became and that the numbers come from exactly that line.
+- **The kid's line where the snap pushed out** is drawn dashed over a pale halo, so it shows on a dark body too.
+- **Focus:** a click on the canvas doesn't select a dot; only a keyboard Tab into it does (`:focus-visible`).
+- **`#sketchNote` got `aria-live="polite"`,** so every note under the canvas is read out, not only the keyboard ones.
