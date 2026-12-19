@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| Status | ready (start right after B01 (the engine builder) merges; finish before B02a, B03 and B10 start) |
+| Status | in progress (brief/B01b-split-for-parallel) |
 | Depends on | B01 (the engine builder). Runs beside B01c (hybrid fixes), which only touches `Sim` and `tuning.js` tables: leave `Sim` alone |
 | Check | npm test, plus the default car and a few builds giving identical numbers before and after (pure refactor). No review. |
 
