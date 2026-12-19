@@ -8,6 +8,7 @@ import * as wheels from './spec/wheels.js';
 import * as brakes from './spec/brakes.js';
 import * as suspension from './spec/suspension.js';
 import * as aero from './spec/aero.js';
+import * as chassis from './spec/chassis.js';
 import { clamp, sm } from './util.js';
 
 export const trackH = x => TRACK.hillHeight * sm(clamp((x - TRACK.climbStart) / TRACK.rampLength, 0, 1)) - TRACK.hillHeight * sm(clamp((x - TRACK.descentStart) / TRACK.rampLength, 0, 1));
@@ -20,16 +21,16 @@ export const headingAt = d => TRACK.corners.reduce((h, k) => h + (k.dir === 'rig
 export const cornerAt = x => TRACK.corners.findIndex(k => x >= k.at && x < k.at + k.len);
 
 /* Sideways grip limit, m/s². mu: tyre grip, m: car mass (kg), hcg: centre of mass height (m),
-   k: suspension weight-transfer factor (see SUSP). */
-export function cornerGrip({ mu, m, hcg, k }) {
+   k: suspension weight-transfer factor (see SUSP). track: left-to-right wheel distance (m, B13a's chassis). */
+export function cornerGrip({ mu, m, hcg, k, track = CORNER.trackWidth }) {
   const load = Math.min(CORNER.maxLoadBonus, Math.pow(CORNER.refTireLoad / (m / 4), CORNER.loadSens));
-  const transfer = 1 - k * hcg / CORNER.trackWidth;
+  const transfer = 1 - k * hcg / track;
   return mu * G * load * transfer;
 }
 
 /* Sideways push (m/s²) at which the car tips onto two wheels. hcg: centre of mass height (m),
-   k: suspension weight-transfer factor (softer leans more). */
-export const tipLimit = ({ hcg, k }) => G * (CORNER.trackWidth / 2) / hcg * (1 - k * CORNER.rollTip);
+   k: suspension weight-transfer factor (softer leans more). track: left-to-right wheel distance (m). */
+export const tipLimit = ({ hcg, k, track = CORNER.trackWidth }) => G * (track / 2) / hcg * (1 - k * CORNER.rollTip);
 
 export const DEFAULT_DRIVER = { boldness: DRIVER.boldness, skill: 1 };
 
@@ -42,11 +43,11 @@ export function cornerSpeed(c, radius, drv = DEFAULT_DRIVER) {
 
 /* The spec pieces, in order. Each one's apply(state, spec) adds its own fields, mass items and costParts entry
    (contract: README "Contracts for adding features"). A new option area is a new piece plus one line here. */
-const PIECES = [body, wheels, brakes, power, driver, suspension, aero];
-// Order matters: brakes need wheels' mu, suspension needs body's frameStiff, power's powerRide and wheels' r.
+const PIECES = [body, wheels, brakes, power, chassis, driver, suspension, aero];
+// Order matters: brakes need wheels' mu, suspension needs body's frameStiff, power's powerRide and wheels' r, chassis needs body's A and power's picks.
 // This order also adds the masses up in the same order as before the split, so the numbers match to the last digit.
 
-/* state: {info, sys, power, size, wheel, tire, brake, susp, frame, panels}. power: null = the quick pick's parts.
+/* state: {info, sys, power, size, wheel, tire, brake, susp, frame, panels, chassis}. power: null = the quick pick's parts.
    Runs the pieces, then works out the totals: m, hcg, aLat, aTip, cost and t100. */
 export function buildSpec(state) {
   const c = { massItems: [], costParts: { car: COST.base } };
@@ -54,7 +55,9 @@ export function buildSpec(state) {
   c.m = c.massItems.reduce((x, it) => x + it.kg, 0);
   // centre of mass height: each part's mass times its height, averaged
   c.hcg = c.massItems.reduce((x, it) => x + it.kg * it.h, 0) / c.m;
-  c.aLat = cornerGrip(c); c.aTip = tipLimit(c);
+  // B13a (chassis): the weight split, launch grip and balance; a car past the balance band loses some grip
+  const balanceGrip = chassis.chassisTotals(c);
+  c.aLat = cornerGrip(c) * balanceGrip; c.aTip = tipLimit(c);
   // the price tag, part by part ($)
   c.cost = Object.values(c.costParts).reduce((x, y) => x + y, 0);
   c.t100 = zeroTo100(c);
@@ -83,7 +86,7 @@ export const motorPush = (c, v) => Math.min(c.mot.F, c.mot.P / Math.max(v, 2));
 export function zeroTo100(c, dt = SIM.t100Step) {
   let v = 0, t = 0;
   while (v < 100 / 3.6) {
-    const Fd = Math.min(pushAt(c, v), c.mu * c.drive * c.m * G);
+    const Fd = Math.min(pushAt(c, v), c.mu * c.launch * c.m * G); // B13a: launch = the driven wheels' share of grip
     const a = (Fd - 0.5 * RHO * c.Cd * c.A * v * v - c.Crr * c.m * G) / c.m;
     if (a <= 0 || t > SIM.t100Cap) return Infinity;
     v += a * dt; t += dt;
@@ -97,6 +100,7 @@ export class Sim {
     this.drag = 0; this.roll = 0; this.heat = 0; this.regenMech = 0; this.regenGain = 0; this.T = BRAKE_HEAT.ambient; this.maxT = BRAKE_HEAT.ambient; this.top = 0;
     this.P = 0; this.slow = 0; this.done = false; this.out = null; this.wheelAng = 0; this.air = 0; this.fade = 1; this.mode = '';
     this.scrub = 0; this.corner = -1; this.alat = 0; this.gripUse = 0; this.maxUse = 0; this.slides = 0; this.sliding = false; this.trial = !isFinite(vt); this.finishT = null; this.tipUse = 0; this.maxTip = 0; this.lastCorner = -1;
+    this.slideAt = -1; // B13a: the first corner where the tyres slid
     this.cornerV = TRACK.corners.map(() => Infinity);
     // a hybrid's battery (J), the work the engine and the motor did at the wheels (J), and when the battery ran flat
     this.B = c.mot ? c.mot.B0 : 0; this.We = 0; this.Wm = 0; this.flats = 0; this.flatX = null; this.wasFlat = false; this.t100 = null;
@@ -117,7 +121,8 @@ export class Sim {
     // cornering: sideways push needed, and tyre scrub it costs
     const ci = cornerAt(this.x), alat = ci >= 0 ? v * v / TRACK.corners[ci].radius : 0, use = alat / c.aLat;
     let Fscrub = c.m * alat * CORNER.scrub * Math.min(use, 1);
-    if (use > 1) { Fscrub += c.m * (alat - c.aLat) * CORNER.slideScrub; if (!this.sliding) this.slides++; this.sliding = true; }
+    // B13a: the chassis balance sets slideScrub (nose-heavy cars plough and scrub more) and spinAt
+    if (use > 1) { Fscrub += c.m * (alat - c.aLat) * c.slideScrub; if (!this.sliding) { this.slides++; if (this.slideAt < 0) this.slideAt = ci; } this.sliding = true; }
     else this.sliding = false;
     // The driver. Skilled drivers feel fading brakes and plan with what they can really do now;
     // less skilled ones react late: they act on what they saw a moment ago, when everything was further away.
@@ -144,7 +149,7 @@ export class Sim {
     if (Fneed > 0) {
       // turbo lag, an empty tank or battery, and the tyres (all-wheel drive can use more of their grip)
       const FeMax = fuel ? this.enginePush(v) : 0, FmMax = batt ? this.motorPush(v) : 0;
-      Fd = Math.min(Fneed, FeMax + FmMax, c.mu * c.drive * c.m * G * cs_);
+      Fd = Math.min(Fneed, FeMax + FmMax, c.mu * c.launch * c.m * G * cs_); // B13a: launch (pushing), drive stays for regen
       // a hybrid's motor works first, from its battery; the engine does the rest
       Fm = Math.min(Fd, FmMax); Fe = Fd - Fm;
     } else {
@@ -197,7 +202,7 @@ export class Sim {
     this.mode = Freg > 50 ? 'regen' : (Ffric > 50 ? 'brake' : (Fd > 50 ? 'drive' : 'coast'));
     // end checks
     if (this.tipUse > 1) { this.finish('rolled', vn); return; }
-    if (use > CORNER.spinAt) { this.finish('spun', vn); return; }
+    if (use > c.spinAt) { this.finish('spun', vn); return; } // B13a: spinAt from the chassis balance
     if (this.x >= STOP_X) { this.x = STOP_X; this.finish(vn > 0.8 ? 'crash' : 'stopped', vn); return; }
     if (this.t > 20 && vn < 0.1 && this.x > STOP_X - 40) { this.finish('stopped', 0); return; }
     if (this.E <= SIM.storeEmpty && (!c.mot || this.B <= SIM.storeEmpty) && vn < 0.1) { this.slow += dt; if (this.slow > 2) { this.finish('empty', 0); return; } }
@@ -215,6 +220,7 @@ export class Sim {
       range: net > 0 ? c.E0 / net * dist / 1000 : 0, drag: this.drag, roll: this.roll, scrub: this.scrub, heat: this.heat, loss, regen: this.regenGain, maxT: this.maxT, left: STOP_X - dist,
       trial: this.trial, finishT: this.finishT, fillCost: fuel / KWH * c.price + batt / KWH * EV.price, fuel, batt, flats: this.flats, flatX: this.flatX, t100: this.t100, maxUse: this.maxUse, maxTip: this.maxTip, slides: this.slides, corner: this.lastCorner, cornerV: this.cornerV.map(v => isFinite(v) ? v : 0)
     };
+    this.out.slideAt = this.slideAt; // B13a: where it first slid (for the understeer note)
     if (this.onFinish) this.onFinish(this);
   }
 }

@@ -1,5 +1,5 @@
 // The report after a drive: verdict, head, result grid (STATS: stat makers), energy flow and test driver notes (NOTE_RULES: (out, spec, drv) → string | null).
-import { G, TRACK, CORNER, GRIP, MASS, ASPIRATION, LAYOUT, NOTES } from './tuning.js';
+import { G, TRACK, CORNER, GRIP, MASS, ASPIRATION, LAYOUT, NOTES, CHASSIS, MOUNT } from './tuning.js';
 import { clamp } from './util.js';
 import { $, fmt } from './dom.js';
 
@@ -48,9 +48,13 @@ export const NOTE_RULES = [
     return 'Corners: ' + TRACK.corners.length + ' of them. The slowest was ' + theCorner(tight) + ' (' + TRACK.corners[tight].radius + ' m radius) at ' + cv[tight] + ' km/h. The fastest was ' + theCorner(fast) + ' at ' + cv[fast] + ' km/h. Tighter corners need more grip, so the driver slows right down for them.';
   },
   o => o.trial && o.kind === 'stopped' ? 'Time trial: flat out on the straights (top speed ' + fmt(o.top * 3.6) + ' km/h), braking hard for every bend. Then ' + fmt(Math.max(o.left, 0)) + ' m to spare at the wall. Going fast costs energy: ' + fmt(o.whkm) + ' Wh per km.' : null,
-  (o, c) => o.kind === 'rolled' ? 'Top heavy! The centre of mass is ' + c.hcg.toFixed(2) + ' m up, but the wheels are only ' + CORNER.trackWidth + ' m apart. In ' + theCorner(o.corner) + ' the sideways push got bigger than the car could take without lifting its inside wheels (it tips at ' + g(c.aTip) + '). Try a lower body, stiffer suspension, or a calmer driver.'
-    : o.kind === 'spun' ? 'The driver asked the tyres for about ' + fmt(o.maxUse * 100) + ' % of their grip in ' + theCorner(o.corner) + '. Past ' + fmt(CORNER.spinAt * 100) + ' % the car cannot hold its line and spins off. A calmer or more skilled driver would slow down more before the bend.'
+  (o, c) => o.kind === 'rolled' ? 'Top heavy! The centre of mass is ' + c.hcg.toFixed(2) + ' m up, but the wheels are only ' + c.track + ' m apart. In ' + theCorner(o.corner) + ' the sideways push got bigger than the car could take without lifting its inside wheels (it tips at ' + g(c.aTip) + '). Try a lower body, stiffer suspension, or a calmer driver.'
+    : o.kind === 'spun' ? 'The driver asked the tyres for about ' + fmt(o.maxUse * 100) + ' % of their grip in ' + theCorner(o.corner) + '. Past ' + fmt(c.spinAt * 100) + ' % the car cannot hold its line and spins off. A calmer or more skilled driver would slow down more before the bend.'
     : o.slides > 0 ? 'The tyres ran out of sideways grip and the car slid wide ' + o.slides + (o.slides > 1 ? ' times.' : ' time.') + ' Sliding scrubs off speed and wastes energy.' : null,
+  // B13a (chassis): where the weight sits
+  (o, c) => o.kind === 'spun' && c.balance === 'tail-heavy' ? 'Your tail-heavy car spun at ' + theCorner(o.corner) + ': the back tyres gave up first (oversteer). Try a calmer driver or move the engine forward.'
+    : o.kind !== 'spun' && o.slides > 0 && c.balance === 'nose-heavy' ? 'Your nose-heavy car ran wide at ' + theCorner(o.slideAt) + ': the front tyres gave up first (understeer). Slow, but safe: it scrubs off speed instead of spinning.' : null,
+  (o, c) => MOUNT[c.mount].drive === 'rear' && c.wf <= CHASSIS.launchNoteWf ? 'Rear-wheel drive with the weight at the back: great launch, 0\u2013100 in ' + c.t100.toFixed(1) + ' s. Speeding up shifts weight onto the back wheels, right where the push is.' : null,
   (o, c) => c.aTip < c.aLat && o.kind !== 'rolled' ? 'Watch out: this car tips over (' + g(c.aTip) + ') before its tyres slide (' + g(c.aLat) + '). Top-heavy cars need a careful driver.' : null,
   (o, c, drv) => drv.boldness < NOTES.timid && o.kind === 'stopped' ? 'Timid driver: very safe, but slow through the bends.' : null,
   (o, c, drv) => drv.skill < NOTES.learner && o.kind === 'stopped' ? 'Learner driver: reacts late and guesses the grip, so the bends get close to the limit.' : null,

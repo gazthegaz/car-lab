@@ -69,7 +69,7 @@ test('a twin turbo lags less than a big turbo', () => {
 
 test('all-wheel drive beats two-wheel drive from 0 to 100 km/h at the same power', () => {
   const awd = makeSpec(custom('ev', { type: 'ev', motor: 'dual', battery: 'nmc' }));
-  assert.ok(awd.t100 < zeroTo100({ ...awd, drive: makeSpec().drive }));
+  assert.ok(awd.t100 < zeroTo100({ ...awd, launch: makeSpec().launch })); // B13a: launch is the pushing share now
 });
 
 /* ---------- the hybrid's two stores ---------- */

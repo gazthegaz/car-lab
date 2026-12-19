@@ -368,13 +368,14 @@ export const TIRE = { hard: { n: 'Hard', crr: 0.008, mu: 0.75, cost: 500 }, std:
    k1   extra cooling per m/s of speed (air flowing over them) */
 export const BRAKE = { drum: { n: 'Drum', dec: 6.5, C: 2200, k0: 0.010, k1: 0.0006, cost: 600 }, disc: { n: 'Disc', dec: 9.5, C: 4200, k0: 0.014, k1: 0.0010, cost: 1200 } }; // cost: all four, $
 
-/* ---------- Preset bodies ----------  outline points [x, y] in metres, nose on the right */
+/* ---------- Preset bodies ----------  outline points [x, y] in metres, nose on the right.
+   wb: the chassis wheelbase the preset picks (CHASSIS.wb; medium if not given) */
 export const PRESETS = {
   sedan: { n: 'Sedan', p: [[0.1, 0.25], [0.4, 0.05], [4.0, 0.05], [4.4, 0.25], [4.4, 0.5], [3.5, 0.78], [2.85, 1.33], [1.7, 1.38], [0.8, 1.0], [0.1, 0.8]] },
   brick: { n: 'Brick', p: [[0, 0], [4, 0], [4, 1.4], [0, 1.4]] },
   wedge: { n: 'Wedge', p: [[0, 0], [4.4, 0], [4.4, 0.3], [3.0, 0.5], [0, 1.25]] },
   tear: { n: 'Teardrop', p: [[0, 0.5], [0.9, 0.22], [1.9, 0.05], [2.8, 0], [3.6, 0.02], [4.3, 0.12], [4.8, 0.3], [4.85, 0.5], [4.5, 0.8], [3.9, 1.15], [3.1, 1.35], [2.3, 1.38], [1.5, 1.15], [0.7, 0.85], [0.2, 0.62]] },
-  truck: { n: 'Truck', p: [[0, 0], [5.6, 0], [5.6, 0.9], [5.2, 1.0], [4.6, 1.05], [4.5, 1.9], [0, 1.9]] }
+  truck: { n: 'Truck', wb: 'long', p: [[0, 0], [5.6, 0], [5.6, 0.9], [5.2, 1.0], [4.6, 1.05], [4.5, 1.9], [0, 1.9]] }
 };
 
 export const COLORS = ['#0b7a9c', '#c8440f', '#d9a400', '#2f8f4e', '#7a5bc7', '#8a97a3'];
@@ -401,4 +402,78 @@ export const NOTES = {
   lagMs: 12,           // m/s (about 43 km/h), turbos that wake up later than this get the "turbo lag" note
   battShortKW: 0.5,    // kW, if the battery gives the motor this much less than it could use, say so
   bigEngineL: 4,       // litres, engines this big or bigger get the "big thirst" note
+};
+
+/* ---------- Chassis (B13a) ----------
+   Where the wheels are, and how a car behaves when its weight sits more on one end.
+   wf = the share of the car's weight on the front wheels (0.5 = half and half). */
+export const CHASSIS = {
+  /* Wheelbase: the distance between the front and back axles, m.
+     spin: added to CORNER.spinAt. A long car is calmer when it slides; a short one snaps round sooner. */
+  wb: {
+    short: { n: 'Short', m: 2.4, spin: -0.05, hint: 'Wheels close together: nimble, but it snaps round sooner when it slides.' },
+    medium: { n: 'Medium', m: 2.7, spin: 0, hint: 'The usual distance between the axles.' },
+    long: { n: 'Long', m: 3.0, spin: 0.05, hint: 'Wheels far apart: calm and steady when it slides, and room for a big engine.' },
+  },
+  /* Track: the distance between the left and right wheels, m. The frame's mass and the car's front area
+     grow with it (times track / normal track). cost: extra $ (a narrow car saves a little). */
+  track: {
+    narrow: { n: 'Narrow', m: 1.45, cost: -300, hint: 'Light and slips through the air, but it tips over sooner.' },
+    normal: { n: 'Normal', m: 1.6, cost: 0, hint: 'The usual width.' },
+    wide: { n: 'Wide', m: 1.75, cost: 800, hint: 'Grips and resists tipping, but it is heavier and pushes more air.' },
+  },
+  refTrack: 1.6,     // m, the track the frame mass and front area are measured at
+  /* Balance: inside this band (0.40 to 0.60 on the front) the car uses all four tyres' grip.
+     Past it, the busier end's tyres give up first. */
+  balanceBand: 0.10, // how far from 50/50 the weight can be before it matters (0.10 = 40 % to 60 % front)
+  balanceLoss: 2.0,  // grip lost for each bit past the band: 63 % front loses about 6 % grip
+  spinPerEx: 4,      // nose-heavy cars spin later (spinAt goes up), tail-heavy ones sooner, by this × how far past the band
+  scrubPerEx: 5,     // nose-heavy cars scrub more speed when they slide (they plough wide); tail-heavy ones less
+  minScrubMul: 0.5,  // a tail-heavy car still scrubs at least half as much as a balanced one
+  launchCap: 0.95,   // the driven wheels can never use more than this share of the tyres' grip to push
+  /* Where the heavy parts sit, m */
+  tankRear: 0.4,     // fuel tank ahead of the rear axle, for front engines
+  tankFront: 0.3,    // fuel tank behind the front axle, for mid and rear engines
+  /* The driver's seat, m. It must clear the engine by seatGap. */
+  seatBack: 0.45,    // the seat back (leaning back, with its padding) reaches this far behind the driver's hip
+  seatFront: 0.25,   // the seat cushion reaches this far ahead of the hip
+  legs: 0.9,         // the driver's feet reach this far ahead of the hip
+  seatGap: 0.1,      // the gap between the seat and the engine
+  /* The engine block's length from its picks (B13b draws the same box).
+     s = cube root of (litres per cylinder / refLPerCyl); cylinder pitch = pitch × s.
+     length: inline base + n × pitch; V or flat base + n/2 × pitch. Sideways engines show their width instead. */
+  eng: {
+    refLPerCyl: 0.5,   // litres per cylinder of a "normal size" cylinder
+    pitch: 0.09,       // m, the length each cylinder takes in a row
+    inlineBase: 0.2,   // m, the ends of an inline block (timing belt, flywheel)
+    vBase: 0.25,       // m, the ends of a V or flat block
+    width: { i: 0.55, v: 0.70, f: 0.85 }, // m (× s), how wide the block is: inline, V, flat
+    gearbox: 0.3,      // m of gearbox behind an engine that sits lengthways
+  },
+  extraH: 0.35,        // m, height of the prop shaft or extra engine-bay parts the mounting adds
+  launchNoteWf: 0.45,  // rear-drive cars with at most this share of weight on the front get the "great launch" note
+};
+
+/* ---------- Engine or motor position (B13a) ----------
+   for: the power types it suits (ice = gas or diesel engine). drive: the wheels that push.
+   hip: the driver's hip behind the front axle, m.
+   eng: where the engine goes: axle it is measured from, how far ahead of it (m, minus = behind),
+     and whether that is the block's centre or its front edge.
+   tank: the fuel tank sits near the 'rear' axle or the 'front' axle ('mid' = mid-wheelbase).
+   kg: extra mass (a prop shaft, a subframe), cost: extra $. */
+export const MOUNT = {
+  frontF: { n: 'Front engine, front-wheel drive', for: ['ice', 'hybrid'], drive: 'front', hip: 1.35, eng: { axle: 'front', at: 0.1, edge: 'centre' }, sideways: true, tank: 'rear', kg: 0, cost: 0,
+    hint: 'Engine over the front wheels, which also do the pushing. Roomy and cheap, but the nose is heavy.' },
+  frontR: { n: 'Front engine, rear-wheel drive', for: ['ice', 'hybrid'], drive: 'rear', hip: 1.40, eng: { axle: 'front', at: 0.15, edge: 'front' }, tank: 'rear', kg: 15, cost: 1500,
+    hint: 'Engine in front, a shaft sends the power to the back wheels. The classic sports-car layout.' },
+  mid: { n: 'Mid engine (behind the driver)', for: ['ice', 'hybrid'], drive: 'rear', hip: 0.95, eng: { axle: 'rear', at: 0.45, edge: 'centre' }, tank: 'front', kg: 10, cost: 6000,
+    hint: 'Engine right behind your seat. The best balance and a strong launch, but no back seat and it costs more.' },
+  rear: { n: 'Rear engine (behind the back wheels)', for: ['ice', 'hybrid'], drive: 'rear', hip: 1.30, eng: { axle: 'rear', at: 0.05, edge: 'front' }, tank: 'front', kg: 0, cost: 2000,
+    hint: 'Engine behind the back wheels. Launches brilliantly, but the heavy tail can swing round in corners.' },
+  motorR: { n: 'Motor at the back, battery in the floor', for: ['ev', 'h2'], drive: 'rear', hip: 1.25, eng: { axle: 'rear', at: 0, edge: 'centre' }, tank: 'mid', kg: 0, cost: 0,
+    hint: 'Electric motors are small, so the battery under the floor sets the balance.' },
+  motorF: { n: 'Motor at the front, battery in the floor', for: ['ev', 'h2'], drive: 'front', hip: 1.25, eng: { axle: 'front', at: 0, edge: 'centre' }, tank: 'mid', kg: 0, cost: 0,
+    hint: 'Electric motors are small, so the battery under the floor sets the balance.' },
+  motorAWD: { n: 'A motor at each end', for: ['ev'], drive: 'all', hip: 1.25, eng: { axle: 'both', at: 0, edge: 'centre' }, tank: 'mid', kg: 0, cost: 0, awd: true,
+    hint: 'Twin motors: one on each axle, so all four wheels push. Set by the motor pick.' },
 };

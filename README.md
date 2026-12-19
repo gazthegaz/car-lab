@@ -43,9 +43,11 @@ run the same car again.
 | `src/spec/wheels.js` | Spec piece: wheels and tyres |
 | `src/spec/brakes.js` | Spec piece: brakes |
 | `src/spec/power.js` | Spec piece: the power system, plus the composer that turns part picks (engine, motor, battery, fuel cell) into numbers |
+| `src/spec/chassis.js` | Spec piece: wheelbase, track and engine position; `layout(state)` (where the heavy parts sit) and the weight split, launch grip and balance |
 | `src/spec/driver.js` | Spec piece: the driver's mass and seat height |
 | `src/spec/suspension.js` | Spec piece: suspension |
 | `src/spec/aero.js` | Spec piece: aero options (empty for now) |
+| `src/groups/body.js` | Option groups for the Body page (the chassis picks), in B02a's `GROUPS` shape, plus spec sheet rows |
 | `src/sketch.js` | Drawing the body |
 | `src/tunnel.js` | Wind tunnel smoke |
 | `src/drive.js` | Test drive scene and track strip |
