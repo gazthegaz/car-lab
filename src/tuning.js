@@ -95,12 +95,10 @@ export const AERO = {
 
 /* ---------- How mass adds up (kg) ---------- */
 export const MASS = {
-  interior: 110,       // kg, seats, glass, dashboard (the same whatever the material)
+  interior: 78.888,    // kg, seats, glass, dashboard (the same whatever the material). Was 110 before wheels got
+                       // their real weight: the 31.112 kg the Medium wheels gained came off here, so the default car weighs the same.
   frame: 190,          // kg, the chassis frame if it is made of steel (MATERIAL.mul scales it)
   bodyPerArea: 160,    // kg of steel body panels per m² of side-view area (MATERIAL.mul scales it)
-  wheelBase: 9,        // kg per wheel at the smallest size
-  wheelPerRadius: 45,  // extra kg per wheel for each metre of radius above wheelRefRadius
-  wheelRefRadius: 0.28,// m
   driver: 75,          // kg
 };
 
@@ -353,13 +351,7 @@ export const MATERIAL = {
   carbon: { n: 'Carbon fibre', mul: 0.55, costPerKg: 90, stiff: 0.03, frame: true, hint: 'Race-car stuff: super light and stiff, super expensive.' },
 };
 
-/* ---------- Wheels ----------  r = radius, m */
-export const WHEEL = { s: { n: 'Small', r: 0.28, cost: 600 }, m: { n: 'Medium', r: 0.33, cost: 900 }, l: { n: 'Large', r: 0.40, cost: 1400 } }; // cost: set of four, $
-
-/* ---------- Tyres ----------
-   crr  rolling resistance coefficient (lower rolls easier)
-   mu   grip (1.0 = a normal road tyre on dry tarmac) */
-export const TIRE = { hard: { n: 'Hard', crr: 0.008, mu: 0.75, cost: 500 }, std: { n: 'Standard', crr: 0.011, mu: 1.0, cost: 600 }, grip: { n: 'Grippy', crr: 0.016, mu: 1.3, cost: 900 } }; // cost: set of four, $
+/* Wheels and tyres (WHEEL, TIRE and their parts) are at the end of this file. */
 
 /* ---------- Brakes ----------
    dec  strongest stop, m/s² (also limited by tyre grip)
@@ -401,4 +393,70 @@ export const NOTES = {
   lagMs: 12,           // m/s (about 43 km/h), turbos that wake up later than this get the "turbo lag" note
   battShortKW: 0.5,    // kW, if the battery gives the motor this much less than it could use, say so
   bigEngineL: 4,       // litres, engines this big or bigger get the "big thirst" note
+};
+
+/* ---------- Wheels ----------  (B04: wheels and tyres)
+   A tyre size like 245/40 R19 means: 245 mm wide, the sidewall is 40 % as tall as the tyre is wide,
+   and it fits a 19-inch rim. Wheel radius = rim / 2 + sidewall = 19 × 25.4 / 2 + 245 × 0.40 mm.
+   Real weights: a 17-inch alloy rim is about 10 kg and its 205/55 tyre about 9 kg, so 19 kg a corner. */
+export const RIM_SIZE = { // m: one alloy rim, kg. cost: a set of four alloy rims, $
+  14: { m: 7.3, cost: 600 },  15: { m: 8.2, cost: 700 },  16: { m: 9.1, cost: 800 },
+  17: { m: 10.0, cost: 900 }, 18: { m: 10.9, cost: 1020 }, 19: { m: 11.8, cost: 1140 },
+  20: { m: 12.8, cost: 1270 }, 21: { m: 13.8, cost: 1400 }, 22: { m: 14.8, cost: 1550 },
+};
+export const RIM_MAT = { // massMul: rim weight × this. costMul: rim price × this
+  steel:  { n: 'Steel',  massMul: 1.35, costMul: 0.4, hint: 'Cheap and tough, but heavy.' },
+  alloy:  { n: 'Alloy',  massMul: 1.0,  costMul: 1.0, hint: 'Cast aluminium. What most cars have.' },
+  forged: { n: 'Forged', massMul: 0.75, costMul: 3,   hint: 'Squeezed under huge pressure: lighter and stronger.' },
+  carbon: { n: 'Carbon', massMul: 0.5,  costMul: 9,   hint: 'Feather-light, eye-watering price.' },
+};
+export const TYRE = {
+  inch: 25.4,          // mm in one inch
+  kgPerM2: 67,         // kg of tyre per m² of (width × wheel diameter): a 205/55 R17 tyre weighs about 9 kg
+  refWidth: 205,       // mm, the width the quick-pick tyres have
+  muWidthExp: 0.2,     // grip × (width / 205) ^ 0.2: wider grips a bit more
+  crrWidthExp: 0.25,   // rolling resistance × (width / 205) ^ 0.25: wider rolls a bit harder
+  dCdPerMm: 0.0001,    // Cd added per mm wider than 205 (fat tyres stick out into the air)
+  costWidthExp: 1.5,   // tyre price × (width / 205) ^ 1.5: wide tyres use a lot more rubber
+  rMin: 0.26, rMax: 0.45, // m, the wheel radius has to be between these to fit in the wheel arch
+  spin: 0.6,           // a wheel spins as well as rolls, so each kg lighter or heavier than a normal alloy
+                       // wheel counts as 1.6 kg when speeding up or braking
+};
+export const TYRE_WIDTHS = [155, 175, 195, 205, 225, 245, 275, 305, 335]; // mm, the tyre widths you can buy
+/* Sidewall (aspect): how tall the sidewall is, as a % of the tyre's width.
+   mu: grip ×. spin: added to the spin limit (a tall sidewall bends and warns you first).
+   ride: bumpiness points (more = harsher). costMul: tyre price × this (low-profile tyres are dearer). */
+export const ASPECT = {
+  30: { mu: 1.04, spin: -0.12, ride: 0.5,  costMul: 1.5,  hint: 'Rubber band tyre: sharp, harsh, and it lets go suddenly.' },
+  35: { mu: 1.03, spin: -0.09, ride: 0.4,  costMul: 1.35, hint: 'Very low profile: sharp steering, hard ride.' },
+  40: { mu: 1.02, spin: -0.06, ride: 0.3,  costMul: 1.2,  hint: 'Sports car look.' },
+  45: { mu: 1.01, spin: -0.03, ride: 0.2,  costMul: 1.1,  hint: 'A little sporty.' },
+  50: { mu: 1.0,  spin: 0,     ride: 0,    costMul: 1,    hint: 'Normal road tyre.' },
+  55: { mu: 1.0,  spin: 0,     ride: 0,    costMul: 1,    hint: 'Normal family car.' },
+  60: { mu: 1.0,  spin: 0.03,  ride: -0.1, costMul: 1,    hint: 'A bit softer over bumps.' },
+  65: { mu: 1.0,  spin: 0.05,  ride: -0.2, costMul: 1,    hint: 'Soft and forgiving.' },
+  70: { mu: 0.98, spin: 0.08,  ride: -0.3, costMul: 1,    hint: 'Tall soft sidewall: comfy, and it warns you before it slides.' },
+};
+/* ---------- Tyre compounds ----------  (the Tyres quick picks; hard, std and grip keep their old numbers)
+   mu: grip (1.0 = a normal road tyre on dry tarmac). crr: rolling resistance (lower rolls easier).
+   cost: a set of four 205 mm tyres, $. life: km before they're worn out. massMul: tyre weight × this.
+   ride: bumpiness points (more = harsher). */
+export const TIRE = {
+  hard:      { n: 'Eco',        mu: 0.75, crr: 0.008, cost: 500,  life: 80000, massMul: 1,    ride: 0,   hint: 'Hard rubber that rolls easily. Saves energy, slides early.' },
+  allseason: { n: 'All-season', mu: 0.92, crr: 0.010, cost: 550,  life: 60000, massMul: 1.05, ride: 0,   hint: 'Grips in rain and snow too. On this dry track, a bit less grip.' },
+  std:       { n: 'Standard',   mu: 1.0,  crr: 0.011, cost: 600,  life: 50000, massMul: 1,    ride: 0,   hint: 'An ordinary road tyre: fair grip, fair rolling, lasts years.' },
+  grip:      { n: 'Sport',      mu: 1.3,  crr: 0.016, cost: 900,  life: 25000, massMul: 1,    ride: 0,   hint: 'Softer, stickier rubber. Corners faster, costs energy to roll.' },
+  semi:      { n: 'Semi-slick', mu: 1.42, crr: 0.019, cost: 1600, life: 8000,  massMul: 1.05, ride: 0.2, hint: 'Track-day tyre with hardly any tread. Wears fast.' },
+  slick:     { n: 'Full slick', mu: 1.65, crr: 0.024, cost: 2800, life: 150,   massMul: 1.1,  ride: 0.3, hint: 'Race tyre, no tread at all. Huge grip, gone in 150 km.' },
+};
+/* Wheel quick picks: sizes chosen so the radius matches the old 0.28 / 0.33 / 0.40 m wheels */
+export const WHEEL = {
+  s: { n: 'Small',  rim: 14, width: 205, aspect: 50, hint: '205/50 R14' },
+  m: { n: 'Medium', rim: 17, width: 205, aspect: 55, hint: '205/55 R17' },
+  l: { n: 'Large',  rim: 21, width: 205, aspect: 65, hint: '205/65 R21' },
+};
+/* When the wheel and tyre notes show up in the report */
+export const WHEEL_NOTES = {
+  wearUSD: 20,     // $, tyre wear bigger than this in one drive gets the "rubber" note
+  tipMu: 1.2,      // tyre grip above this, on a car that tips before it slides, blames the tyres
 };
