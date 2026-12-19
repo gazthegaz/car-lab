@@ -63,6 +63,7 @@ Builds Car Lab for their kids, and maybe later other kids, as edutainment about 
 (One line each: brief, date, commit.)
 
 - B01 (the engine builder), 2026-12-19, aecab7e. The review found an empty-tank hybrid energy leak and a missing hybrid C-rate; fixes are in B01c (hybrid fixes). Later: the spec-sheet 0–100 includes gear changes but the track one doesn't; a hybrid's "estimated range" mixes its two stores.
+- B21 (all-wheel drive): 2026-12-19. Features a-e and the author's extras are all in.
 - B19 (edit the body with dots), B17 (challenges, in a dialog), B15 (compare, its own tab: the tab strip is now two rows, Build and Test): 2026-12-19. Author to judge: race tune multiplies engine price x120 (a race V8 is about $2.2M); challenge names and star cuts; dot size on phones.
 - B16 (save builds, Start over), B18 (page order, Chassis page, trophies on the side, phone polish), B14 (What if panel), B20 (market prices: 11 real cars within 20 %, M3 $90k): 2026-12-19. Author to judge: priceWord calls a $67k Corvette 'premium' (sports car starts at $80k, in report.js); a $90k M3 gets Cost F.
 - B13b (snap drawing and the driver): 2026-12-19. The wave is complete. Author to judge: driver figure and glow, a very low drawing becomes a turret cabin, the wedge's roof clears the driver's head by 2.6 cm.
