@@ -10,6 +10,8 @@ One file for what isn't code: what's waiting on the author, what's next, the dec
 ## Next, in order
 
 1. **B01 (the engine builder):** `docs/briefs/B01-engine-builder.md`.
+   Then **B01b (split the code for parallel work)**: spec pieces per area and the UI split, so the next wave can run at once.
+   Next wave, in parallel: B02a (the parts pages), the options briefs (B03 and up) and B10 (the report card); then B11 (achievements).
 2. **Suspension parts:** springs, dampers, anti-roll bars.
 3. **Wheels, tyres, brakes, aero:** widths, semi-slicks, ceramic brakes, spoilers.
 4. **A–F report card:** six sub-grades (Speed, Handling, Efficiency, Range, Safety, Comfort) plus Cost, and a personality name ("supercar", "Prius type").
