@@ -22,7 +22,7 @@ npm test
 ```
 
 Uses Node's built-in test runner (Node 20 or newer). The tests check the physics core:
-the energy books balance, shape changes drag, badges are earnable (and the default car earns none), regen works on the downhill,
+the energy books balance, shape changes drag, badges are earnable (and the default car earns none), each challenge's starting car fails and its recipe passes, regen works on the downhill,
 heavier cars heat their brakes more, cornering grip responds to weight, height and suspension, turbos lag, a hybrid's battery can run flat, the quick picks keep their old numbers, wings add grip in fast bends but cost drag, all-wheel drive launches harder but weighs, costs and wastes a little more, real cars built in the lab cost about their showroom price, and the default car stops before the wall.
 
 ## Tweak it
@@ -60,14 +60,15 @@ run the same car again.
 | `src/groups/extras.js` | Option groups for the roll cage (Materials page) and comfort extras (Body page) |
 | `src/groups/chassis.js` | Option groups for the Chassis page (wheelbase, track width, engine or motor position, which wheels push), plus spec sheet rows (`SPEC_ROWS`, the weight balance) |
 | `src/groups/body.js` | The Body page has no groups of its own (the drawing is `sketch.js`); it passes on `SPEC_ROWS` from `chassis.js` for older imports |
-| `src/sketch.js` | Drawing the body: the hard-point ghosts, snapping (`setStroke`, and `resnap` when the parts change, from the kid's own line in `st.stroke`), the glow and the note |
+| `src/sketch.js` | Drawing the body: the hard-point ghosts, snapping (`setStroke`, and `resnap` when the parts change, from the kid's own line in `st.stroke`), the glow and the note. B19: a drawing is simplified to at most 24 dots on release; pressing a dot or the line edits (drag a dot, double-click the line to add one, right-click, long press or the ✕ to remove one), pressing the empty grid draws afresh; the live snap preview while dragging; the outline Undo (`pushOutline`, the Undo button, Ctrl/Cmd+Z); the keyboard (arrows, comma and full stop, Delete, Enter, Escape) |
+| `src/edit.js` | B19, pure: `simplify` (Ramer–Douglas–Peucker on a closed outline), `nearestDot`, `nearestSegment`, `addDot`, `removeDot`, `moveDot` and `pushUndo` |
 | `src/tunnel.js` | Wind tunnel smoke |
 | `src/drive.js` | Test drive scene and track strip (labels stay readable on a phone; a narrow strip shows every other corner number) |
 | `src/bin.js` | Builds each page from its groups (quick picks, then one Customise expander), `refreshSpec()` and `PRICE_ROWS` |
-| `src/trace.js` | The speed trace under the track strip (this run, the last run as a ghost, the best trial), the x scale `sx` the strip shares, and `textScale` (how much to grow labels on a small screen) |
+| `src/trace.js` | The speed trace under the track strip (this run or a finished drive, the last run as a ghost with an optional label, the best trial), the x scale `sx` the strip shares, and `textScale` (how much to grow labels on a small screen) |
 | `src/summary.js` | The car summary on every page: picture, five stats with a change flash, the full spec sheet and the trophies; a bottom bar on a phone (its real height sets `--barH`, the page's bottom padding) |
 | `src/hud.js` | The HUD during a drive |
-| `src/report.js` | The report: verdict, report card, four result tiles with the lab sedan (the default car, driven the same way) under each, the efficiency scale, a details line, energy bars (this run and the last, on one scale) and test driver notes |
+| `src/report.js` | The report: verdict, report card, four result tiles with the lab sedan (the default car, driven the same way) under each, the efficiency scale, a details line, energy bars (`energyBars(runs, note)`: this run and the last, on one scale; Compare uses it too) and test driver notes |
 | `src/whatif.js` | "What if…?" under the report's energy bars (B14): `powerParts` (the power to hold a speed), `sweep` (quick hidden drives of copies of the car: cruise speed, mass, Cd, tyres; the list is `SWEEPS`) and `mountWhatIf`, which draws the two SVG charts when it's opened |
 | `src/grades.js` | The A to F report card: two hidden standard tests (90 km/h cruise, time trial), seven grades and a personality name. Pure: no DOM |
 | `src/log.js` | The run log: changed inputs, the change since the last run in the same mode, the best in each column (and, after each run, any new badges) |
@@ -76,6 +77,9 @@ run the same car again.
 | `src/store.js` | `loadJSON(key, fallback)`, `saveJSON(key, value) → true \| false` and `storageWorks()`: localStorage helpers that never throw (private mode, a full quota, Node) |
 | `src/builds.js` | Saved builds, pure: `toSaved(st)`, `fromSaved(obj)` / `readBuild(obj)` (safe loading: unknown keys dropped, bad picks back to the default, sliders clamped, missing fields from `DEFAULTS`), `bodyOf(state)`, `stateFor(partial)`, and the slot functions on the stored object (`carlab.builds.v1`) |
 | `src/saves.js` | `applyBuild` (the one way to load a whole car), autosave (`scheduleSave`, `saveNow`, `startCar`), Start over with its Undo, and the "My cars" dialog (`#saves`) |
+| `src/challenges.js` | Challenges, pure: `checkChallenge(ch, r)` → `{ pass, stars, score, rules }`, `starsFor`, `record` (stars and the best only go up), and the safe `loadChallenges`/`saveChallenges` (localStorage `carlab.challenges.v1`, separate from the badges). The challenges themselves are `CHALLENGES` in `src/tuning.js` |
+| `src/challengeview.js` | The Challenges button (under My cars in the car summary) and dialog (`#challengesDlg`), Start (loads the challenge's car with `applyBuild`), the banner above the page tabs (`#chBanner`, with Stop challenge), and the result card at the top of the report |
+| `src/compare.js` | B15: pin a build as A (`pinFromRun`, `pinFromSave`) and set it beside B (the newest run, or one picked) on the Compare page: `compareRows` (the key numbers with their changes), `gradeRows`, `traceGap`, all pure; `renderCompare` draws the page, reusing `energyBars` (`report.js`) and `drawTrace` (`trace.js`) |
 | `src/main.js` | Startup (opens on page 1, Power), the page nav (with the back button), Back/Next and the frame loop |
 
 `test/fixtures/spec-before-split.json` holds `buildSpec` numbers for 14 builds from before the split.
@@ -98,6 +102,7 @@ The pages follow what each one reads, so nothing sends you back (`test/pages.tes
 | 9 | Driver | itself |
 | 10 | Wind tunnel | Body and Aero |
 | 11 | Test drive | everything |
+| 12 | Compare | the run log and the pinned car (B15) |
 
 The one exception: a "Start from" body sets the wheelbase (the truck brings a long one), and the Body page says so.
 

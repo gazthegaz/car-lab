@@ -11,6 +11,7 @@ import { drawCar } from './draw.js';
 import { money } from './report.js';
 import { PAGES } from './pages.js';
 import { loadJSON, saveJSON, storageWorks } from './store.js';
+import { pinFromSave } from './compare.js'; // B15 compare
 import { BUILDS_KEY, SKIP, toSaved, readBuild, bodyOf, normStore, defaultName, firstEmpty, saveSlot, renameSlot, deleteSlot } from './builds.js';
 
 const esc = t => String(t).replace(/[&<>"]/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[ch]));
@@ -91,7 +92,7 @@ function render() {
       return '<li class="slot"><canvas data-pic="' + i + '" aria-hidden="true"></canvas>' + name +
         '<small>' + esc(x.at) + '</small><span class="slotline">' + esc((SYS[s.sys]?.name ?? '') + ' \u00b7 ' + money(c.cost) + ' \u00b7 ' + fmt(c.m) + ' kg') + '</span>' +
         '<div class="slotbtns"><button class="btn" data-act="load" data-i="' + i + '">Load</button><button class="btn ghost" data-act="rename" data-i="' + i + '">Rename</button>' +
-        '<button class="btn ghost" data-act="del" data-i="' + i + '">Delete</button>' + (full ? here : '') + '</div></li>';
+        '<button class="btn ghost" data-act="del" data-i="' + i + '">Delete</button>' + '<button class="btn ghost" data-act="compare" data-i="' + i + '">Compare</button>' /* B15 compare */ + (full ? here : '') + '</div></li>';
     }).join('') + '</ul>';
   store.slots.forEach((x, i) => { if (x) picture($('[data-pic="' + i + '"]', dlg), cars[i].st, cars[i].st.info); });
   const inp = $('input.slotname', dlg);
@@ -126,6 +127,7 @@ function onClick(e) {
       if (!confirm('Load "' + name + '"? Your current car will be replaced. Save it first if you want to keep it.')) return;
       if (!applyBuild(store.slots[i].build)) alert(REFUSED);
       return done();
+    case 'compare': pinFromSave(store.slots[i]); dlg.close(); $('#summary.open #sumClose')?.click(); location.hash = 'compare'; return; // B15 compare: pin it as A
   }
   render();
 }

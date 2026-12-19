@@ -4,7 +4,7 @@ import { presetPx } from './body.js';
 import { Sim } from './sim.js';
 import { $, $$, hi } from './dom.js';
 import { st, app, spec, driver } from './state.js';
-import { drawSketch, setStroke } from './sketch.js';
+import { drawSketch, setStroke, pushOutline } from './sketch.js'; // B19 edit: pushOutline
 import { drawTunnel } from './tunnel.js';
 import { drawDrive } from './drive.js';
 import { drawTrace, pickGhosts } from './trace.js';
@@ -15,6 +15,8 @@ import { updateHud, resetSim } from './hud.js';
 import { logRun } from './log.js';
 import { shelfSeen, wireShelf } from './shelf.js'; // B11 trophy shelf
 import { startCar, scheduleSave, wireSaves } from './saves.js'; // B16 saves
+import { wireChallenges } from './challengeview.js'; // B17 challenges
+import { renderCompare, wireCompare } from './compare.js'; // B15 compare
 
 /* ---------- the page nav ---------- */
 const shown = () => PAGES.filter(p => pageShown(p));
@@ -54,6 +56,7 @@ function showPage(id) {
   if (prev) $('#prevPg').textContent = '\u2190 ' + prev.n;
   if (next) $('#nextPg').textContent = 'Next: ' + next.n + ' \u2192';
   if ($('.stage').getBoundingClientRect().top < 0) $('.stage').scrollIntoView();
+  if (p.id === 'compare') renderCompare(); // B15 compare
   shelfSeen(); // B18 layout: when wide the trophies are in the side column, so a page change means they were seen
   refreshSpec();
 }
@@ -64,6 +67,7 @@ window.addEventListener('hashchange', () => showPage(location.hash.slice(1)));
 Object.entries(PRESETS).forEach(([k, v]) => {
   const b = document.createElement('button'); b.className = 'chip'; b.textContent = v.n; b.setAttribute('aria-pressed', k === 'sedan');
   b.addEventListener('click', () => {
+    pushOutline(); // B19 edit: Undo can bring the old outline back
     st.preset = k; // B16 saves
     const was = st.chassis.wb, wb = v.wb || 'medium';
     $$('#presets .chip').forEach(o => o.setAttribute('aria-pressed', o === b)); st.chassis.wb = st.chassis.bodyWb = wb; setStroke(presetPx(k)); // B13b: presets go through the snap too
@@ -114,6 +118,7 @@ buildSummary();
 wireShelf();
 buildNav();
 PAGES.forEach(p => buildPage(p.id));
-wireSaves(); startCar(); // B16 saves: the autosaved car, or the default car (the body snapped to the hard points, B13b)
+wireChallenges(); // B17 challenges: the Challenges button and dialog, and the banner if one is active
+wireSaves(); wireCompare(); /* B15 compare */ startCar(); // B16 saves: the autosaved car, or the default car (the body snapped to the hard points, B13b)
 showPage(location.hash.slice(1) || shown()[0].id); // B18 layout: the app opens on page 1 (Power); old #body links still work
 requestAnimationFrame(frame);

@@ -13,14 +13,15 @@ export function drawWheel(x, cx, cy, r, ang) {
   x.restore();
 }
 
-/* draws body polygon (meters, y up) with its bottom edge at screen y=oy, left edge at ox */
-export function drawCar(x, info, sc, ox, oy, ang, outline) {
+/* draws body polygon (meters, y up) with its bottom edge at screen y=oy, left edge at ox.
+   look (B15 compare): whose paint and wheels to draw, { color, wheel, wheelC }; the car in st when left out */
+export function drawCar(x, info, sc, ox, oy, ang, outline, look = st) {
   x.beginPath();
   info.m.forEach(([mx, my], i) => { const X = ox + mx * sc, Y = oy - my * sc; i ? x.lineTo(X, Y) : x.moveTo(X, Y); });
   x.closePath();
-  x.fillStyle = st.color; x.fill();
+  x.fillStyle = look.color; x.fill();
   x.lineWidth = outline || 1.5; x.strokeStyle = 'rgba(10,20,28,.75)'; x.lineJoin = 'round'; x.stroke();
   // B13b: the wheels sit at the chassis axles; the ground is the floor gap below the body's lowest point
-  const r = radius(wheelOf(st)), ground = oy + (CORNER.clearance + (info.gap || 0)) * sc;
+  const r = radius(wheelOf(look)), ground = oy + (CORNER.clearance + (info.gap || 0)) * sc;
   for (const ax of [info.axles.rear, info.axles.front]) drawWheel(x, ox + ax * sc, ground - r * sc, r * sc, ang || 0);
 }

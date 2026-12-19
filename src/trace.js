@@ -54,7 +54,8 @@ function hill() {
   return (hillMemo = { hMin, hMax, hAt });
 }
 
-/* x: the #ctr canvas context; sim: this run (or null); ghost, best: from pickGhosts (or null) */
+/* x: the #ctr canvas context; sim: this run (or null); ghost, best: from pickGhosts (or null)
+   B15 compare: sim can also be a finished drive, { trace, done: true, x: out.dist, trial: out.trial }; ghost.label (optional) names the ghost, else 'run ' + n */
 export function drawTrace(x, sim, ghost, best) {
   const runs = [sim && points(sim.trace, sim), ghost && points(ghost.trace), best && points(best.trace)];
   const fastest = Math.max(0, ...runs.filter(r => r).flat().map(p => p[1] * 3.6));
@@ -95,7 +96,7 @@ export function drawTrace(x, sim, ghost, best) {
   };
   const tag = (p, text, col, up) => { const [d, v] = p[p.length - 1]; x.fillStyle = col; x.textAlign = d > STOP_X * .9 ? 'right' : 'left'; x.fillText(text, sx(d) + (d > STOP_X * .9 ? -6 : 4), vy(v) - 5 - up * K); };
   if (runs[2]) { line(runs[2], cssv('--good'), 1, []); tag(runs[2], 'best', cssv('--good'), runs[1] ? 13 : 0); }
-  if (runs[1]) { line(runs[1], cssv('--muted'), 1.5, [4, 3]); tag(runs[1], 'run ' + ghost.n, cssv('--muted'), 0); }
+  if (runs[1]) { line(runs[1], cssv('--muted'), 1.5, [4, 3]); tag(runs[1], ghost.label ?? 'run ' + ghost.n, /* B15 compare */ cssv('--muted'), 0); }
 
   if (!sim) {
     x.font = font(K, 13); x.fillStyle = cssv('--muted'); x.textAlign = 'center';
