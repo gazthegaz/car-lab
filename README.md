@@ -23,7 +23,7 @@ npm test
 
 Uses Node's built-in test runner (Node 20 or newer). The tests check the physics core:
 the energy books balance, shape changes drag, regen works on the downhill,
-heavier cars heat their brakes more, cornering grip responds to weight, height and suspension, turbos lag, a hybrid's battery can run flat, the quick picks keep their old numbers, and the default car stops before the wall.
+heavier cars heat their brakes more, cornering grip responds to weight, height and suspension, turbos lag, a hybrid's battery can run flat, the quick picks keep their old numbers, wings add grip in fast bends but cost drag, and the default car stops before the wall.
 
 ## Tweak it
 
@@ -45,7 +45,8 @@ run the same car again.
 | `src/spec/power.js` | Spec piece: the power system, plus the composer that turns part picks (engine, motor, battery, fuel cell) into numbers |
 | `src/spec/driver.js` | Spec piece: the driver's mass and seat height |
 | `src/spec/suspension.js` | Spec piece: suspension |
-| `src/spec/aero.js` | Spec piece: aero options (empty for now) |
+| `src/spec/aero.js` | Spec piece: rear wing and aero add-ons (Cd change, downforce area ClA, the DRS flap) |
+| `src/groups/aero.js` | The Aero page's option groups (`GROUPS`) |
 | `src/sketch.js` | Drawing the body |
 | `src/tunnel.js` | Wind tunnel smoke |
 | `src/drive.js` | Test drive scene and track strip |
