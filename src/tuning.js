@@ -208,7 +208,7 @@ export const LAYOUT = {
   i4: { n: 'Inline 4', count: 4, powerMul: 1.0, effMul: 1.0, mass: 0, dh: 0, ride: 0, cost: 0, sound: 'a busy hum', hint: 'Four in a row: the everyday engine.' },
   i6: { n: 'Inline 6', count: 6, powerMul: 1.04, effMul: 0.98, mass: 15, dh: 0.04, ride: 0.5, cost: 1500, sound: 'a silky hum', hint: 'Six in a row. Long and tall, but the smoothest engine there is.' },
   v6: { n: 'V6', count: 6, powerMul: 1.04, effMul: 0.97, mass: 10, dh: -0.02, ride: 0, cost: 1500, sound: 'a throaty growl', hint: 'Two rows of three in a V. Short and wide, sits a bit lower.' },
-  v8: { n: 'V8', count: 8, powerMul: 1.06, effMul: 0.95, mass: 20, dh: -0.02, ride: 0.2, cost: 3000, sound: 'a big rumble', hint: 'Two rows of four. The classic muscle-car rumble.' },
+  v8: { n: 'V8', count: 8, powerMul: 1.06, effMul: 0.95, mass: 20, dh: -0.02, ride: 0.2, cost: 4000, sound: 'a big rumble', hint: 'Two rows of four. The classic muscle-car rumble.' },
   v10: { n: 'V10', count: 10, powerMul: 1.08, effMul: 0.93, mass: 30, dh: -0.03, ride: 0, cost: 6000, sound: 'a high howl', hint: 'Two rows of five. Revs high and howls. Thirsty.' },
   v12: { n: 'V12', count: 12, powerMul: 1.1, effMul: 0.92, mass: 40, dh: -0.03, ride: 0.5, cost: 10000, sound: 'a silky scream', hint: 'Twelve cylinders: super smooth, super thirsty, super expensive.' },
   f4: { n: 'Flat 4', count: 4, powerMul: 1.0, effMul: 0.99, mass: 10, dh: -0.12, ride: -0.1, cost: 1000, sound: 'an off-beat burble', hint: 'A "boxer": the pistons punch sideways. Sits very low in the car.' },
@@ -237,10 +237,11 @@ export const ASPIRATION = {
 /* Tune: how hard the engine is built to work.
    revMul = more revs, more power. boostMul = how much harder the turbo or blower blows.
    effMul = efficiency times this (a hard-working engine burns fuel less carefully).
-   costMul multiplies the whole engine's price: race engines are hand-built from exotic metals. */
+   costMul multiplies the whole engine's price: race engines are hand-built from exotic metals.
+   Sport is 4.5 so a twin-turbo sport six lands a loaded BMW M3 near its real price, about $90,000 (B20). */
 export const TUNE = {
   road: { n: 'Road', revMul: 1.0, boostMul: 1.0, effMul: 1.0, costMul: 1, hint: 'Built to last for years and sip fuel.' },
-  sport: { n: 'Sport', revMul: 1.15, boostMul: 1.4, effMul: 0.96, costMul: 7, hint: 'Revs higher and boosts harder. More power, a bit thirstier, much pricier.' },
+  sport: { n: 'Sport', revMul: 1.15, boostMul: 1.4, effMul: 0.96, costMul: 4.5, hint: 'Revs higher and boosts harder. More power, a bit thirstier, much pricier.' },
   race: { n: 'Race', revMul: 2.6, boostMul: 1.93, effMul: 0.85, costMul: 120, hint: 'A screaming race engine: revs about 2½ times higher and boosts much harder. Huge power, thirsty, and costs more than a house.' },
 };
 
@@ -328,7 +329,9 @@ export const FC = { F: 5500, mass: 65, regen: 0.45, acc: 0.6, cap: 120, motorCos
 
 
 /* ---------- What every car costs before you pick parts ----------
-   Seats, glass, lights, wiring, paint, and putting it all together. */
+   Seats, glass, lights, wiring, paint, and putting it all together.
+   B20: the part prices are checked against about ten real 2026 cars, from a $24,000 Kia to a $240,000
+   McLaren (test/prices.test.js), so a car built here costs about what the real one does. */
 export const COST = { base: 8000 }; // $
 
 /* ---------- Body and frame materials ----------
@@ -341,7 +344,7 @@ export const MATERIAL = {
   hss: { n: 'High-strength steel', mul: 0.88, costPerKg: 7, stiff: 0.01, frame: true, hint: 'A cleverer steel recipe: thinner sheets do the same job.' },
   alu: { n: 'Aluminium', mul: 0.72, costPerKg: 14, stiff: 0.01, frame: true, hint: 'Much lighter. Costs more to make and join.' },
   glass: { n: 'Fibreglass', mul: 0.82, costPerKg: 12, stiff: 0, frame: false, hint: 'Easy to mould into any shape. Too bendy for a frame.' },
-  carbon: { n: 'Carbon fibre', mul: 0.55, costPerKg: 90, stiff: 0.03, frame: true, hint: 'Race-car stuff: super light and stiff, super expensive.' },
+  carbon: { n: 'Carbon fibre', mul: 0.55, costPerKg: 150, stiff: 0.03, frame: true, hint: 'Race-car stuff: super light and stiff, super expensive.' },
 };
 
 /* Wheels and tyres (WHEEL, TIRE and their parts) are at the end of this file. */
@@ -781,13 +784,14 @@ export const CHASSIS = {
    eng: where the engine goes: axle it is measured from, how far ahead of it (m, minus = behind),
      and whether that is the block's centre or its front edge.
    tank: the fuel tank sits near the 'rear' axle or the 'front' axle ('mid' = mid-wheelbase).
-   kg: extra mass (a prop shaft, a subframe), cost: extra $. */
+   kg: extra mass (a prop shaft, a subframe), cost: extra $ (a mid engine needs its own frame, cooling
+   and gearbox, which is a big part of why a Corvette costs more than a Mustang). */
 export const MOUNT = {
   frontF: { n: 'Front engine, front-wheel drive', for: ['ice', 'hybrid'], drive: 'front', hip: 1.35, eng: { axle: 'front', at: 0.1, edge: 'centre' }, sideways: true, tank: 'rear', kg: 0, cost: 0,
     hint: 'Engine over the front wheels, which also do the pushing. Roomy and cheap, but the nose is heavy.' },
   frontR: { n: 'Front engine, rear-wheel drive', for: ['ice', 'hybrid'], drive: 'rear', hip: 1.40, eng: { axle: 'front', at: 0.15, edge: 'front' }, tank: 'rear', kg: 15, cost: 1500,
     hint: 'Engine in front, a shaft sends the power to the back wheels. The classic sports-car layout.' },
-  mid: { n: 'Mid engine (behind the driver)', for: ['ice', 'hybrid'], drive: 'rear', hip: 0.95, eng: { axle: 'rear', at: 0.45, edge: 'centre' }, tank: 'front', kg: 10, cost: 6000,
+  mid: { n: 'Mid engine (behind the driver)', for: ['ice', 'hybrid'], drive: 'rear', hip: 0.95, eng: { axle: 'rear', at: 0.45, edge: 'centre' }, tank: 'front', kg: 10, cost: 15000,
     hint: 'Engine right behind your seat. The best balance and a strong launch, but no back seat and it costs more.' },
   rear: { n: 'Rear engine (behind the back wheels)', for: ['ice', 'hybrid'], drive: 'rear', hip: 1.30, eng: { axle: 'rear', at: 0.05, edge: 'front' }, tank: 'front', kg: 0, cost: 2000,
     hint: 'Engine behind the back wheels. Launches brilliantly, but the heavy tail can swing round in corners.' },
