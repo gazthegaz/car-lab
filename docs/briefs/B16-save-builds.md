@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| Status | in review (brief/B16-save-builds) |
+| Status | done 2026-12-19, merged e03e0c7 |
 | Depends on | B11 (badges): its try/catch storage pattern. B13b (snapping): `st.stroke`. B12b: the lab sedan, which this brief fixes. Runs beside B14 (what-if) and B18 (layout and phone polish); B15 (compare) and B17 (challenges) build on it |
 | Check | npm test, and Verify in the browser at 1280 px and 375 px, including a private window. No physics change, so no full review |
 
