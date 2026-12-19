@@ -121,7 +121,7 @@ const FLOW = [['Pushing through air', 'drag', '#3b8fc4'], ['Rolling the tires', 
 /* the headline: how the drive ended */
 function head(o, newBest, prevBest) {
   return {
-    stopped: o.trial ? 'Time trial: ' + fmt(o.finishT, 1) + ' s' + (newBest && prevBest !== null ? ', a new best!' : '') : 'Stopped ' + fmt(Math.max(o.left, 0)) + ' m before the wall', crash: 'Hit the wall at ' + fmt(o.vImpact * 3.6) + ' km/h',
+    stopped: o.trial ? 'Time trial: ' + fmt(o.finishT ?? 0, 1) + ' s' + (newBest && prevBest !== null ? ', a new best!' : '') : 'Stopped ' + fmt(Math.max(o.left, 0)) + ' m before the wall', crash: 'Hit the wall at ' + fmt(o.vImpact * 3.6) + ' km/h',
     empty: 'Ran out of energy after ' + fmt(o.dist) + ' m', stuck: 'Could not get up the hill (' + fmt(o.dist) + ' m)', slow: 'Took too long',
     rolled: 'Rolled over in ' + theCorner(o.corner) + ' at ' + fmt(o.vImpact * 3.6) + ' km/h', spun: 'Spun off in ' + theCorner(o.corner) + ' at ' + fmt(o.vImpact * 3.6) + ' km/h'
   }[o.kind];
@@ -137,3 +137,9 @@ export function showReport(s, { best, newBest, prevBest }) {
     '<h3 style="font-size:20px;margin-bottom:2px">Where the energy went</h3><div class="flow">' + FLOW.map(row).join('') +
     '</div><h3 style="font-size:20px;margin-bottom:2px">Test driver notes</h3><ul>' + notes(o, c, s.drv).map(n => '<li>' + n + '</li>').join('') + '</ul></div>';
 }
+
+/* The A to F report card (from grades.js reportCard): big overall letter, the car's personality, then one row per grade. */
+const chip = L => '<b class="chip-grade g' + L + '">' + L + '</b>';
+export const cardHtml = r => '<div class="rcard"><div class="rcard-top">' + chip(r.overall).replace('chip-grade', 'chip-grade big') +
+  '<div><strong>' + r.persona.n + '</strong><em>' + r.persona.hint + '</em></div></div><div class="rcard-rows">' +
+  Object.values(r.g).map(x => chip(x.letter) + '<div>' + x.line + '</div>').join('') + '</div></div>';

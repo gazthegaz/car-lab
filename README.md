@@ -53,7 +53,8 @@ run the same car again.
 | `src/drive.js` | Test drive scene and track strip |
 | `src/bin.js` | Parts bin and spec sheet |
 | `src/hud.js` | The HUD during a drive |
-| `src/report.js` | The report: verdict, result grid, energy flow and test driver notes |
+| `src/report.js` | The report: verdict, report card, result grid, energy flow and test driver notes |
+| `src/grades.js` | The A to F report card: two hidden standard tests (90 km/h cruise, time trial), seven grades and a personality name. Pure: no DOM |
 | `src/log.js` | The run log |
 | `src/main.js` | Startup, tabs and the frame loop |
 
