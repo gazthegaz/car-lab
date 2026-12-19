@@ -57,3 +57,5 @@ Builds Car Lab for their kids, and maybe later other kids, as edutainment about 
 ## Merged briefs
 
 (One line each: brief, date, commit.)
+
+- B01 (the engine builder), 2026-12-19, aecab7e. The review found an empty-tank hybrid energy leak and a missing hybrid C-rate; fixes are in B01c (hybrid fixes). Later: the spec-sheet 0–100 includes gear changes but the track one doesn't; a hybrid's "estimated range" mixes its two stores.

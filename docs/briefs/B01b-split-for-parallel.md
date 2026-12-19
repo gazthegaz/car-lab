@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Status | ready (start right after B01 (the engine builder) merges; finish before B02a, B03 and B10 start) |
-| Depends on | B01 (the engine builder) |
+| Depends on | B01 (the engine builder). Runs beside B01c (hybrid fixes), which only touches `Sim` and `tuning.js` tables: leave `Sim` alone |
 | Check | npm test, plus the default car and a few builds giving identical numbers before and after (pure refactor). No review. |
 
 ## Why
@@ -34,7 +34,8 @@ Today they would all edit `src/ui.js` and `buildSpec` in `src/sim.js`, and spend
 
    **Report notes become a list of small rule functions** in `report.js`, each `(out, spec, drv) → string | null`. A brief adds a note by adding a function, not by editing a long if-chain.
 3. **The result grid is a list of stat makers**, so B10 (the report card) can add its card without touching the others.
-4. **No behaviour change.** Every test passes unchanged, apart from import paths.
+4. **Note thresholds into `tuning.js`.** While moving the report notes into rule functions, move their inline thresholds into a `NOTES` table in `src/tuning.js`, with units and kid comments: B01's `c.boostV > 12`, `p.L >= 4` and the `0.5` kW, and the older notes' numbers. The values stay the same, so the text stays the same.
+5. **No behaviour change.** Every test passes unchanged, apart from import paths.
 
 ## Not in scope
 
