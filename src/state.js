@@ -9,3 +9,5 @@ Object.assign(st, { wing: 'none', aero: [] }); // B05 aero: rear wing key, list 
 export const app = { sim: null, idleWheel: 0 };
 export const spec = () => buildSpec(st);
 export const driver = () => ({ boldness: st.bold / 100, skill: st.skill / 100 });
+// B07 extras, all off: stability control, roll cage ([] or ['on']) and comfort extras (a list of COMFORT keys)
+Object.assign(st, { esc: [], cage: [], comfort: [] });

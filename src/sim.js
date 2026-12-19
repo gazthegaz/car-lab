@@ -1,6 +1,6 @@
 // Physics core: track, car spec and the time-stepped simulation.
 // Pure: no DOM, safe to test in Node.
-import { COST, G, RHO, KWH, STOP_X, TRACK, GRIP, BRAKE_HEAT, DRIVER, CORNER, EV, HYBRID, SIM, TYRE, UNSPRUNG, RIDE_STARS } from './tuning.js';
+import { COST, G, RHO, KWH, STOP_X, TRACK, GRIP, BRAKE_HEAT, DRIVER, CORNER, EV, HYBRID, SIM, TYRE, UNSPRUNG, RIDE_STARS, ESC } from './tuning.js';
 import { AERO_FIT } from './tuning.js'; // B05 aero
 import * as body from './spec/body.js';
 import * as power from './spec/power.js';
@@ -9,6 +9,7 @@ import * as wheels from './spec/wheels.js';
 import * as brakes from './spec/brakes.js';
 import * as suspension from './spec/suspension.js';
 import * as aero from './spec/aero.js';
+import * as extras from './spec/extras.js';
 import { clamp, sm } from './util.js';
 
 export const trackH = x => TRACK.hillHeight * sm(clamp((x - TRACK.climbStart) / TRACK.rampLength, 0, 1)) - TRACK.hillHeight * sm(clamp((x - TRACK.descentStart) / TRACK.rampLength, 0, 1));
@@ -45,8 +46,9 @@ export function cornerSpeed(c, radius, drv = DEFAULT_DRIVER) {
 
 /* The spec pieces, in order. Each one's apply(state, spec) adds its own fields, mass items and costParts entry
    (contract: README "Contracts for adding features"). A new option area is a new piece plus one line here. */
-const PIECES = [body, wheels, brakes, power, driver, suspension, aero];
-// Order matters: brakes need wheels' mu, suspension needs body's frameStiff, power's powerRide and wheels' r.
+const PIECES = [body, wheels, brakes, power, driver, suspension, aero, extras];
+// Order matters: brakes need wheels' mu, suspension needs body's frameStiff, power's powerRide and wheels' r;
+// extras (B07) adds to k, kRoll, acc, spinAdd and rideP, so it comes after suspension and power.
 // This order also adds the masses up in the same order as before the split, so the numbers match to the last digit.
 
 /* state: {info, sys, power, size, wheel, tire, brake, susp, frame, panels}. power: null = the quick pick's parts.
@@ -116,6 +118,7 @@ export class Sim {
     this.accUsed = 0; // energy the pumps, fans and computers really got, J
     this.lowT = 0; // s the air suspension spent sunk low
     this.dfMax = 0; this.drsT = 0; this.drs = false; this.dragAero = 0; // B05 aero: peak downforce (N), DRS open time (s), is it open now, drag energy from the aero parts (J, part of drag)
+    this.escT = 0; // B07: seconds stability control spent braking a slide
   }
   /* the engine's push at speed v, N: its own force and power limits (a hybrid's engine is the total minus the motor) */
   enginePush(v) {
@@ -176,6 +179,13 @@ export class Sim {
       if (c.mot) { if (v > 1 && this.B < c.mot.B0) Freg = Math.min(need, this.motP * GRIP.regenPower / Math.max(v, 2), grip); }
       else if (c.regen > 0 && v > 1 && this.E < c.E0) Freg = Math.min(need, c.Pmax * GRIP.regenPower / Math.max(v, 2), grip);
       Ffric = Math.min(need - Freg, c.bdec * c.m * this.fade);
+    }
+    // B07 stability control: while sliding, cut the power and brake the slide back.
+    // The extra braking is in Ffric, so it's booked as brake heat and warms the brakes.
+    if (c.esc && use > 1) {
+      Fd = 0; Fe = 0; Fm = 0;
+      const extra = Math.min(c.m * (alat - aLatV) * ESC.brake, c.bdec * c.m * this.fade - Ffric);
+      if (extra > 0) { Ffric += extra; this.escT += dt; }
     }
     const move = F => { // new speed and average speed this step for a drive push F
       const vn = Math.max(0, v + (F - Fdrag - Froll - Fscrub - Fgrade - Freg - Ffric) / c.mi * dt); // B04: mi
@@ -239,6 +249,7 @@ export class Sim {
       kind, vImpact, t: this.t, dist, avg: this.t > 0 ? dist / this.t : 0, top: this.top, net, whkm: dist > 50 ? net / 3600 / (dist / 1000) : 0,
       range: net > 0 ? c.E0 / net * dist / 1000 : 0, drag: this.drag, roll: this.roll, scrub: this.scrub, heat: this.heat, loss, regen: this.regenGain, maxT: this.maxT, left: STOP_X - dist,
       trial: this.trial, finishT: this.finishT, fillCost: fuel / KWH * c.price + batt / KWH * EV.price, fuel, batt, flats: this.flats, flatX: this.flatX, tyreWear: c.tyre.cost * dist / (c.tyre.life * 1000) /* B04: $ of rubber worn off */, t100: this.t100, lowT: this.lowT, maxUse: this.maxUse, maxTip: this.maxTip, slides: this.slides, corner: this.lastCorner, cornerV: this.cornerV.map(v => isFinite(v) ? v : 0),
+      escT: this.escT, accUsed: this.accUsed, // B07 extras
       dfMax: this.dfMax, drsT: this.drsT, dragAero: this.dragAero // B05 aero
     };
     if (this.onFinish) this.onFinish(this);

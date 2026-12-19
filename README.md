@@ -49,6 +49,9 @@ run the same car again.
 | `src/groups/suspension.js` | The Suspension page's option groups (`GROUPS`): the quick picks and Customise |
 | `src/spec/aero.js` | Spec piece: rear wing and aero add-ons (Cd change, downforce area ClA, the DRS flap) |
 | `src/groups/aero.js` | The Aero page's option groups (`GROUPS`) |
+| `src/spec/extras.js` | Spec piece: stability control, roll cage and comfort extras (air conditioning, sound deadening) |
+| `src/groups/driver.js` | Option groups for the Driver page: stability control |
+| `src/groups/extras.js` | Option groups for the roll cage (Materials page) and comfort extras (Body page) |
 | `src/sketch.js` | Drawing the body |
 | `src/tunnel.js` | Wind tunnel smoke |
 | `src/drive.js` | Test drive scene and track strip |
