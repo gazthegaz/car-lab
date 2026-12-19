@@ -1,6 +1,6 @@
 // Physics core: track, car spec and the time-stepped simulation.
 // Pure: no DOM, safe to test in Node.
-import { COST, G, RHO, KWH, STOP_X, TRACK, GRIP, BRAKE_HEAT, DRIVER, CORNER, EV, HYBRID, SIM, TYRE } from './tuning.js';
+import { COST, G, RHO, KWH, STOP_X, TRACK, GRIP, BRAKE_HEAT, DRIVER, CORNER, EV, HYBRID, SIM, TYRE, UNSPRUNG, RIDE_STARS, ESC } from './tuning.js';
 import { AERO_FIT } from './tuning.js'; // B05 aero
 import * as body from './spec/body.js';
 import * as power from './spec/power.js';
@@ -9,6 +9,7 @@ import * as wheels from './spec/wheels.js';
 import * as brakes from './spec/brakes.js';
 import * as suspension from './spec/suspension.js';
 import * as aero from './spec/aero.js';
+import * as extras from './spec/extras.js';
 import * as chassis from './spec/chassis.js';
 import { clamp, sm } from './util.js';
 
@@ -30,8 +31,8 @@ export function cornerGrip({ mu, m, hcg, k, track = CORNER.trackWidth }) {
 }
 
 /* Sideways push (m/s²) at which the car tips onto two wheels. hcg: centre of mass height (m),
-   k: suspension weight-transfer factor (softer leans more). track: left-to-right wheel distance (m). */
-export const tipLimit = ({ hcg, k, track = CORNER.trackWidth }) => G * (track / 2) / hcg * (1 - k * CORNER.rollTip);
+   kRoll: how much the body leans (softer springs and thinner anti-roll bars lean more). track: left-to-right wheel distance (m, B13a). */
+export const tipLimit = ({ hcg, kRoll, track = CORNER.trackWidth }) => G * (track / 2) / hcg * (1 - kRoll * CORNER.rollTip);
 
 export const DEFAULT_DRIVER = { boldness: DRIVER.boldness, skill: 1 };
 
@@ -46,16 +47,22 @@ export function cornerSpeed(c, radius, drv = DEFAULT_DRIVER) {
 
 /* The spec pieces, in order. Each one's apply(state, spec) adds its own fields, mass items and costParts entry
    (contract: README "Contracts for adding features"). A new option area is a new piece plus one line here. */
-const PIECES = [body, wheels, brakes, power, chassis, driver, suspension, aero];
-// Order matters: brakes need wheels' mu, suspension needs body's frameStiff, power's powerRide and wheels' r, chassis needs body's A and power's picks.
+const PIECES = [body, wheels, brakes, power, chassis, driver, suspension, aero, extras];
+// Order matters: brakes need wheels' mu, suspension needs body's frameStiff, power's powerRide and wheels' r;
+// extras (B07) adds to k, kRoll, acc, spinAdd and rideP, so it comes after suspension and power.
+// chassis (B13a) needs body's A and power's picks, and scales A before anything else reads it.
 // This order also adds the masses up in the same order as before the split, so the numbers match to the last digit.
 
 /* state: {info, sys, power, size, wheel, tire, brake, susp, frame, panels, chassis}. power: null = the quick pick's parts.
-   Runs the pieces, then works out the totals: m, hcg, aLat, aTip, cost and t100. */
+   Runs the pieces, then works out the totals: m, hcg, aLat, aTip, ride, cost and t100. */
 export function buildSpec(state) {
   // spinExtra: kg spinning in the wheels beyond a normal wheel's. spinAdd: changes to the spin limit. rideP: bumpiness points.
   const c = { massItems: [], costParts: { car: COST.base }, spinExtra: 0, spinAdd: 0, rideP: 0 };
   for (const piece of PIECES) piece.apply(state, c);
+  // ride height: everything sitting on the springs moves down by drop (m); wheels and what hangs with them stay put
+  if (c.drop) for (const it of c.massItems) if (!UNSPRUNG.includes(it.n)) it.h -= c.drop;
+  // ride comfort: 5 stars, minus 2 for each bumpiness point (1 to 5 stars)
+  c.ride = clamp(Math.round(RIDE_STARS.max - RIDE_STARS.perPoint * (c.rideP ?? 0)), 1, RIDE_STARS.max);
   c.m = c.massItems.reduce((x, it) => x + it.kg, 0);
   // B04: spinning mass. mi is the mass the car feels when speeding up or braking: spinning wheels count extra.
   c.mi = c.m + TYRE.spin * c.spinExtra;
@@ -114,7 +121,9 @@ export class Sim {
     // a hybrid's motor can't be stronger than its battery can feed (HYBRID.cRate), W
     this.motP = c.mot ? Math.min(c.mot.P, c.mot.kWh * HYBRID.cRate * 1000) : 0;
     this.accUsed = 0; // energy the pumps, fans and computers really got, J
+    this.lowT = 0; // s the air suspension spent sunk low
     this.dfMax = 0; this.drsT = 0; this.drs = false; this.dragAero = 0; // B05 aero: peak downforce (N), DRS open time (s), is it open now, drag energy from the aero parts (J, part of drag)
+    this.escT = 0; // B07: seconds stability control spent braking a slide
   }
   /* the engine's push at speed v, N: its own force and power limits (a hybrid's engine is the total minus the motor) */
   enginePush(v) {
@@ -129,7 +138,9 @@ export class Sim {
     // B05 aero: an active wing's flap opens on straights when not braking (less drag, less downforce).
     // Downforce presses the tyres down: more grip, a higher tip limit and more rolling resistance.
     const open = !!c.act && ci < 0 && this.mode !== 'brake' && this.mode !== 'regen';
-    const Cd = c.Cd + (open ? c.act.dCd : 0), dCdAero = (c.dCdAero || 0) + (open ? c.act.dCd : 0);
+    // air suspension sinks low above its speed, and the air pushes a little less (booked in drag, not dragAero)
+    const low = !!c.airLow && v > c.airLow.at;
+    const Cd = c.Cd + (open ? c.act.dCd : 0) + (low ? c.airLow.dCd : 0), dCdAero = (c.dCdAero || 0) + (open ? c.act.dCd : 0);
     const Fdf = 0.5 * RHO * (c.ClA || 0) * (open ? c.act.keep : 1) * v * v, share = Fdf / (c.m * G);
     const aLatV = c.aLat * (1 + share), aTipV = c.aTip * (1 + share);
     const Fdrag = 0.5 * RHO * Cd * c.A * v * v, Froll = v > 0.02 ? c.Crr * (c.m * G * cs_ + Fdf) : 0, Fgrade = c.m * G * sn;
@@ -175,6 +186,13 @@ export class Sim {
       else if (c.regen > 0 && v > 1 && this.E < c.E0) Freg = Math.min(need, c.Pmax * GRIP.regenPower / Math.max(v, 2), grip);
       Ffric = Math.min(need - Freg, c.bdec * c.m * this.fade);
     }
+    // B07 stability control: while sliding, cut the power and brake the slide back.
+    // The extra braking is in Ffric, so it's booked as brake heat and warms the brakes.
+    if (c.esc && use > 1) {
+      Fd = 0; Fe = 0; Fm = 0;
+      const extra = Math.min(c.m * (alat - aLatV) * ESC.brake, c.bdec * c.m * this.fade - Ffric);
+      if (extra > 0) { Ffric += extra; this.escT += dt; }
+    }
     const move = F => { // new speed and average speed this step for a drive push F
       const vn = Math.max(0, v + (F - Fdrag - Froll - Fscrub - Fgrade - Freg - Ffric) / c.mi * dt); // B04: mi
       return [vn, 0.5 * (v + vn)];
@@ -192,6 +210,7 @@ export class Sim {
       if (Fe + Fm < Fd) { Fd = Fe + Fm; [vn, vm] = move(Fd); }
     }
     const dx = vn * dt;
+    if (low) this.lowT += dt;
     if (this.t100 === null && vn >= 100 / 3.6) this.t100 = this.t + dt * (100 / 3.6 - v) / Math.max(vn - v, 1e-9);
     if (this.finishT === null && this.x + dx >= TRACK.finish) this.finishT = this.t + dt * (TRACK.finish - this.x) / Math.max(dx, 1e-9);
     this.x += dx; this.v = vn; this.t += dt;
@@ -235,7 +254,8 @@ export class Sim {
     this.out = {
       kind, vImpact, t: this.t, dist, avg: this.t > 0 ? dist / this.t : 0, top: this.top, net, whkm: dist > 50 ? net / 3600 / (dist / 1000) : 0,
       range: net > 0 ? c.E0 / net * dist / 1000 : 0, drag: this.drag, roll: this.roll, scrub: this.scrub, heat: this.heat, loss, regen: this.regenGain, maxT: this.maxT, left: STOP_X - dist,
-      trial: this.trial, finishT: this.finishT, fillCost: fuel / KWH * c.price + batt / KWH * EV.price, fuel, batt, flats: this.flats, flatX: this.flatX, tyreWear: c.tyre.cost * dist / (c.tyre.life * 1000) /* B04: $ of rubber worn off */, t100: this.t100, maxUse: this.maxUse, maxTip: this.maxTip, slides: this.slides, corner: this.lastCorner, cornerV: this.cornerV.map(v => isFinite(v) ? v : 0),
+      trial: this.trial, finishT: this.finishT, fillCost: fuel / KWH * c.price + batt / KWH * EV.price, fuel, batt, flats: this.flats, flatX: this.flatX, tyreWear: c.tyre.cost * dist / (c.tyre.life * 1000) /* B04: $ of rubber worn off */, t100: this.t100, lowT: this.lowT, maxUse: this.maxUse, maxTip: this.maxTip, slides: this.slides, corner: this.lastCorner, cornerV: this.cornerV.map(v => isFinite(v) ? v : 0),
+      escT: this.escT, accUsed: this.accUsed, // B07 extras
       dfMax: this.dfMax, drsT: this.drsT, dragAero: this.dragAero // B05 aero
     };
     this.out.slideAt = this.slideAt; // B13a: where it first slid (for the understeer note)

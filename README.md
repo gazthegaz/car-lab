@@ -46,9 +46,13 @@ run the same car again.
 | `src/spec/power.js` | Spec piece: the power system, plus the composer that turns part picks (engine, motor, battery, fuel cell) into numbers |
 | `src/spec/chassis.js` | Spec piece: wheelbase, track and engine position; `layout(state)` (where the heavy parts sit) and the weight split, launch grip and balance |
 | `src/spec/driver.js` | Spec piece: the driver's mass and seat height |
-| `src/spec/suspension.js` | Spec piece: suspension |
+| `src/spec/suspension.js` | Spec piece: suspension parts (springs, dampers, anti-roll bar, ride height, coilovers, air), plus `suspension(parts)`, which adds them up |
+| `src/groups/suspension.js` | The Suspension page's option groups (`GROUPS`): the quick picks and Customise |
 | `src/spec/aero.js` | Spec piece: rear wing and aero add-ons (Cd change, downforce area ClA, the DRS flap) |
 | `src/groups/aero.js` | The Aero page's option groups (`GROUPS`) |
+| `src/spec/extras.js` | Spec piece: stability control, roll cage and comfort extras (air conditioning, sound deadening) |
+| `src/groups/driver.js` | Option groups for the Driver page: stability control |
+| `src/groups/extras.js` | Option groups for the roll cage (Materials page) and comfort extras (Body page) |
 | `src/groups/body.js` | Option groups for the Body page (the chassis picks), in B02a's `GROUPS` shape, plus spec sheet rows |
 | `src/sketch.js` | Drawing the body |
 | `src/tunnel.js` | Wind tunnel smoke |

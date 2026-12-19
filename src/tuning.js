@@ -71,15 +71,7 @@ export const CORNER = {
   rollTip: 0.3,
 };
 
-/* ---------- Suspension ----------
-   k     how much weight transfer hurts grip (lower = stiffer, flatter in corners)
-   mass  extra kg for stiffer springs, bars and dampers
-   ride  comfort over bumps, 1 to 3 stars */
-export const SUSP = {
-  soft: { n: 'Comfort', k: 0.55, mass: 0, ride: 3, cost: 1500 },
-  sport: { n: 'Sport', k: 0.38, mass: 6, ride: 2, cost: 2500 },
-  race: { n: 'Race', k: 0.2, mass: 12, ride: 1, cost: 5000 },
-};
+/* ---------- Suspension: see "Suspension parts" at the end of this file ---------- */
 
 /* ---------- Body shape to drag ----------
    Cd = base + front × F + rear × R
@@ -397,6 +389,74 @@ export const NOTES = {
   bigEngineL: 4,       // litres, engines this big or bigger get the "big thirst" note
 };
 
+/* ---------- Suspension parts ----------
+   k     = 0.55 − the parts' dk     how much weight shifts in corners (lower grips better)
+   kRoll = 0.55 − the parts' dRoll  how much the body leans (lower tips later)
+   ride  = bumpiness points: comfort stars = 5 − 2 × total ride points (1 to 5 stars)
+   mass kg, cost $ (all four corners) */
+export const SUSP_BASE = { k: 0.55, kRoll: 0.55 };
+export const RIDE_STARS = {
+  max: 5,      // the comfiest ride: 5 stars
+  perPoint: 2, // each bumpiness point takes away 2 stars
+};
+export const SPRINGS = {
+  soft:   { n: 'Soft',   dk: 0,    dRoll: 0,    ride: 0,   mass: 0, cost: 600, hint: 'Floats over bumps, leans in bends.' },
+  medium: { n: 'Medium', dk: 0.08, dRoll: 0.08, ride: 0.4, mass: 2, cost: 700, hint: 'A bit of both.' },
+  stiff:  { n: 'Stiff',  dk: 0.16, dRoll: 0.16, ride: 0.8, mass: 4, cost: 900, hint: 'Flat in bends. You feel every pebble.' },
+};
+export const DAMPERS = {
+  basic:  { n: 'Basic',  dk: 0,    dRoll: 0,    ride: 0,    mass: 0, cost: 900,  hint: 'Lets the car bounce a little.' },
+  sport:  { n: 'Sport',  dk: 0.05, dRoll: 0.02, ride: 0.3,  mass: 1, cost: 1400, hint: 'Holds the tyres on the road.' },
+  race:   { n: 'Race',   dk: 0.10, dRoll: 0.04, ride: 0.7,  mass: 2, cost: 3500, hint: 'Keeps the tyres pressed down hard. Very firm.' },
+  active: { n: 'Active (computer)', dk: 0.08, dRoll: 0.04, ride: -0.3, mass: 8, cost: 4500, hint: 'A computer firms them up in bends and softens them on bumps.' },
+};
+export const ANTIROLL = {
+  none:  { n: 'None',      dk: 0,    dRoll: 0,    ride: 0,   mass: 0, cost: 0,   hint: 'Left and right move on their own.' },
+  thin:  { n: 'Thin bar',  dk: 0.04, dRoll: 0.07, ride: 0.3, mass: 3, cost: 400, hint: 'A twisty bar ties left and right together, so the body leans less.' },
+  thick: { n: 'Thick bar', dk: 0.09, dRoll: 0.15, ride: 0.5, mass: 6, cost: 600, hint: 'Hardly any lean, so it tips much later.' },
+};
+/* drop: m lower than standard (negative = raised). Lower cars push less air under them. */
+export const RIDE_HEIGHT = {
+  raised:  { n: 'Raised 4 cm',  drop: -0.04, ride: -0.3, cost: 600, hint: 'Lift kit: comfy and tough-looking, but the weight sits higher.' },
+  std:     { n: 'Standard',     drop: 0,     ride: 0,    cost: 0,   hint: 'The height the factory picked.' },
+  lowered: { n: 'Lowered 3 cm', drop: 0.03,  ride: 0.3,  cost: 400, hint: 'Short springs: lower weight, less drag.' },
+  slammed: { n: 'Slammed 6 cm', drop: 0.06,  ride: 0.8,  cost: 900, hint: 'Almost scraping. Grips and slips through the air, but ouch.' },
+};
+export const RIDE_DRAG = 0.002; // Cd change for each cm the car sits lower (more if raised)
+/* Parts that hang below the springs don't move when the car is lowered or raised (mass item names). */
+export const UNSPRUNG = ['wheels', 'tyres', 'tires', 'brakes', 'suspension'];
+export const SUSP_TYPE = {
+  parts: { n: 'Springs and dampers', hint: 'The normal kind: pick each part.' },
+  coil:  { n: 'Coilovers', mass: 4, cost: 5500, hint: 'Race-style springs you can screw up and down, and set from soft to rock hard.',
+           perStiff: { dk: 0.03, dRoll: 0.025, ride: 0.2 }, // per step of the 1–10 stiffness slider
+           freeDrop: 0.03,                                   // m: down to 3 cm lower the ride stays the same...
+           lowRide: 20 },                                    // ...then this many ride points per m lower (bump stops start to hit)
+  air:   { n: 'Air suspension', mass: 25, cost: 7500, hint: 'Air bags instead of springs, with a pump and tank. Super comfy and it sinks low at speed.',
+           lowAt: 100, lowDrop: 0.03,                        // km/h, and how far it sinks above that (m)
+           firm: { soft: { dk: 0.02, dRoll: 0, ride: -0.4 }, firm: { dk: 0.13, dRoll: 0.10, ride: 0.5 } } },
+};
+export const AIR_FIRM = { soft: { n: 'Soft', hint: 'Like a sofa. Floats and leans in fast bends.' }, firm: { n: 'Firm', hint: 'Pumped up hard for corners.' } };
+/* where Customise starts: the coilover sliders' first settings */
+export const SUSP_CUSTOM = {
+  stiff: 5,    // coilover stiffness, 1 (soft) to 10 (rock hard)
+  drop: 0.03,  // m, coilovers start 3 cm lower than standard
+  firm: 'soft',
+};
+
+/* quick picks: bundles. These give the old k, kRoll, mass, cost and ride exactly. */
+export const SUSP = {
+  soft:  { n: 'Comfort', hint: 'Soft springs and no anti-roll bar: comfy, but it leans in bends.', springs: 'soft',   dampers: 'basic', bars: 'none'  },
+  sport: { n: 'Sport',   hint: 'Medium springs, sport dampers and a thin bar: good at both.',     springs: 'medium', dampers: 'sport', bars: 'thin'  },
+  race:  { n: 'Race',    hint: 'Stiff springs, race dampers and a thick bar: flat and grippy, but bumpy.', springs: 'stiff', dampers: 'race', bars: 'thick' },
+};
+
+/* When the suspension notes in the report show up */
+export const SUSP_NOTES = {
+  slamDrop: 0.06,  // m, a car this much lower than standard counts as "slammed"
+  stiffCoil: 8,    // coilover stiffness this high or more counts as "stiff"
+  harshStars: 2,   // a ride this many stars or fewer is harsh
+};
+
 /* ---------- Wheels ----------  (B04: wheels and tyres)
    A tyre size like 245/40 R19 means: 245 mm wide, the sidewall is 40 % as tall as the tyre is wide,
    and it fits a 19-inch rim. Wheel radius = rim / 2 + sidewall = 19 × 25.4 / 2 + 245 × 0.40 mm.
@@ -483,7 +543,8 @@ export const GRADES = {
   hotBrakesC: 420,     // °C, brakes hotter than this in the time trial start to fade
   /* Comfort points: springs, a quiet power system, and the size of the car and wheels. */
   comfort: [8, 6, 4, 3],                // comfort points for A, B, C, D
-  perStar: 2,          // points per suspension ride star (Comfort springs have 3 stars)
+  perStar: 1,          // points per ride-comfort star (Comfort suspension has 5 stars)...
+  starBase: 1,         // ...plus this many, so Comfort 5 stars = 6 points, Sport 3 = 4, Race 1 = 2, as before
   quiet: { ev: 2, h2: 2, hybrid: 1, ice: 0 }, // points for a quiet power system: electric motors hum, engines roar
   heavyKg: 1800,       // kg, cars this heavy or heavier float over bumps...
   heavyBonus: 1,       // ...and get this many extra points
@@ -546,6 +607,30 @@ export const AERO_FIT = {
   noteKg: 10,        // kg, the report mentions downforce only if it was worth at least this much at the fastest bend
   cornerFloor: 0.2,  // the driver's corner-speed sum never lets downforce more than about double the speed (keeps the maths safe)
 };
+/* ---------- Stability control (ESC) ----------
+   While the car slides (asking the tyres for more grip than they have), ESC cuts the power
+   and brakes: extra brake force = mass × (sideways need − grip) × brake, N.
+   spinAdd: how much further past the grip limit the car can go before it spins (0.25 = 25 % more).
+   mass in kg, cost in $. */
+export const ESC = { n: 'Stability control (ESC)', spinAdd: 0.25, brake: 1.0, mass: 1, cost: 400, hint: 'A computer that brakes single wheels to stop a slide turning into a spin.' };
+
+/* ---------- Roll cage ----------
+   mass: kg of steel tubes. hShare: they sit this share of the way up the body (0.8 = near the roof).
+   stiff: how much flatter the stiffer frame keeps the car (taken off the suspension's k, like carbon). cost in $. */
+export const CAGE = { n: 'Roll cage', mass: 40, hShare: 0.8, stiff: 0.03, cost: 3000, hint: 'Steel tubes round the driver. Safe if you roll, and stiffer, but heavy and high up.' };
+
+/* ---------- Comfort extras ----------
+   mass in kg, cost in $. acc: extra power the accessories use all the time, kW.
+   ride: bumpiness points (negative = comfier; see RIDE_STARS for how points become stars). */
+export const COMFORT = {
+  ac:    { n: 'Air conditioning', mass: 22, acc: 1.0, ride: 0,    cost: 1500, hint: 'Cool air, but the pump runs all the time: 1 kW.' },
+  quiet: { n: 'Sound deadening',  mass: 25, acc: 0,   ride: -0.3, cost: 800,  hint: 'Thick mats under the carpet. Quieter and smoother, heavier.' },
+};
+
+/* ---------- Where the extras sit ----------
+   hShare: the ESC box, the AC and the mats sit this share of the way up the body (0.5 = halfway). */
+export const EXTRAS = { hShare: 0.5 };
+
 
 /* ---------- Chassis (B13a) ----------
    Where the wheels are, and how a car behaves when its weight sits more on one end.

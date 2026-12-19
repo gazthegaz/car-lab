@@ -1,5 +1,5 @@
 // The report after a drive: verdict, head, result grid (STATS: stat makers), energy flow and test driver notes (NOTE_RULES: (out, spec, drv) → string | null).
-import { G, TRACK, CORNER, GRIP, MASS, ASPIRATION, LAYOUT, NOTES, ASPECT, WHEEL_NOTES } from './tuning.js';
+import { G, TRACK, CORNER, GRIP, MASS, ASPIRATION, LAYOUT, NOTES, ASPECT, WHEEL_NOTES, SUSP_NOTES, SUSP_TYPE, CAGE } from './tuning.js';
 import { RHO, AERO_FIT } from './tuning.js'; // B05 aero
 import { CHASSIS, MOUNT } from './tuning.js'; // B13a chassis
 import { clamp } from './util.js';
@@ -53,6 +53,8 @@ export const NOTE_RULES = [
   (o, c) => !c.mot ? null : o.flats > 0 ? 'The ' + c.mot.kWh.toFixed(1) + ' kWh hybrid battery ran flat after ' + fmt(o.flatX) + ' m' + (o.flats > 1 ? ' (and ' + o.flats + ' times in all)' : '') + '. Flat out, the ' + fmt(c.mot.P / 1000) + ' kW motor empties it in about ' + fmt(c.mot.B0 * c.mot.eff / c.mot.P) + ' s. Then the engine worked alone until braking put some charge back.'
     : 'The hybrid battery never ran flat: the ' + fmt(c.mot.P / 1000) + ' kW motor helped all the way round.',
   (o, c) => c.mot ? 'Fuel used: ' + Wh(o.fuel) + '. Battery used: ' + Wh(o.batt) + '.' : null,
+  // B07: the air conditioning's share of the energy
+  (o, c) => c.acPower > 0 && o.net > 0 ? 'The air conditioning used ' + Wh(c.acPower * o.t) + ' (' + fmt(c.acPower * o.t / o.net * 100) + ' % of the energy) keeping you cool. Switch it off and the car goes further.' : null,
   (o, c) => c.drive > GRIP.driveShare ? 'All-wheel drive: all four tyres push, so it can use much more of their grip to launch. 0 to 100 km/h in ' + c.t100.toFixed(1) + ' s.' : null,
   (o, c) => c.motorP && c.Pmax / 1000 < c.motorP - NOTES.battShortKW ? 'The battery can only give ' + fmt(c.Pmax / 1000) + ' kW, so the ' + fmt(c.motorP) + ' kW motor never gets its full power. A bigger battery or a different chemistry would help.' : null,
   (o, c) => isEngine(c.picks) && c.picks.L >= NOTES.bigEngineL ? 'Big engine, big thirst: the ' + c.picks.L.toFixed(1) + ' L ' + LAYOUT[c.picks.layout].n + ' turns only ' + fmt(c.eff * 100) + ' % of its fuel into push when cruising, and this drive used ' + fmt(o.whkm) + ' Wh per km. It also weighs ' + fmt(c.pt) + ' kg with its gearbox.' : null,
@@ -68,11 +70,17 @@ export const NOTE_RULES = [
   o => o.trial && o.kind === 'stopped' ? 'Time trial: flat out on the straights (top speed ' + fmt(o.top * 3.6) + ' km/h), braking hard for every bend. Then ' + fmt(Math.max(o.left, 0)) + ' m to spare at the wall. Going fast costs energy: ' + fmt(o.whkm) + ' Wh per km.' : null,
   (o, c) => o.kind === 'rolled' ? 'Top heavy! The centre of mass is ' + c.hcg.toFixed(2) + ' m up, but the wheels are only ' + c.track + ' m apart. In ' + theCorner(o.corner) + ' the sideways push got bigger than the car could take without lifting its inside wheels (it tips at ' + g(c.aTip) + '). Try a lower body, stiffer suspension, or a calmer driver.'
     : o.kind === 'spun' ? 'The driver asked the tyres for about ' + fmt(o.maxUse * 100) + ' % of their grip in ' + theCorner(o.corner) + '. Past ' + fmt(c.spinAt * 100) + ' % the car cannot hold its line and spins off. A calmer or more skilled driver would slow down more before the bend.'
-    : o.slides > 0 ? 'The tyres ran out of sideways grip and the car slid wide ' + o.slides + (o.slides > 1 ? ' times.' : ' time.') + ' Sliding scrubs off speed and wastes energy.' : null,
+    : o.slides > 0 && !(c.esc && o.escT > 0) ? 'The tyres ran out of sideways grip and the car slid wide ' + o.slides + (o.slides > 1 ? ' times.' : ' time.') + ' Sliding scrubs off speed and wastes energy.' : null,
   // B13a (chassis): where the weight sits
   (o, c) => o.kind === 'spun' && c.balance === 'tail-heavy' ? 'Your tail-heavy car spun at ' + theCorner(o.corner) + ': the back tyres gave up first (oversteer). Try a calmer driver or move the engine forward.'
     : o.kind !== 'spun' && o.slides > 0 && c.balance === 'nose-heavy' ? 'Your nose-heavy car ran wide at ' + theCorner(o.slideAt) + ': the front tyres gave up first (understeer). Slow, but safe: it scrubs off speed instead of spinning.' : null,
   (o, c) => o.kind === 'stopped' && MOUNT[c.mount].drive === 'rear' && c.wf <= CHASSIS.launchNoteWf ? 'Rear-wheel drive with the weight at the back: great launch, 0\u2013100 in ' + c.t100.toFixed(1) + ' s. Speeding up shifts weight onto the back wheels, right where the push is.' : null,
+  // B07: stability control and the roll cage
+  (o, c) => c.esc && o.escT > 0 ? 'Stability control stepped in for ' + fmt(o.escT, 1) + ' s: when the car started to slide it cut the power and braked single wheels to bring it back. Safer, but slower. That is why racing drivers switch it off.'
+    : c.esc && o.kind === 'stopped' ? 'Stability control was ready, but the car never slid, so it never had to step in.' : null,
+  (o, c) => c.cage && o.kind === 'rolled' ? 'The roll cage kept the driver safe when the car went over. It did its job, but its ' + fmt(CAGE.mass) + ' kg sit high up, which makes the car tip a little sooner.' : null,
+  // suspension: a lift kit that tipped it over
+  (o, c) => o.kind === 'rolled' && c.drop < 0 ? 'The ' + fmt(-c.drop * 100) + ' cm lift raised the body, the engine and the driver, so all that weight sat higher (centre of mass ' + c.hcg.toFixed(2) + ' m) and the car tipped at just ' + g(c.aTip) + '. Put it back to standard height, or lower it, and it tips later.' : null,
   // B04: a spin that a taller sidewall might have caught
   (o, c) => o.kind === 'spun' && c.tyre.spin < TALL_SPIN && o.maxUse <= c.spinAt + TALL_SPIN - c.tyre.spin ? 'A taller sidewall might have caught that spin. Tall, soft sidewalls bend and warn the driver before the tyre lets go: with 70 % sidewalls the limit would be ' + fmt((c.spinAt + TALL_SPIN - c.tyre.spin) * 100) + ' %.' : null,
   // B04: tyres that grip harder than the car can stay upright
@@ -81,7 +89,11 @@ export const NOTE_RULES = [
   (o, c, drv) => drv.boldness < NOTES.timid && o.kind === 'stopped' ? 'Timid driver: very safe, but slow through the bends.' : null,
   (o, c, drv) => drv.skill < NOTES.learner && o.kind === 'stopped' ? 'Learner driver: reacts late and guesses the grip, so the bends get close to the limit.' : null,
   (o, c) => c.Su.k > NOTES.softK ? 'Comfort suspension lets the body lean in corners, which costs grip (' + g(c.aLat) + '). Sport or Race would corner faster, but the ride gets bumpier.'
-    : c.Su.k < NOTES.stiffK ? 'Race suspension keeps the car flat in corners (' + g(c.aLat) + ' of grip). Fast, but every bump comes straight through the seat.' : null,
+    : c.Su.k < NOTES.stiffK && c.Su.type !== 'coil' ? 'Race suspension keeps the car flat in corners (' + g(c.aLat) + ' of grip). Fast, but every bump comes straight through the seat.' : null,
+  (o, c) => c.ride > SUSP_NOTES.harshStars ? null
+    : c.Su.type === 'coil' && c.Su.stiff >= SUSP_NOTES.stiffCoil ? 'Coilovers wound up to ' + c.Su.stiff + ' of 10: the car stays flat and grips (' + g(c.aLat) + '), but the ride is only ' + c.ride + (c.ride > 1 ? ' stars' : ' star') + '. Every crack in the road comes through the seat.'
+    : c.drop >= SUSP_NOTES.slamDrop ? 'Slammed ' + fmt(c.drop * 100) + ' cm: low weight and less drag (Cd ' + c.Cd.toFixed(3) + '), but the springs are so short the ride is only ' + c.ride + (c.ride > 1 ? ' stars' : ' star') + '.' : null,
+  (o, c) => c.airLow && o.lowT > 0 ? 'The air suspension sank ' + fmt(SUSP_TYPE.air.lowDrop * 100) + ' cm whenever the car went faster than ' + fmt(SUSP_TYPE.air.lowAt) + ' km/h: ' + fmt(o.lowT / Math.max(o.t, 1e-9) * 100) + ' % of this drive. Sitting low, it slipped through the air a little easier.' : null,
   (o, c) => c.hcg < NOTES.lowCgM && c.S.storeH < NOTES.lowStoreM ? 'The heavy battery sits low in the floor. That keeps the centre of mass low (' + c.hcg.toFixed(2) + ' m), so the car leans less in corners.'
     : c.hcg > NOTES.highCgM ? 'Tall body, high centre of mass (' + c.hcg.toFixed(2) + ' m). Weight swings onto the outside wheels in corners, so it can\'t corner as fast.' : null,
   // B04: eco tyres limited the bends
