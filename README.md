@@ -64,7 +64,7 @@ run the same car again.
 | `src/edit.js` | B19, pure: `simplify` (Ramer–Douglas–Peucker on a closed outline), `nearestDot`, `nearestSegment`, `addDot`, `removeDot`, `moveDot` and `pushUndo` |
 | `src/tunnel.js` | Wind tunnel smoke |
 | `src/drive.js` | Test drive scene and track strip (labels stay readable on a phone; a narrow strip shows every other corner number); B23: a name line over each course's strip and a thin strip with a dot for the Speedway and Endurance |
-| `src/courses.js` | B23, pure: the three courses in one run. `courseLabel`, `ending`, the run log's `resultCell`, the report's `courseTable`, `courseNote` (at most one note per extra course) and `runAll` |
+| `src/courses.js` | B23, pure: the three courses in one run. `courseLabel`, `ending`, `finishAll` (a reset mid-run finishes the courses still driving, so their row fills in), the run log's `resultCell`, the report's `courseTable`, `courseNote` (at most one note per extra course) and `runAll` |
 | `src/bin.js` | Builds each page from its groups (quick picks, then one Customise expander), `refreshSpec()` and `PRICE_ROWS` |
 | `src/trace.js` | The speed trace under the track strip (this run or a finished drive, the last run as a ghost with an optional label, the best trial), the x scale `sx` the strip shares, and `textScale` (how much to grow labels on a small screen) |
 | `src/summary.js` | The car summary on every page: picture, five stats with a change flash, the full spec sheet and the trophies; a bottom bar on a phone (its real height sets `--barH`, the page's bottom padding) |

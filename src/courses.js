@@ -38,7 +38,7 @@ export const energyLeft = (o, c) => Math.max(0, 1 - o.net / (c.E0 + (c.mot ? c.m
 /* the report's small table under the headline: one row per course */
 export function courseTable(outs, c) {
   const row = (T, i) => {
-    const o = outs[i], name = '<th scope="row">' + T.n + '</th>';
+    const o = outs[i], name = '<th scope="row" title="' + T.about + '">' + T.n + '<small class="ctabout">' + T.tests + '</small></th>';
     if (!o) return '<tr>' + name + '<td colspan="6" class="muted">driving\u2026</td></tr>';
     const time = o.trial && o.kind === 'stopped' && o.finishT !== null ? fmt(o.finishT, 1) + ' s' : o.kind === 'stopped' ? fmt(o.t) + ' s' : VERDICT[o.kind];
     return '<tr>' + name + '<td class="' + (o.kind === 'stopped' ? '' : 'bad') + '">' + time + '</td><td>' + fmt(o.avg * 3.6) + '</td><td>' + fmt(o.top * 3.6) + '</td><td>' + fmt(o.whkm) +
@@ -70,6 +70,9 @@ export function courseNote(T, o, hill, c, drv) {
   if (gapH - gap > COURSE_NOTES.gapShift) return on(T) + ' you ' + vs + ', worse than on the Hill circuit. Long straights need more power and less drag (Cd ' + c.Cd.toFixed(2) + ') to go fast.';
   return null;
 }
+
+/* drives every unfinished Sim to its end at once (a reset or part change mid-run: the courses still running land in their row). sims: [Sim, …] */
+export function finishAll(sims, dt = 0.02) { for (const s of sims) while (!s.done) s.step(dt); }
 
 /* every course, driven to the end: [Sim.out, …] in TRACKS order (tests and quick checks; the app steps them in its frame loop) */
 export function runAll(c, vt, drv, dt = 0.02) {

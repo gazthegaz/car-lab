@@ -16,7 +16,9 @@ import { TRACKS, resultCell, courseTable, courseNote, slim } from './courses.js'
    The Hill circuit logs the row and shows the report; every finish fills in the Result cell and the report's course table. */
 export function courseDone(run, i, s) {
   run.outs[i] = i ? slim(s.out) : s.out;
-  if (i === 0) { run.o = s.out; s.out.courses = run.outs; logRun(s, run); }
+  if (i === 0) { run.o = s.out; s.out.courses = []; logRun(s, run); }
+  // the log entry keeps a small summary of each course (no copy of itself, so the log can be saved as JSON)
+  for (const [k, o] of run.outs.entries()) if (o && run.o) run.o.courses[k] = { course: o.course, kind: o.kind, t: o.t, finishT: o.finishT, dist: o.dist };
   fillCourses(run, i);
 }
 function fillCourses(run, i) {

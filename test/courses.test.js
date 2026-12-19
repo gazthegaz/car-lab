@@ -5,7 +5,7 @@ import { drive, makeSpec, relErr, DEFAULTS } from './helpers.js';
 import { Sim, buildSpec, trackH, cornerAt } from '../src/sim.js';
 import { stateFor } from '../src/builds.js';
 import { TRACK, TRACKS, SPEEDWAY, ENDURANCE, ENDURANCE_LOOP } from '../src/tuning.js';
-import { resultCell, courseNote, courseLabel } from '../src/courses.js';
+import { resultCell, courseNote, courseLabel, finishAll } from '../src/courses.js';
 
 const drv = { boldness: DEFAULTS.boldness, skill: DEFAULTS.skill };
 const on = (spec, T, trial = true) => { const s = new Sim(spec, trial ? Infinity : DEFAULTS.vc / 3.6, null, drv, T); while (!s.done) s.step(0.02); return s; };
@@ -70,4 +70,11 @@ test('the run log Result cell: three times in course order, or the ending word',
   const c = { trial: false, kind: 'stopped', finishT: 100 };
   assert.equal(resultCell([c, c, c], false).replace(/<[^>]+>/g, ''), 'Stopped safely');
   assert.equal(resultCell([c], false).replace(/<[^>]+>/g, ''), 'Stopped safely \u00b7 \u2026 \u00b7 \u2026');
+});
+
+test('finishAll drives a half-done Endurance run to the same end as an unbroken one', () => {
+  const spec = makeSpec(), s = new Sim(spec, Infinity, null, drv, ENDURANCE);
+  for (let i = 0; i < 5000; i++) s.step(0.02);
+  finishAll([s]);
+  assert.deepEqual(s.out, on(spec, ENDURANCE).out);
 });

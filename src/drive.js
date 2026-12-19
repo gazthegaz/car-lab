@@ -14,7 +14,7 @@ const xd = hi($('#cd'), 760, 300), xo = hi($('#co'), 760, 76);
    and a thin strip for each course after the Hill circuit, stacked under the Hill circuit's */
 const THIN_H = 40, PX_PER_M = 0.7; // drawing px: a thin strip's height; hills are drawn at the Hill circuit's 0.7 px per metre
 function nameLine(T, before) {
-  const p = document.createElement('p'); p.className = 'stripname';
+  const p = document.createElement('p'); p.className = 'stripname'; p.title = T.about; // B23: what the course tests
   p.innerHTML = '<span>' + courseLabel(T) + '</span><span class="stripstat"></span>';
   before.before(p); return p.lastChild;
 }

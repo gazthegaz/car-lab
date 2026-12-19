@@ -21,7 +21,7 @@ export const SIM = {
    Flat start, a smooth hill up, a flat top, a smooth hill down, then a wall.
    Ten corners on the way, like a (much simpler) racing circuit. */
 export const TRACK = {
-  id: 'hill', n: 'Hill circuit', about: 'Short and twisty: ten corners and a big hill. Grip and weight matter most.', // B23
+  id: 'hill', n: 'Hill circuit', about: 'Short and twisty: ten corners and a big hill. Grip and weight matter most.', tests: 'grip and weight', // B23: about, the strip's tooltip; tests, the report table's short line
   maxTime: 1500,      // s: a drive slower than this is called "Too slow" (25 minutes)
   length: 3600,       // m, distance from start to the wall
   finish: 3200,       // m, time trial finish line (the rest is run-off to stop before the wall)
@@ -1037,7 +1037,7 @@ export const COMPARE = {
    Every test drive runs the car on all three at once. Each has the Hill circuit's shape: a start, corners,
    one hill (or one hill per lap), a finish line, then run-off and a wall. The Hill circuit is TRACK, unchanged. */
 export const SPEEDWAY = {
-  id: 'speedway', n: 'Speedway', about: 'Fast: two long straights and wide sweeping bends. Power, top speed and a slippery shape matter most.',
+  id: 'speedway', n: 'Speedway', about: 'Fast: two long straights and wide sweeping bends. Power, top speed and a slippery shape matter most.', tests: 'power and drag',
   maxTime: 2500,      // s: slower than this (about 42 minutes) is "Too slow"
   length: 6400,       // m, start to the wall
   finish: 6000,       // m, the finish line (then 400 m of run-off)
@@ -1067,7 +1067,7 @@ export const ENDURANCE_LOOP = {
   ],
 };
 export const ENDURANCE = {
-  id: 'endurance', n: 'Endurance', about: 'Long: five laps, 20 km. Range, brake heat, tyre wear and wasted energy add up.',
+  id: 'endurance', n: 'Endurance', about: 'Long: five laps, 20 km. Range, brake heat, tyre wear and wasted energy add up.', tests: 'range and brakes',
   maxTime: 6000,      // s: slower than this (100 minutes) is "Too slow"
   lap: ENDURANCE_LOOP.lap,
   length: ENDURANCE_LOOP.lap * ENDURANCE_LOOP.laps + 400, // m: 20 km, then 400 m of run-off
