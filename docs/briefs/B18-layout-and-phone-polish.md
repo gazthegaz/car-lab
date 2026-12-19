@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| Status | ready |
+| Status | in progress (brief/B18-layout-and-phone-polish) |
 | Depends on | B02a (the parts pages), B11 (the trophy shelf), B13a (chassis), B13b (snapping). Nothing in this wave |
 | Owns | **The page order** (`PAGES` in `src/pages.js`) and **where the trophy shelf sits** (`src/shelf.js` and its mount point), plus the phone CSS |
 | Check | npm test, and Verify in the browser at 360, 375, 414 and 500 px, in landscape at 740 × 360, and at 1024 and 1280 px, in light and dark. No physics change, so no full review |
