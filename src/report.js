@@ -10,7 +10,7 @@ import { $, fmt } from './dom.js';
 import { REF, GRADES } from './tuning.js'; // B12b: the real-world bands, and the step the hidden drives use
 import { Sim, buildSpec } from './sim.js'; // B12b: the lab sedan's drive
 import { analyze, presetPx } from './body.js';
-import { st } from './state.js';
+import { DEFAULTS } from './state.js'; // B16 saves: the lab sedan is DEFAULTS
 
 /* 'the Hairpin', but just 'Turn 1' */
 export const theCorner = i => i < 0 ? 'a bend' : (/^Turn /.test(TRACK.corners[i].n) ? '' : 'the ') + TRACK.corners[i].n;
@@ -123,8 +123,8 @@ export const NOTE_RULES = [
 export const notes = (o, c, drv) => NOTE_RULES.map(rule => rule(o, c, drv)).filter(n => n);
 
 /* ---------- The lab sedan: the default car, driven the same way (B12b) ----------
-   Kids change one thing; the lab sedan shows what that one thing did. The app's state before any click is the default car. */
-const LAB_ST = structuredClone(st);
+   Kids change one thing; the lab sedan shows what that one thing did. DEFAULTS (state.js) is the default car. */
+const LAB_ST = structuredClone(DEFAULTS); // B16 saves: not st, which may be the kid's autosaved car by now
 let labCar = null;
 const labRuns = new Map(); // 'cruise 25 0.85 0.8' → the lab sedan's drive (Sim.out)
 export const labSpec = () => labCar ??= buildSpec({ ...LAB_ST, info: analyze(presetPx('sedan')) });
@@ -210,7 +210,7 @@ export function fitScale(root = document) {
 /* Where the energy went: one stacked bar per run (this run and the one before), on one shared Wh scale.
    Each slice: [short name, key in out, colour variable]. The engine-or-motor slice is named for the car. */
 const SLICES = [['air', 'drag', '--e-air'], ['rolling', 'roll', '--e-roll'], ['scrub', 'scrub', '--e-scrub'], ['brake heat', 'heat', '--e-heat'], [null, 'loss', '--e-loss']];
-const LOSS_NAME = { ice: 'engine', hybrid: 'engine', ev: 'motor', h2: 'fuel cell' };
+export const LOSS_NAME = { ice: 'engine', hybrid: 'engine', ev: 'motor', h2: 'fuel cell' };
 const lossNames = new WeakMap(); // out → what its engine-or-motor slice is called (the old run's car may differ)
 const sliceName = (o, n) => n ?? lossNames.get(o) ?? 'engine or motor';
 const used = o => SLICES.reduce((a, [, k]) => a + Math.max(o[k], 0), 0);
@@ -304,6 +304,7 @@ export function showReport(s, { best, newBest, prevBest, prev = null, prevN = 0 
     '<div class="grid">' + STATS.map(m => m(o, c, { best, lab })).filter(x => x).map(stat).join('') + '</div>' +
     effScale(o, lab) + '<p class="note details">' + details(o, c) + '.</p>' +
     '<h3 style="font-size:20px;margin-bottom:2px">Where the energy went</h3>' + energyBars(o, prev, prevN) +
+    '<div class="whatif-slot"></div>' + // B14 what-if: mountWhatIf (whatif.js) fills it
     '<h3 style="font-size:20px;margin-bottom:2px">Test driver notes</h3><ul>' + notes(o, c, s.drv).map(n => '<li>' + n + '</li>').join('') + '</ul></div>';
   fitReport($('#result')); watchFit();
 }

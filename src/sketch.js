@@ -9,6 +9,7 @@ import { drawCar, drawWheel } from './draw.js';
 import { setBody } from './bin.js';
 import { radius, wheelOf } from './spec/wheels.js';
 import { HARD, MASS, MATERIAL, CORNER } from './tuning.js';
+import { roundPx } from './builds.js'; // B16 saves
 
 const cs = $('#cs'), xs = hi(cs, 760, 340);
 let stroke = null;
@@ -27,7 +28,7 @@ const endStroke = () => {
   if (x1 - x0 < 150 || y1 - y0 < 45) { say('That shape is too small. A car should be at least 1.5 m long and half a meter tall, so draw bigger.'); return; }
   if (x1 - x0 > 640) { say('That one is too long for the stage. Try a shorter car, under about 6 m.'); return; }
   $$('#presets .chip').forEach(b => b.setAttribute('aria-pressed', 'false'));
-  setStroke(s);
+  st.preset = null; setStroke(roundPx(s)); // B16 saves: the kid's own drawing, kept to 0.1 px so a reload gives exactly the same car
 };
 cs.addEventListener('pointerup', endStroke); cs.addEventListener('pointercancel', endStroke);
 

@@ -5,7 +5,7 @@
 import { COLORS } from './tuning.js';
 import { buildSpec } from './sim.js';
 
-export const st = { pts: null, info: null, color: COLORS[0], sys: 'ev', power: null, size: 80, wheel: 'm', wheelC: null, tire: 'std', brake: 'disc', susp: 'sport', suspC: null, frame: 'steel', panels: 'steel', vc: 90, mode: 'cruise', best: null, bold: 85, skill: 80, page: 'body', mult: 4, log: [] };
+export const st = { pts: null, info: null, color: COLORS[0], sys: 'ev', power: null, size: 80, wheel: 'm', wheelC: null, tire: 'std', brake: 'disc', susp: 'sport', suspC: null, frame: 'steel', panels: 'steel', vc: 90, mode: 'cruise', best: null, bold: 85, skill: 80, page: 'power', mult: 4, log: [] };
 Object.assign(st, { wing: 'none', aero: [] }); // B05 aero: rear wing key, list of add-on keys
 Object.assign(st, { chassis: { wb: 'medium', track: 'normal', mount: null, bodyWb: 'medium' } }); // B13a chassis: wheelbase, track, engine position (null = the power system's own)
 export const app = { sim: null, idleWheel: 0 };
@@ -17,3 +17,6 @@ Object.assign(st, { esc: [], cage: [], comfort: [] });
 Object.assign(st, { brakeX: [] });
 // B13b: the kid's own outline before snapping (px, sat on the floor); changing parts snaps again from it
 Object.assign(st, { stroke: null });
+Object.assign(st, { preset: 'sedan' }); // B16 saves: the "Start from" body in use, or null for the kid's own drawing
+// B16 saves: the app's starting car. Keep this last: state fields go above it.
+export const DEFAULTS = structuredClone(st);

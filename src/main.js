@@ -1,5 +1,5 @@
 // Entry point: the page nav (PAGES, with the hash so the back button works), Back/Next, presets, paint, sim speed, run button and the frame loop.
-import { PRESETS, COLORS } from './tuning.js';
+import { PRESETS, COLORS, CHASSIS } from './tuning.js';
 import { presetPx } from './body.js';
 import { Sim } from './sim.js';
 import { $, $$, hi } from './dom.js';
@@ -13,7 +13,8 @@ import { PAGES, pageShown } from './pages.js';
 import { buildSummary, drawSummaryCar } from './summary.js';
 import { updateHud, resetSim } from './hud.js';
 import { logRun } from './log.js';
-import { shelfOpened, wireShelf } from './shelf.js'; // B11 trophy shelf
+import { shelfSeen, wireShelf } from './shelf.js'; // B11 trophy shelf
+import { startCar, scheduleSave, wireSaves } from './saves.js'; // B16 saves
 
 /* ---------- the page nav ---------- */
 const shown = () => PAGES.filter(p => pageShown(p));
@@ -23,6 +24,9 @@ function buildNav() {
   const list = shown();
   $('#pnav').innerHTML = ['build', 'test'].map(step => '<div class="step" role="presentation"><span class="steplbl" aria-hidden="true">' + (step === 'build' ? 'Build' : 'Test') + '</span><div class="steptabs" role="presentation">' +
     list.filter(p => p.step === step).map(p => '<button role="tab" id="tab-' + p.id + '" aria-controls="page-' + p.id + '" aria-selected="false" tabindex="-1"><span class="n">' + (list.indexOf(p) + 1) + '</span>' + p.n + '</button>').join('') + '</div></div>').join('');
+  // B18 layout: on a phone the strip scrolls; a soft fade shows the edge that has more tabs
+  const fade = () => { const n = $('#pnav'); n.classList.toggle('more-l', n.scrollLeft > 2); n.classList.toggle('more-r', n.scrollLeft + n.clientWidth < n.scrollWidth - 2); };
+  $('#pnav').addEventListener('scroll', fade, { passive: true }); new ResizeObserver(fade).observe($('#pnav'));
   $('#pnav').addEventListener('click', e => { const b = e.target.closest('[role="tab"]'); if (b) go(b.id.slice(4)); });
   $('#pnav').addEventListener('keydown', e => {
     const i = list.findIndex(p => p.id === st.page), j = { ArrowRight: i + 1, ArrowLeft: i - 1, Home: 0, End: list.length - 1 }[e.key];
@@ -50,7 +54,7 @@ function showPage(id) {
   if (prev) $('#prevPg').textContent = '\u2190 ' + prev.n;
   if (next) $('#nextPg').textContent = 'Next: ' + next.n + ' \u2192';
   if ($('.stage').getBoundingClientRect().top < 0) $('.stage').scrollIntoView();
-  if (p.id === 'body') shelfOpened(); // B11: the trophy shelf, with dots on new badges
+  shelfSeen(); // B18 layout: when wide the trophies are in the side column, so a page change means they were seen
   refreshSpec();
 }
 $('#prevPg').addEventListener('click', () => { const l = shown(); go(l[l.indexOf(pageOf(st.page)) - 1].id); });
@@ -59,12 +63,17 @@ window.addEventListener('hashchange', () => showPage(location.hash.slice(1)));
 
 Object.entries(PRESETS).forEach(([k, v]) => {
   const b = document.createElement('button'); b.className = 'chip'; b.textContent = v.n; b.setAttribute('aria-pressed', k === 'sedan');
-  b.addEventListener('click', () => { $$('#presets .chip').forEach(o => o.setAttribute('aria-pressed', o === b)); st.chassis.wb = st.chassis.bodyWb = v.wb || 'medium'; setStroke(presetPx(k)); }); // B13b: presets go through the snap too
+  b.addEventListener('click', () => {
+    st.preset = k; // B16 saves
+    const was = st.chassis.wb, wb = v.wb || 'medium';
+    $$('#presets .chip').forEach(o => o.setAttribute('aria-pressed', o === b)); st.chassis.wb = st.chassis.bodyWb = wb; setStroke(presetPx(k)); // B13b: presets go through the snap too
+    if (wb !== was) $('#sketchNote').insertAdjacentHTML('beforeend', ' <b>The ' + v.n.toLowerCase() + ' body brings a ' + CHASSIS.wb[wb].n.toLowerCase() + ' wheelbase.</b> Change it on the <a href="#chassis">Chassis page</a>.'); // B18 layout: the one pick that writes to an earlier page says so
+  });
   $('#presets').appendChild(b);
 });
 COLORS.forEach((col, i) => {
   const b = document.createElement('button'); b.className = 'sw'; b.style.background = col; b.setAttribute('aria-label', 'Paint ' + (i + 1)); b.setAttribute('aria-pressed', i === 0);
-  b.addEventListener('click', () => { st.color = col; $$('#colors .sw').forEach(o => o.setAttribute('aria-pressed', o === b)); drawSummaryCar(); });
+  b.addEventListener('click', () => { st.color = col; $$('#colors .sw').forEach(o => o.setAttribute('aria-pressed', o === b)); drawSummaryCar(); scheduleSave(); /* B16 saves */ });
   $('#colors').appendChild(b);
 });
 [1, 4, 12, 40].forEach(m => {
@@ -105,6 +114,6 @@ buildSummary();
 wireShelf();
 buildNav();
 PAGES.forEach(p => buildPage(p.id));
-setStroke(presetPx('sedan')); // B13b: the starting body, snapped to the hard points
-showPage(location.hash.slice(1) || 'body');
+wireSaves(); startCar(); // B16 saves: the autosaved car, or the default car (the body snapped to the hard points, B13b)
+showPage(location.hash.slice(1) || shown()[0].id); // B18 layout: the app opens on page 1 (Power); old #body links still work
 requestAnimationFrame(frame);

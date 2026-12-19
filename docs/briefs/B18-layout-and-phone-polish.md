@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| Status | ready |
+| Status | done 2026-12-19, merged 5d2fde9 |
 | Depends on | B02a (the parts pages), B11 (the trophy shelf), B13a (chassis), B13b (snapping). Nothing in this wave |
 | Owns | **The page order** (`PAGES` in `src/pages.js`) and **where the trophy shelf sits** (`src/shelf.js` and its mount point), plus the phone CSS |
 | Check | npm test, and Verify in the browser at 360, 375, 414 and 500 px, in landscape at 740 × 360, and at 1024 and 1280 px, in light and dark. No physics change, so no full review |
@@ -146,4 +146,33 @@ B16 (saving builds) also adds one line each to `main.js` and `summary.js`. Keep 
 - **Comfort extras on Body?** Default: they stay on the Body page under the drawing (nothing depends on them). If the Body page feels crowded, move them to Materials beside the roll cage and say so here.
 - **The trophy grid on a phone: in the sheet, or behind a 🏆 button on the bottom bar?** Default: in the sheet, with a dot on the bar's open button for new badges. The bar is already full at 360 px.
 - **Desktop tab strip:** one row at 1280 px, two rows allowed from 940 to 1279 px.
-- **The console snippet** for the 44 px and sideways-scroll checks goes here when written.
+- **The console snippet** for the 44 px and sideways-scroll checks (paste in the console, then `await check44()`; it visits every page and opens every Customise; `[]` means all good):
+
+  ```js
+  window.check44 = async () => {
+    const W = ms => new Promise(r => setTimeout(r, ms)), bad = [];
+    const small = () => [...document.querySelectorAll('button,a[href],input,select,summary,[role=tab]')].filter(e => { const r = e.getBoundingClientRect(); return r.width && r.height && (Math.round(r.width) < 44 || Math.round(r.height) < 44); }).map(e => (e.id || e.className || e.tagName) + ' ' + Math.round(e.getBoundingClientRect().width) + '×' + Math.round(e.getBoundingClientRect().height));
+    for (const t of document.querySelectorAll('[role=tab]')) {
+      location.hash = t.id.slice(4); await W(150); document.querySelectorAll('details').forEach(d => d.open = true); await W(50);
+      const sw = document.documentElement.scrollWidth - innerWidth, s = small(); if (sw || s.length) bad.push({ page: t.id.slice(4), sideways: sw, small: s });
+    }
+    return bad;
+  };
+  ```
+  For the phone sheet, open it (tap the bar) and run the `small()` filter on `#summary button, #summary summary, #summary a`.
+
+**Implementer's choices (B18):**
+- **The dependency check:** every row of the table matched the code. Nothing moved beyond the brief. The test keeps the table (`READS`, `OWNER`) and also reads each group's `show`/`only`/`off`/`note`/`value`/`label` (and `hardOf`) through a Proxy, for each power system, so a new group that reads a later page fails it.
+- **Group names on the Chassis page:** "Chassis: wheelbase" and "Chassis: track" became "Wheelbase" and "Track width" (the page name already says chassis).
+- **`src/groups/body.js`** is kept as a tiny file with no groups that passes on `SPEC_ROWS` and `balanceText` from `chassis.js`, so B14 or others that import it still work. It can go once nothing imports it.
+- **The wheelbase note** shows whenever a "Start from" body changes the wheelbase (the truck to long, and back to medium from the truck), with a link to the Chassis page.
+- **Trophy buttons** are 44 × 44 px (drawn and hit area alike), 5 across. Greyed ones can be tapped too (they show their hint), so they're no longer `aria-disabled`.
+- **"See your trophies"** is a button, not a `#body` link (a hash would change page).
+- **Dots:** when wide they clear on the next page change after a run; on a phone they show when the sheet opens, then clear.
+- **44 px hit areas** apply under 940 px and on any touch screen (`pointer:coarse`), not on a desktop with a mouse, so the desktop look is unchanged. Links inside a sentence get a taller hit area with padding and a matching negative margin, so line spacing stays the same.
+- **Segmented rows** (nine rim sizes, six widths, sidewalls) wrap on a phone rather than squeeze under 44 px.
+- **Canvas labels:** 11 CSS px on screen. On a narrow trace (under 560 px) the hill label goes, only "100 km/h" labels the speed lines (on the right), and only the slowest corner is named; the strip drops "start" and "finish" (the flag stays) and shows every other corner number; the drive scene's corner line gets shorter ("Hairpin in 120 m: aim 52 km/h"). The 940, 11 and 560 px live in `SCREEN` in `tuning.js`.
+- **Comfort extras** stay on the Body page.
+- **Notch emulation:** the browser pane can't emulate a notch, so the safe-area padding (`env(...)`) was checked in the CSS only, not on a device.
+- **Touch drawing:** checked by CSS (`touch-action:none`, no callout), not with real touch input.
+
