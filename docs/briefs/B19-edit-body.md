@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| Status | ready |
+| Status | in progress (brief/B19-edit-body) |
 | Depends on | B13b (snapping, merged): `st.stroke`, `setStroke`, `resnap`, `snap`, `sitOnFloor` and `analyze`. Wave 2: start after B18 (layout and phone polish) merges, because B18 moves the Body page in the nav and takes the trophy shelf off it. This brief only adds a small row of buttons under the canvas, so it doesn't clash with that. If B16 (saving builds) has merged, also set `st.preset = null` on the first edit |
 | Owns | Editing in `src/sketch.js` |
 | Check | npm test, and Verify in the browser at 1280 px and 375 px, with a mouse, touch emulation and the keyboard. No physics change (the body's numbers still come from `analyze` on the snapped outline), so no full review |
