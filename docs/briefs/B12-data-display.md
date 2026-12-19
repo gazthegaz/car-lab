@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| Status | ready (start after B01b (the split) merges; can run beside B02a (the parts pages) and B10 (the report card), see "Shared files") |
+| Status | B12a (items 1 and 2) in progress (brief/B12a-trace-and-energy) |
 | Depends on | B01b (the split): `report.js`, `log.js`, `hud.js`. The B02a and B10 parts of item 6 land after those briefs |
 | Check | npm test, Verify in the browser in light and dark at 1280 px and 375 px. Physics unchanged (the sim only *records* more), so no full review |
 
