@@ -1,7 +1,7 @@
-// Option groups for the Body page (B02a's GROUPS shape: docs/briefs/B02a-parts-pages.md). Pure: no DOM.
+// Body page option groups: export GROUPS, an array of groups (the shape is in src/pages.js). Add a group here; src/groups/index.js collects every page. Pure: no DOM.
 // B13a (chassis): wheelbase, track and engine or motor position. Also SPEC_ROWS: lines for the spec sheet.
 import { CHASSIS, MOUNT } from '../tuning.js';
-import { layout, mountFits, mountKey } from '../spec/chassis.js';
+import { layoutWith, mountFits, mountKey, wantedMount } from '../spec/chassis.js';
 import { powerPicks } from '../spec/power.js';
 
 const keyOf = (table, entry) => Object.keys(table).find(k => table[k] === entry);
@@ -16,12 +16,12 @@ export const balanceHint = c => c.balance === 'nose-heavy' ? 'Pushes wide in cor
 
 export const GROUPS = [
   { page: 'body', n: 'Chassis: wheelbase', key: 'chassis.wb', table: CHASSIS.wb, look: 'seg',
-    off: (e, st) => layout(withPick(st, 'wb', keyOf(CHASSIS.wb, e))).fits ? null : tooShort },
+    off: (e, st) => { const s = withPick(st, 'wb', keyOf(CHASSIS.wb, e)); return layoutWith(s, wantedMount(s)).fits ? null : tooShort; } },
   { page: 'body', n: 'Chassis: track', key: 'chassis.track', table: CHASSIS.track, look: 'seg', delta: ['m', 'cost', 'aLat'] },
   { page: 'body', n: 'Engine or motor position', key: 'chassis.mount', table: MOUNT, delta: ['m', 'cost', 't100', 'aLat'],
     value: st => mountKey(st), // st.chassis.mount null means the power system's own position: this is the one in use
     only: (e, st) => mountFits(keyOf(MOUNT, e), powerPicks(st)),
-    off: (e, st) => layout(withPick(st, 'mount', keyOf(MOUNT, e))).fits ? null : tooShort,
+    off: (e, st) => layoutWith(st, keyOf(MOUNT, e)).fits ? null : tooShort,
     out: c => balanceText(c) + '. ' + balanceHint(c) },
 ];
 

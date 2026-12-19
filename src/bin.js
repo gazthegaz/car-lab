@@ -1,107 +1,101 @@
-// Parts bin and spec sheet: buildBin() draws the bin, refreshSpec() fills the spec sheet, setBody(px) loads a new outline. B02a (the parts pages) replaces this file.
-import { G, RHO, SYS, WHEEL, TIRE, BRAKE, SUSP, MATERIAL, POWER_PRESETS, ENGINE, LAYOUT, FUEL, ASPIRATION, TUNE, GEARBOX, HYBRID, MOTOR, BATTERY, FC_STACK, H2_TANK } from './tuning.js';
+// Parts pages: buildPage(id) sets up a page from GROUPS (src/pages.js), refreshSpec() updates the summary, the visible page and the notes, setBody(px) loads a new outline. Also B01's power Customise panel and PRICE_ROWS (the summary's price rows).
+import { G, RHO, POWER_PRESETS, ENGINE, LAYOUT, FUEL, ASPIRATION, TUNE, GEARBOX, HYBRID, MOTOR, BATTERY, FC_STACK, H2_TANK } from './tuning.js';
 import { powerPicks, layoutFits, snapLayout } from './spec/power.js';
 import { analyze } from './body.js';
 import { $, $$, fmt } from './dom.js';
 import { st, spec } from './state.js';
 import { buildTunnel } from './tunnel.js';
 import { updateHud, resetSim } from './hud.js';
-import { money, priceWord, boldWord, skillWord } from './report.js';
+import { money, skillWord } from './report.js';
+import { PAGES, GROUPS, pageGroups, groupHtml, groupDeltas, pickEntry, setPath } from './pages.js';
+import { refreshSummary } from './summary.js';
 
 export function setBody(px) {
   st.pts = px; st.info = analyze(px); resetSim(); refreshSpec(); buildTunnel();
 }
 
-const PRICE_ROWS = [['car', 'Basic car (seats, glass, lights)'], ['frame', 'Frame'], ['panels', 'Body panels'], ['power', 'Power system and storage'], ['wheels', 'Wheels and tyres'], ['brakes', 'Brakes'], ['suspension', 'Suspension']];
+const PRICE_ROWS = [['car', 'Basic car (seats, glass, lights)'], ['frame', 'Frame'], ['panels', 'Body panels'], ['power', 'Power system and storage'], ['wheels', 'Wheels and tyres'], ['brakes', 'Brakes'], ['suspension', 'Suspension'], ['aero', 'Aero parts'], ['extras', 'Safety and comfort extras'], ['chassis', 'Chassis (engine position, track)']];
 
-function optBtns(group, map, key, withHint) {
-  return '<div class="' + (withHint ? 'opts' : 'seg') + '" data-g="' + group + '">' + Object.entries(map).map(([k, v]) =>
-    '<button class="opt" data-k="' + k + '" aria-pressed="' + (st[key] === k) + '"><b>' + (v.name || v.n) + '</b>' + (withHint ? '<span>' + v.hint + '</span>' : '') + '</button>').join('') + '</div>';
+/* ---------- The parts pages ---------- */
+
+const groupOf = (id, key) => GROUPS.find(g => g.page === id && g.key === key);
+
+/* Sets up page id once: its teach line, its group boxes (quick picks, then one Customise expander if it needs one) and one listener per kind of event. */
+export function buildPage(id) {
+  const P = PAGES.find(p => p.id === id), page = $('#page-' + id);
+  if (P.teach) page.insertAdjacentHTML('afterbegin', '<p class="note teach">' + P.teach + (P.link ? ' <a href="#' + P.link[0] + '">' + P.link[1] + '</a>' : '') + '</p>');
+  const gs = pageGroups(id), custom = id === 'power' || gs.some(g => g.depth === 'custom');
+  if (!gs.length && !custom) return;
+  const el = document.createElement('div'); el.className = 'groups'; page.appendChild(el);
+  el.innerHTML = '<div class="qg"></div>' + (custom ? '<details class="cust" id="' + (id === 'power' ? 'pwrCust' : 'cust-' + id) + '"><summary>Customise</summary>' + (id === 'power' ? '<div id="pwrBody"></div>' : '') + '<div class="cg"></div></details>' : '');
+  el.addEventListener('click', e => {
+    const b = e.target.closest('.opt[data-k]'), box = b && b.closest('.grp[data-key]');
+    if (!box || b.disabled) return;
+    pickEntry(groupOf(id, box.dataset.key), st, b.dataset.k);
+    if (id === 'power') renderPower();
+    resetSim(); refreshSpec();
+  });
+  // sliders: while dragging only the numbers change; letting go redraws the page (deltas, show/hide)
+  el.addEventListener('input', e => {
+    const box = e.target.closest('.grp[data-key]'); if (!box || e.target.type !== 'range') return;
+    const g = groupOf(id, box.dataset.key), v = +e.target.value;
+    g.pick ? g.pick(st, v) : setPath(st, g.key, v); resetSim(); refreshSpec(true);
+  });
+  el.addEventListener('change', e => { if (e.target.closest('.grp[data-key]') && e.target.type === 'range') refreshSpec(); });
+  if (id === 'power') bindPower();
 }
 
-export function buildBin() {
-  $('#bin').innerHTML =
-    '<h2>Parts bin</h2>' +
-    '<div class="grp"><h3>Power system</h3>' + optBtns('sys', SYS, 'sys', true) +
-    '<details class="cust" id="pwrCust"><summary>Customise</summary><div id="pwrBody"></div></details></div>' +
-    '<div class="grp"><h3>Storage size</h3><div class="row"><span id="sizeLbl"></span><output id="sizeOut"></output></div><input class="rng" id="size" type="range" min="25" max="100" step="5" value="' + st.size + '"></div>' +
-    '<div class="grp"><h3>Frame material</h3>' + optBtns('frame', Object.fromEntries(Object.entries(MATERIAL).filter(([, v]) => v.frame)), 'frame') + '</div>' +
-    '<div class="grp"><h3>Body panels</h3>' + optBtns('panels', MATERIAL, 'panels') + '<p class="hint" id="matHint" style="margin:6px 0 0;font-size:13px;color:var(--muted)"></p></div>' +
-    '<div class="grp"><h3>Wheels</h3>' + optBtns('wheel', WHEEL, 'wheel') + '</div>' +
-    '<div class="grp"><h3>Tires</h3>' + optBtns('tire', TIRE, 'tire') + '</div>' +
-    '<div class="grp"><h3>Brakes</h3>' + optBtns('brake', BRAKE, 'brake') + '</div>' +
-    '<div class="grp"><h3>Suspension</h3>' + optBtns('susp', SUSP, 'susp') + '</div>' +
-    '<div class="grp"><h3>Cruise speed</h3><div class="row"><span>Driver aims for</span><output id="vcOut"></output></div><input class="rng" id="vc" type="range" min="30" max="140" step="5" value="' + st.vc + '"></div>' +
-    '<div class="grp"><h3>Test driver</h3><div class="row"><span>Boldness in bends</span><output id="boldOut"></output></div><input class="rng" id="bold" type="range" min="60" max="130" step="5" value="' + st.bold + '" aria-label="Driver boldness">' +
-    '<div class="row"><span>Skill</span><output id="skillOut"></output></div><input class="rng" id="skill" type="range" min="0" max="100" step="10" value="' + st.skill + '" aria-label="Driver skill"></div>' +
-    '<div class="spec"><h3 style="font-size:15px;color:var(--muted);text-transform:uppercase;letter-spacing:.07em;font-family:var(--body);font-weight:600">Spec sheet</h3>' +
-    '<div class="stats"><div class="stat"><small>Mass</small><strong id="sM"></strong> <em>kg</em></div><div class="stat"><small>Drag Cd</small><strong id="sC"></strong></div><div class="stat"><small>Front area</small><strong id="sA"></strong> <em>m\u00b2</em></div></div>' +
-    '<div class="row"><span>Power</span><output id="sPw"></output></div>' +
-    '<div class="row"><span>0 to 100 km/h</span><output id="s100"></output></div>' +
-    '<div class="row"><span>Sideways grip in corners</span><output id="sG"></output></div>' +
-    '<div class="row"><span>Tips over at</span><output id="sT"></output></div>' +
-    '<div class="row"><span>Centre of mass height</span><output id="sH"></output></div>' +
-    '<div class="row"><span>Ride comfort</span><output id="sR"></output></div>' +
-    '<div class="row" style="margin-top:6px"><span><b>Price</b></span><output id="sPrice" style="font-weight:700"></output></div>' +
-    '<details id="sCost"><summary style="cursor:pointer;font-size:13px;color:var(--muted)">Where the money goes</summary><div id="sCostRows"></div></details>' +
-    '<div class="row" style="margin-top:6px"><span>Power to hold <b id="sV"></b> on flat road</span><output id="sP"></output></div>' +
-    '<div class="split"><i id="sAir" style="background:#3b8fc4"></i><i id="sRoll" style="background:#8a97a3"></i></div>' +
-    '<div class="legend"><span><b style="background:#3b8fc4"></b>air</span><span><b style="background:#8a97a3"></b>tires</span></div></div>';
-  $$('#bin [data-g]').forEach(g => g.addEventListener('click', e => {
-    const b = e.target.closest('.opt'); if (!b) return;
-    st[g.dataset.g] = b.dataset.k; $$('.opt', g).forEach(o => o.setAttribute('aria-pressed', o === b));
-    if (g.dataset.g === 'sys') { st.power = null; renderPower(); }
-    resetSim(); refreshSpec();
-  }));
+/* draws the visible page's groups again, keeping keyboard focus on the same button */
+function renderGroups(id, c) {
+  const el = $('#page-' + id + ' .groups'); if (!el) return;
+  const a = document.activeElement, box = a && a.closest && a.closest('#page-' + id + ' .grp[data-key]');
+  const focus = box && [box.dataset.key, a.dataset.k];
+  const html = depth => pageGroups(id).filter(g => (g.depth || 'quick') === depth).map(g => groupHtml(g, st, c, groupDeltas(g, st, c))).join('');
+  $('.qg', el).innerHTML = html('quick');
+  if ($('.cg', el)) $('.cg', el).innerHTML = html('custom');
+  if (focus) { const b = $$('.grp[data-key] [data-k]', el).find(x => x.closest('.grp').dataset.key === focus[0] && x.dataset.k === focus[1]); if (b) b.focus(); }
+}
+
+/* while a slider moves: just the readouts and labels of the visible page */
+function renderOutputs(id, c) {
+  for (const g of pageGroups(id)) {
+    if (!g.out && typeof g.label !== 'function') continue;
+    const box = $$('#page-' + id + ' .grp[data-key]').find(x => x.dataset.key === g.key); if (!box) continue;
+    if (g.out && $('output', box)) $('output', box).textContent = g.out(c, st);
+    if (typeof g.label === 'function' && $('.row span', box)) $('.row span', box).textContent = g.label(c, st);
+  }
+}
+
+/* live: a slider is being dragged, so don't redraw the page's buttons */
+export function refreshSpec(live) {
+  if (!st.info) return;
+  const c = spec(), v = st.vc / 3.6;
+  refreshSummary(c);
+  if (st.page) live ? renderOutputs(st.page, c) : renderGroups(st.page, c);
+  if ($('#pwrSum')) $('#pwrSum').textContent = powerSummary(c);
+  $('#drvLine').innerHTML = 'Driver: ' + st.bold + ' % \u00b7 ' + skillWord(st.skill / 100) + ' \u00b7 ' + (st.mode === 'trial' ? 'flat out (time trial)' : 'cruise ' + st.vc + ' km/h') + ' (change on the <a href="#driver">Driver page</a>)';
+  $('#tunNote').innerHTML = '<b>Cd ' + c.Cd.toFixed(2) + '.</b> At ' + st.vc + ' km/h the air pushes back with about <b>' + fmt(0.5 * RHO * c.Cd * c.A * v * v) + ' N</b>, roughly the weight of ' + fmt(0.5 * RHO * c.Cd * c.A * v * v / G) + ' kg hanging off the bumper. Blue lines are smooth air. Orange lines are swirling, which is where the drag comes from. Change the cruise speed on the <a href="#driver">Driver page</a> to change the wind.';
+  updateHud();
+}
+
+export { PRICE_ROWS }; // the summary's "where the money goes" rows (src/summary.js)
+
+/* B01's Customise panel listeners (B02b moves these parts into GROUPS) */
+function bindPower() {
   $('#pwrBody').addEventListener('click', e => {
     const b = e.target.closest('.opt'); if (!b || b.disabled) return;
     if (b.dataset.pre) {
       const pre = POWER_PRESETS[b.dataset.pre];
       st.sys = pre.sys; st.power = { ...pre.power, preset: b.dataset.pre, presetName: pre.n };
-      $$('#bin [data-g="sys"] .opt').forEach(o => o.setAttribute('aria-pressed', o.dataset.k === st.sys));
     } else setPart(b.dataset.f, b.dataset.f === 'L' ? +b.dataset.v : b.dataset.v);
     renderPower(); resetSim(); refreshSpec();
   });
   $('#pwrBody').addEventListener('input', e => {
     if (!e.target.dataset.f) return;
-    setPart(e.target.dataset.f, +e.target.value); renderPower(true); resetSim(); refreshSpec();
+    setPart(e.target.dataset.f, +e.target.value); renderPower(true); resetSim(); refreshSpec(true);
   });
   $('#pwrBody').addEventListener('change', e => { if (e.target.dataset.f) { renderPower(); refreshSpec(); } });
   renderPower();
-  $('#size').addEventListener('input', e => { st.size = +e.target.value; resetSim(); refreshSpec(); });
-  $('#vc').addEventListener('input', e => { st.vc = +e.target.value; resetSim(); refreshSpec(); });
-  $('#bold').addEventListener('input', e => { st.bold = +e.target.value; resetSim(); refreshSpec(); });
-  $('#skill').addEventListener('input', e => { st.skill = +e.target.value; resetSim(); refreshSpec(); });
-}
-
-export function refreshSpec() {
-  if (!st.info || !$('#sM')) return;
-  const c = spec(), v = st.vc / 3.6;
-  $('#sM').textContent = fmt(c.m); $('#sC').textContent = c.Cd.toFixed(2); $('#sA').textContent = c.A.toFixed(1);
-  $('#sizeLbl').textContent = { ev: 'Battery', h2: 'Hydrogen tank' }[c.picks.type] || 'Fuel tank';
-  $('#sizeOut').textContent = fmt(c.capKWh) + ' kWh \u00b7 ' + fmt(c.storeM) + ' kg';
-  $('#vcOut').textContent = st.mode === 'trial' ? 'flat out (time trial)' : st.vc + ' km/h'; $('#sV').textContent = st.vc + ' km/h';
-  const pa = 0.5 * RHO * c.Cd * c.A * v * v * v, pr = c.Crr * c.m * G * v, tot = pa + pr;
-  $('#sP').textContent = fmt(tot / 1000, 1) + ' kW';
-  $('#sG').textContent = (c.aLat / G).toFixed(2) + ' g';
-  $('#sH').textContent = c.hcg.toFixed(2) + ' m';
-  const topHeavy = c.aTip < c.aLat;
-  $('#sT').textContent = (c.aTip / G).toFixed(2) + ' g' + (topHeavy ? ' \u2014 before it slides!' : '');
-  $('#sT').style.color = topHeavy ? 'var(--warn)' : '';
-  $('#boldOut').textContent = st.bold + '% of the limit \u00b7 ' + boldWord(st.bold / 100);
-  $('#skillOut').textContent = st.skill + '% \u00b7 ' + skillWord(st.skill / 100);
-  $('#sR').textContent = '\u2605'.repeat(c.ride) + '\u2606'.repeat(5 - c.ride);
-  $('#sR').setAttribute('aria-label', c.ride + ' of 5 stars');
-  $('#sPw').textContent = fmt(c.Pmax / 1000) + ' kW' + (c.mot ? ' (engine ' + fmt((c.Pmax - c.mot.P) / 1000) + ' + motor ' + fmt(c.mot.P / 1000) + ')' : '');
-  $('#s100').textContent = isFinite(c.t100) ? c.t100.toFixed(1) + ' s' : 'never (too weak)';
-  if ($('#pwrSum')) $('#pwrSum').textContent = powerSummary(c);
-  $('#matHint').textContent = 'Frame: ' + MATERIAL[st.frame].hint + ' Panels: ' + MATERIAL[st.panels].hint;
-  $('#sPrice').textContent = money(c.cost) + ' \u00b7 ' + priceWord(c.cost);
-  $('#sCostRows').innerHTML = PRICE_ROWS.map(([k, label]) => '<div class="row"><span>' + label + (k === 'frame' ? ' (' + MATERIAL[st.frame].n.toLowerCase() + ', ' + fmt(c.frameM) + ' kg)' : k === 'panels' ? ' (' + MATERIAL[st.panels].n.toLowerCase() + ', ' + fmt(c.panelM) + ' kg)' : '') + '</span><output>' + money(c.costParts[k]) + '</output></div>' +
-    (k === 'power' ? c.powerCosts.filter(x => x[1] > 0).map(([n, d]) => '<div class="row" style="padding-left:14px;font-size:13px;color:var(--muted)"><span>' + n + '</span><output>' + money(d) + '</output></div>').join('') : '')).join('');
-  $('#sAir').style.width = (pa / Math.max(tot, 1) * 100) + '%'; $('#sRoll').style.width = (pr / Math.max(tot, 1) * 100) + '%';
-  $('#tunNote').innerHTML = '<b>Cd ' + c.Cd.toFixed(2) + '.</b> At ' + st.vc + ' km/h the air pushes back with about <b>' + fmt(0.5 * RHO * c.Cd * c.A * v * v) + ' N</b>, roughly the weight of ' + fmt(0.5 * RHO * c.Cd * c.A * v * v / G) + ' kg hanging off the bumper. Blue lines are smooth air. Orange lines are swirling, which is where the drag comes from. Change the cruise speed slider to change the wind.';
-  updateHud();
 }
 
 /* ---------- Customise: the power system's parts ---------- */

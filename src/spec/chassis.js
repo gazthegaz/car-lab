@@ -3,8 +3,9 @@
 import { CHASSIS, MOUNT, LAYOUT, MOTOR, GRIP, CORNER, MASS } from '../tuning.js';
 import { powerPicks } from './power.js';
 
-/* the kid's chassis picks, with the defaults filled in */
-export const chassisOf = state => ({ wb: 'medium', track: 'normal', mount: null, ...(state.chassis || {}) });
+/* the kid's chassis picks, with the defaults filled in.
+   bodyWb: the wheelbase the body preset comes with (the truck's is long); spin is measured from it, so a preset keeps its numbers. */
+export const chassisOf = state => ({ wb: 'medium', track: 'normal', mount: null, bodyWb: 'medium', ...(state.chassis || {}) });
 
 /* does this mount suit these power picks? Twin motors (AWD) only fit 'motorAWD', and 'motorAWD' only fits them. */
 export function mountFits(key, picks) {
@@ -21,10 +22,16 @@ export function defaultMount(picks) {
   return mountFits('motorAWD', picks) ? 'motorAWD' : 'motorR';
 }
 
-/* the mount in use: the kid's pick if it fits the power system, otherwise the default (null = the default) */
-export function mountKey(state, picks = powerPicks(state)) {
+/* the mount the kid asked for: their pick if it suits the power system, otherwise the default (null = the default) */
+export function wantedMount(state, picks = powerPicks(state)) {
   const k = chassisOf(state).mount;
   return k && mountFits(k, picks) ? k : defaultMount(picks);
+}
+
+/* the mount in use: the one asked for, unless the engine and driver don't fit on this wheelbase; then the default */
+export function mountKey(state, picks = powerPicks(state)) {
+  const k = wantedMount(state, picks);
+  return layoutWith(state, k).fits ? k : defaultMount(picks);
 }
 
 /* how long the engine block looks from the side, m (B13b draws the same box). 0 for electric motors. */
@@ -39,8 +46,11 @@ export function engineLength(picks, mount) {
 /* Where the heavy parts sit, in metres: x forward from the rear axle (front axle at x = wb).
    Returns the axles, the driver's hip, the engine (centre, front and back edge) or motors, the fuel tank or battery,
    and fits: false (with why) when the engine and driver can't both fit between the axles. */
-export function layout(state) {
-  const ch = chassisOf(state), picks = powerPicks(state), mount = mountKey(state, picks), M = MOUNT[mount];
+export const layout = state => layoutWith(state, mountKey(state));
+
+/* the same, with the engine or motor at a given mount (the option buttons use it to check what fits) */
+export function layoutWith(state, mount) {
+  const ch = chassisOf(state), picks = powerPicks(state), M = MOUNT[mount];
   const wb = CHASSIS.wb[ch.wb].m, track = CHASSIS.track[ch.track].m, len = engineLength(picks, mount);
   // the engine: measured from its axle, to its centre or its front edge
   const base = M.eng.axle === 'front' ? wb : M.eng.axle === 'rear' ? 0 : wb / 2;
@@ -76,7 +86,9 @@ export function chassisTotals(c) {
   const ex = Math.max(0, Math.abs(c.wf - 0.5) - CHASSIS.balanceBand), nose = c.wf > 0.5;
   c.balanceEx = ex;
   c.balance = ex === 0 ? 'balanced' : nose ? 'nose-heavy' : 'tail-heavy';
-  c.spinAt = (c.spinAt ?? CORNER.spinAt) + (nose ? 1 : -1) * CHASSIS.spinPerEx * ex + CHASSIS.wb[c.chassis.wb].spin;
+  // the balance and the wheelbase (compared with the body's own) move the spin limit, but never below minSpinAt
+  const base = c.spinAt ?? CORNER.spinAt, wbSpin = CHASSIS.wb[c.chassis.wb].spin - CHASSIS.wb[c.chassis.bodyWb].spin;
+  c.spinAt = Math.max(base + (nose ? 1 : -1) * CHASSIS.spinPerEx * ex + wbSpin, Math.min(base, CHASSIS.minSpinAt));
   c.slideScrub = CORNER.slideScrub * (nose ? 1 + CHASSIS.scrubPerEx * ex : Math.max(CHASSIS.minScrubMul, 1 - CHASSIS.scrubPerEx * ex));
   // speeding up shifts weight onto the back wheels: good for rear drive, bad for front drive
   const M = MOUNT[c.mount], shift = c.mu * c.hcg / wb;

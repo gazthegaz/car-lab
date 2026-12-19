@@ -389,6 +389,15 @@ export const NOTES = {
   bigEngineL: 4,       // litres, engines this big or bigger get the "big thirst" note
 };
 
+/* ---------- The car summary (on every page) ----------
+   Sizes of the little car pictures, in screen pixels, and how long a change shows. */
+export const SUMMARY = {
+  picW: 280, picH: 100,  // px, the picture in the summary column
+  miniW: 64, miniH: 28,  // px, the tiny picture in the bottom bar on a phone
+  flashMs: 1500,         // ms, how long "−42 kg" shows beside a number after you change something
+};
+
+
 /* ---------- Suspension parts ----------
    k     = 0.55 − the parts' dk     how much weight shifts in corners (lower grips better)
    kRoll = 0.55 − the parts' dRoll  how much the body leans (lower tips later)
@@ -658,6 +667,7 @@ export const CHASSIS = {
   spinPerEx: 4,      // nose-heavy cars spin later (spinAt goes up), tail-heavy ones sooner, by this × how far past the band
   scrubPerEx: 5,     // nose-heavy cars scrub more speed when they slide (they plough wide); tail-heavy ones less
   minScrubMul: 0.5,  // a tail-heavy car still scrubs at least half as much as a balanced one
+  minSpinAt: 1.05,   // the balance and wheelbase never bring the spin limit below this: the tyres must at least slide a bit (105 % of their grip) before it spins
   launchCap: 0.95,   // the driven wheels can never use more than this share of the tyres' grip to push
   /* Where the heavy parts sit, m */
   tankRear: 0.4,     // fuel tank ahead of the rear axle, for front engines
@@ -678,7 +688,7 @@ export const CHASSIS = {
     width: { i: 0.55, v: 0.70, f: 0.85 }, // m (× s), how wide the block is: inline, V, flat
     gearbox: 0.3,      // m of gearbox behind an engine that sits lengthways
   },
-  extraH: 0.35,        // m, height of the prop shaft or extra engine-bay parts the mounting adds
+  extraH: 0.35,        // m, height of the extra frame a wide track adds (a narrow one takes it away)
   launchNoteWf: 0.45,  // rear-drive cars with at most this share of weight on the front get the "great launch" note
 };
 

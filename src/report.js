@@ -2,6 +2,7 @@
 import { G, TRACK, CORNER, GRIP, MASS, ASPIRATION, LAYOUT, NOTES, ASPECT, WHEEL_NOTES, SUSP_NOTES, SUSP_TYPE, CAGE } from './tuning.js';
 import { RHO, AERO_FIT } from './tuning.js'; // B05 aero
 import { CHASSIS, MOUNT } from './tuning.js'; // B13a chassis
+import { zeroTo100 } from './sim.js'; // B13a: did the launch grip set the 0-100 time?
 import { clamp } from './util.js';
 import { $, fmt } from './dom.js';
 
@@ -74,7 +75,7 @@ export const NOTE_RULES = [
   // B13a (chassis): where the weight sits
   (o, c) => o.kind === 'spun' && c.balance === 'tail-heavy' ? 'Your tail-heavy car spun at ' + theCorner(o.corner) + ': the back tyres gave up first (oversteer). Try a calmer driver or move the engine forward.'
     : o.kind !== 'spun' && o.slides > 0 && c.balance === 'nose-heavy' ? 'Your nose-heavy car ran wide at ' + theCorner(o.slideAt) + ': the front tyres gave up first (understeer). Slow, but safe: it scrubs off speed instead of spinning.' : null,
-  (o, c) => o.kind === 'stopped' && MOUNT[c.mount].drive === 'rear' && c.wf <= CHASSIS.launchNoteWf ? 'Rear-wheel drive with the weight at the back: great launch, 0\u2013100 in ' + c.t100.toFixed(1) + ' s. Speeding up shifts weight onto the back wheels, right where the push is.' : null,
+  (o, c) => o.kind === 'stopped' && MOUNT[c.mount].drive === 'rear' && c.wf <= CHASSIS.launchNoteWf && c.t100 < zeroTo100({ ...c, launch: GRIP.driveShare }) ? 'Rear-wheel drive with the weight at the back: great launch, 0\u2013100 in ' + c.t100.toFixed(1) + ' s. Speeding up shifts weight onto the back wheels, right where the push is.' : null,
   // B07: stability control and the roll cage
   (o, c) => c.esc && o.escT > 0 ? 'Stability control stepped in for ' + fmt(o.escT, 1) + ' s: when the car started to slide it cut the power and braked single wheels to bring it back. Safer, but slower. That is why racing drivers switch it off.'
     : c.esc && o.kind === 'stopped' ? 'Stability control was ready, but the car never slid, so it never had to step in.' : null,
