@@ -60,6 +60,7 @@ Builds Car Lab for their kids, and maybe later other kids, as edutainment about 
 (One line each: brief, date, commit.)
 
 - B01 (the engine builder), 2026-12-19, aecab7e. The review found an empty-tank hybrid energy leak and a missing hybrid C-rate; fixes are in B01c (hybrid fixes). Later: the spec-sheet 0–100 includes gear changes but the track one doesn't; a hybrid's "estimated range" mixes its two stores.
+- B13a (chassis), B02b (Customise as data), B11 (badges), B12b (lab sedan, ranked tiles, run log): 2026-12-19. Note: B12b's lab sedan copies st at load; when saving builds to localStorage lands (feature c), take the copy from DEFAULTS instead. Author to judge: shelf height on desktop, real-world bands faint in light mode.
 - B02a (parts pages), B12a (speed trace and energy bars), B06 (brakes): 2026-12-19. Author to judge: tab strip wraps to two rows at laptop width; trace colours; brake hints and notes.
 - B05 (aero), B10 (report card), B04 (wheels and tyres), B03 (suspension), B07 (stability control, cage, comfort): 2026-12-19. Follow-ups for B02a or later: price rows for aero, chassis and extras; the Safety grade should read the roll cage (spec.safety).
 - B01b (split the code), 2026-12-19. Contracts are in README. Later: the Race tune note quotes the whole engine's cost.
