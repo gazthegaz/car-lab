@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| Status | in review |
+| Status | done 2026-12-19, merged fde68f2 |
 | Depends on | B01b (the code split: `src/spec/wheels.js`, note rules in `src/report.js`), B02a (`GROUPS`) |
 | Check | npm test, Verify in the browser, **full review** (spinning mass and a per-car spin limit change `Sim.step`) |
 
