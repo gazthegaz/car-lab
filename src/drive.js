@@ -1,0 +1,46 @@
+// Test drive view: side scene plus the track overview strip.
+import { STOP_X } from './parts.js';
+import { trackH, trackGrade } from './sim.js';
+import { $, cssv, hi } from './dom.js';
+import { st, app, spec } from './state.js';
+import { drawWheel } from './draw.js';
+
+const xd = hi($('#cd'), 760, 300), xo = hi($('#co'), 760, 76);
+
+export function drawDrive() {
+  const x = xd, a = st.info, c = spec(), s = app.sim, v = s ? s.v : 0, px = s ? s.x : 0;
+  const gr = trackGrade(px), tilt = Math.atan(gr) * 2.4;
+  const sky = x.createLinearGradient(0, 0, 0, 300); sky.addColorStop(0, cssv('--cv')); sky.addColorStop(1, cssv('--cv-grid'));
+  x.fillStyle = sky; x.fillRect(0, 0, 760, 300);
+  // far hills
+  x.fillStyle = cssv('--cv-grid'); x.globalAlpha = .9; x.beginPath(); x.moveTo(0, 300);
+  const off = px * 0.6; for (let i = 0; i <= 760; i += 10) { const wx = i + off; x.lineTo(i, 170 - trackH(wx * 0.9 + 300) * 1.1 - 18 * Math.sin(wx / 90)); } x.lineTo(760, 300); x.fill(); x.globalAlpha = 1;
+  // air streaks
+  if (v > 2) {
+    x.strokeStyle = cssv('--accent'); x.globalAlpha = .35; x.lineWidth = 1.5;
+    for (let i = 0; i < 14; i++) { const y = 95 + (i * 37 % 130), len = 18 + v * 1.8, X = 760 - ((s.air * 14 + i * 131) % 900) + 40; x.beginPath(); x.moveTo(X, y); x.lineTo(X + len, y); x.stroke(); }
+    x.globalAlpha = 1;
+  }
+  x.save(); x.translate(300, 240); x.rotate(-tilt);
+  x.fillStyle = '#46525c'; x.fillRect(-500, 0, 1500, 70);
+  x.fillStyle = '#5d6a75'; x.fillRect(-500, 0, 1500, 3);
+  x.fillStyle = '#e8eef2'; const ph = (px * 14) % 90; for (let X = -500 - ph; X < 1000; X += 90)x.fillRect(X, 28, 44, 4);
+  const sc = 46, Ox = -a.L * sc * 0.5, bodyBottom = -0.2 * sc;
+  x.beginPath(); a.m.forEach(([mx, my], i) => { const X = Ox + mx * sc, Y = bodyBottom - my * sc; i ? x.lineTo(X, Y) : x.moveTo(X, Y); }); x.closePath();
+  x.fillStyle = st.color; x.fill(); x.lineWidth = 1.8; x.lineJoin = 'round'; x.strokeStyle = 'rgba(10,20,28,.8)'; x.stroke();
+  const ang = s ? s.wheelAng : 0;
+  for (const f of [0.22, 0.78]) drawWheel(x, Ox + f * a.L * sc, -c.r * sc, c.r * sc, ang);
+  if (s && s.mode === 'brake') { x.fillStyle = 'rgba(255,70,40,.9)'; x.beginPath(); x.arc(Ox + 0.78 * a.L * sc, -c.r * sc, c.r * sc * 0.35, 0, 7); x.fill(); }
+  x.restore();
+  x.fillStyle = cssv('--cv-ink'); x.font = '600 14px Barlow,sans-serif';
+  const label = { drive: 'power on', regen: 'regenerative braking', brake: 'friction brakes', coast: 'coasting' }[s ? s.mode : 'coast'];
+  if (s && !s.done) x.fillText(label, 14, 24);
+  // overview
+  const o = xo; o.fillStyle = cssv('--cv'); o.fillRect(0, 0, 760, 76);
+  const X0 = 24, X1 = 736, sx = d => X0 + d / STOP_X * (X1 - X0), sy = h => 62 - h * 0.7;
+  o.beginPath(); o.moveTo(sx(0), 70); for (let d = 0; d <= STOP_X; d += 30)o.lineTo(sx(d), sy(trackH(d))); o.lineTo(sx(STOP_X), 70); o.closePath();
+  o.fillStyle = cssv('--cv-grid'); o.fill(); o.strokeStyle = cssv('--cv-ink'); o.lineWidth = 2; o.beginPath(); for (let d = 0; d <= STOP_X; d += 30)d ? o.lineTo(sx(d), sy(trackH(d))) : o.moveTo(sx(d), sy(trackH(d))); o.stroke();
+  o.fillStyle = cssv('--warn'); o.fillRect(sx(STOP_X) - 3, 18, 6, 52);
+  o.fillStyle = cssv('--muted'); o.font = '12px Barlow,sans-serif'; o.textAlign = 'right'; o.fillText('wall', sx(STOP_X) - 8, 30); o.textAlign = 'left'; o.fillText('start', X0, 14);
+  o.fillStyle = st.color; o.strokeStyle = cssv('--cv-ink'); o.lineWidth = 2; o.beginPath(); o.arc(sx(px), sy(trackH(px)) - 7, 7, 0, 7); o.fill(); o.stroke();
+}

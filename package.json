@@ -1,0 +1,11 @@
+{
+  "name": "car-lab",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Browser car design and energy simulator for kids. Sketch a body, pick parts, see where the energy goes.",
+  "type": "module",
+  "scripts": {
+    "start": "node scripts/serve.mjs",
+    "test": "node --test test/"
+  }
+}
