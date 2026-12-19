@@ -32,6 +32,7 @@ One file for what isn't code: what's waiting on the author, what's next, the dec
    - localStorage;
    - challenge mode (may fold into achievements);
    - mobile polish under 500 px.
+   - Author, 2026-12-19: the page order makes you go back and forth, and the trophy shelf belongs on the side. Folded into B18 (layout and phone polish).
 
 The design proposal for items 1–3, with tables and formulas, is in `docs/proposals/config-design.md`. Prototype code is in `docs/proposals/engine-proto/`.
 
