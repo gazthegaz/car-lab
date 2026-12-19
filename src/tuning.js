@@ -237,8 +237,8 @@ export const ASPIRATION = {
    costMul multiplies the whole engine's price: race engines are hand-built from exotic metals. */
 export const TUNE = {
   road: { n: 'Road', revMul: 1.0, boostMul: 1.0, effMul: 1.0, costMul: 1, hint: 'Built to last for years and sip fuel.' },
-  sport: { n: 'Sport', revMul: 1.15, boostMul: 1.4, effMul: 0.96, costMul: 6, hint: 'Revs higher and boosts harder. More power, a bit thirstier, much pricier.' },
-  race: { n: 'Race', revMul: 2.6, boostMul: 1.93, effMul: 0.85, costMul: 100, hint: 'A screaming race engine: about 2½ times the power, thirsty, and costs as much as a house.' },
+  sport: { n: 'Sport', revMul: 1.15, boostMul: 1.4, effMul: 0.96, costMul: 7, hint: 'Revs higher and boosts harder. More power, a bit thirstier, much pricier.' },
+  race: { n: 'Race', revMul: 2.6, boostMul: 1.93, effMul: 0.85, costMul: 120, hint: 'A screaming race engine: about 2½ times the power, thirsty, and costs as much as a house.' },
 };
 
 /* Gearbox. shifts = gear changes on the way to 100 km/h, shiftTime = seconds lost in each change. */
