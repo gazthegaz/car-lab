@@ -1,0 +1,364 @@
+[
+ {
+  "name": "default car",
+  "opts": {},
+  "spec": {
+   "m": 1545.76,
+   "Cd": 0.46513850137916135,
+   "Pmax": 140000,
+   "Fmax": 6500,
+   "eff": 0.9,
+   "hcg": 0.5109837490942967,
+   "aLat": 8.450411234765285,
+   "aTip": 13.607728254224456,
+   "cost": 30858.8,
+   "t100": 7.2199999999998905
+  }
+ },
+ {
+  "name": "preset eco3",
+  "opts": {
+   "sys": "gas",
+   "power": {
+    "type": "ice",
+    "fuel": "gasoline",
+    "L": 1,
+    "layout": "i3",
+    "asp": "turboS",
+    "tune": "road",
+    "gearbox": "manual5",
+    "preset": "eco3",
+    "presetName": "Eco 3-cylinder"
+   }
+  },
+  "spec": {
+   "m": 1271.16,
+   "Cd": 0.46513850137916135,
+   "Pmax": 70537.50000000001,
+   "Fmax": 2973.213758227973,
+   "eff": 0.3026121898190061,
+   "hcg": 0.5656945152459171,
+   "aLat": 8.65756331562093,
+   "aTip": 12.291665930289726,
+   "cost": 24438.8,
+   "t100": 14.399999999999752
+  }
+ },
+ {
+  "name": "preset v8",
+  "opts": {
+   "sys": "gas",
+   "power": {
+    "type": "ice",
+    "fuel": "gasoline",
+    "L": 6.5,
+    "layout": "v8",
+    "asp": "na",
+    "tune": "sport",
+    "gearbox": "auto8",
+    "preset": "v8",
+    "presetName": "Big V8 (no turbo)"
+   }
+  },
+  "spec": {
+   "m": 1496.16,
+   "Cd": 0.46513850137916135,
+   "Pmax": 435792.5,
+   "Fmax": 10542.905850776579,
+   "eff": 0.19967050541796477,
+   "hcg": 0.5433498021601968,
+   "aLat": 8.43129791420975,
+   "aTip": 12.797148305485052,
+   "cost": 142988.8,
+   "t100": 5.49999999999994
+  }
+ },
+ {
+  "name": "preset tti6",
+  "opts": {
+   "sys": "gas",
+   "power": {
+    "type": "ice",
+    "fuel": "gasoline",
+    "L": 3,
+    "layout": "i6",
+    "asp": "twin",
+    "tune": "sport",
+    "gearbox": "dct7",
+    "preset": "tti6",
+    "presetName": "Twin-turbo inline 6"
+   }
+  },
+  "spec": {
+   "m": 1388.16,
+   "Cd": 0.46513850137916135,
+   "Pmax": 363105.6,
+   "Fmax": 8317.461804773146,
+   "eff": 0.2375812291782912,
+   "hcg": 0.5634928538497003,
+   "aLat": 8.51157776362169,
+   "aTip": 12.339691537338739,
+   "cost": 123138.8,
+   "t100": 5.289999999999933
+  }
+ },
+ {
+  "name": "preset diesel4",
+  "opts": {
+   "sys": "gas",
+   "power": {
+    "type": "ice",
+    "fuel": "diesel",
+    "L": 2,
+    "layout": "i4",
+    "asp": "turboS",
+    "tune": "road",
+    "gearbox": "auto8",
+    "preset": "diesel4",
+    "presetName": "Diesel 4"
+   }
+  },
+  "spec": {
+   "m": 1363.56,
+   "Cd": 0.46513850137916135,
+   "Pmax": 111375.00000000001,
+   "Fmax": 6641.250000000001,
+   "eff": 0.32592,
+   "hcg": 0.5578546158584881,
+   "aLat": 8.55527586144673,
+   "aTip": 12.464408830425208,
+   "cost": 30638.8,
+   "t100": 7.599999999999895
+  }
+ },
+ {
+  "name": "preset f1_2014",
+  "opts": {
+   "sys": "hyb",
+   "power": {
+    "type": "hybrid",
+    "fuel": "gasoline",
+    "L": 1.6,
+    "layout": "v6",
+    "asp": "turboL",
+    "tune": "race",
+    "gearbox": "dct7",
+    "motorKW": 120,
+    "battKWh": 1.1,
+    "preset": "f1_2014",
+    "presetName": "F1 2014-style hybrid"
+   }
+  },
+  "spec": {
+   "m": 1428.3600000000001,
+   "Cd": 0.46513850137916135,
+   "Pmax": 679425.152,
+   "Fmax": 12351.941878269201,
+   "eff": 0.22452547757007277,
+   "hcg": 0.5480804839116188,
+   "aLat": 8.498884019895877,
+   "aTip": 12.686691469790167,
+   "cost": 1206938.8,
+   "t100": 4.98999999999994
+  }
+ },
+ {
+  "name": "preset f1_2026",
+  "opts": {
+   "sys": "hyb",
+   "power": {
+    "type": "hybrid",
+    "fuel": "gasoline",
+    "L": 1.6,
+    "layout": "v6",
+    "asp": "turboS",
+    "tune": "race",
+    "gearbox": "dct7",
+    "motorKW": 350,
+    "battKWh": 1.1,
+    "preset": "f1_2026",
+    "presetName": "F1 2026-style hybrid"
+   }
+  },
+  "spec": {
+   "m": 1470.3600000000001,
+   "Cd": 0.46513850137916135,
+   "Pmax": 748688.576,
+   "Fmax": 15165.111628666175,
+   "eff": 0.22888519558114215,
+   "hcg": 0.5447075818166979,
+   "aLat": 8.457548148546591,
+   "aTip": 12.765249157739644,
+   "cost": 1120138.8,
+   "t100": 4.98999999999994
+  }
+ },
+ {
+  "name": "carbon frame and panels",
+  "opts": {
+   "frame": "carbon",
+   "panels": "carbon"
+  },
+  "spec": {
+   "m": 1155.268,
+   "Cd": 0.46513850137916135,
+   "Pmax": 140000,
+   "Fmax": 6500,
+   "eff": 0.9,
+   "hcg": 0.481233386538881,
+   "aLat": 9.121161817133267,
+   "aTip": 14.595745425141038,
+   "cost": 69474.12,
+   "t100": 5.35999999999993
+  }
+ },
+ {
+  "name": "gas brick, drums, hard small",
+  "opts": {
+   "sys": "gas",
+   "body": "brick",
+   "brake": "drum",
+   "tire": "hard",
+   "wheel": "s",
+   "size": 50
+  },
+  "spec": {
+   "m": 1497,
+   "Cd": 0.8600000000000001,
+   "Pmax": 110000,
+   "Fmax": 4200,
+   "eff": 0.26,
+   "hcg": 0.5860587842351369,
+   "aLat": 6.24912692209292,
+   "aTip": 11.864557254396864,
+   "cost": 25230,
+   "t100": 11.789999999999807
+  }
+ },
+ {
+  "name": "simple hybrid wedge, comfort",
+  "opts": {
+   "sys": "hyb",
+   "body": "wedge",
+   "susp": "soft",
+   "tire": "grip",
+   "wheel": "l"
+  },
+  "spec": {
+   "m": 1188.2,
+   "Cd": 0.6579783529411765,
+   "Pmax": 100000,
+   "Fmax": 5499.96260526524,
+   "eff": 0.3399998400385213,
+   "hcg": 0.5383857936374347,
+   "aLat": 10.739406984349221,
+   "aTip": 12.17171789717216,
+   "cost": 28498,
+   "t100": 7.199999999999891
+  }
+ },
+ {
+  "name": "hydrogen truck, race, alu and glass",
+  "opts": {
+   "sys": "h2",
+   "body": "truck",
+   "susp": "race",
+   "frame": "alu",
+   "panels": "glass",
+   "power": {
+    "type": "h2",
+    "stack": "l",
+    "tank": "b350"
+   }
+  },
+  "spec": {
+   "m": 1901.8559999999998,
+   "Cd": 0.8371023493631518,
+   "Pmax": 160000,
+   "Fmax": 5500,
+   "eff": 0.53,
+   "hcg": 0.7103803442531925,
+   "aLat": 8.448603953463252,
+   "aTip": 10.417889599380961,
+   "cost": 61603.072,
+   "t100": 10.839999999999813
+  }
+ },
+ {
+  "name": "ev dual lead teardrop",
+  "opts": {
+   "body": "tear",
+   "size": 25,
+   "frame": "hss",
+   "power": {
+    "type": "ev",
+    "motor": "dual",
+    "battery": "lead"
+   }
+  },
+  "spec": {
+   "m": 1848.3999999999999,
+   "Cd": 0.23370703040013524,
+   "Pmax": 30000,
+   "Fmax": 11000,
+   "eff": 0.7394999999999999,
+   "hcg": 0.49424020774724087,
+   "aLat": 8.219122929600164,
+   "aTip": 14.116358585637451,
+   "cost": 33996.4,
+   "t100": 30.97000000000204
+  }
+ },
+ {
+  "name": "ev perf solid small",
+  "opts": {
+   "size": 30,
+   "power": {
+    "type": "ev",
+    "motor": "perf",
+    "battery": "solid"
+   }
+  },
+  "spec": {
+   "m": 1305.16,
+   "Cd": 0.46513850137916135,
+   "Pmax": 192000,
+   "Fmax": 8500,
+   "eff": 0.8888,
+   "hcg": 0.5527508044990652,
+   "aLat": 8.642562430993802,
+   "aTip": 12.579498651840966,
+   "cost": 33938.8,
+   "t100": 4.939999999999939
+  }
+ },
+ {
+  "name": "own-battery hybrid diesel",
+  "opts": {
+   "sys": "hyb",
+   "power": {
+    "type": "hybrid",
+    "fuel": "diesel",
+    "L": 2.5,
+    "layout": "i4",
+    "asp": "twin",
+    "tune": "sport",
+    "gearbox": "ecvt",
+    "motorKW": 60,
+    "battKWh": 3
+   }
+  },
+  "spec": {
+   "m": 1503.074285714286,
+   "Cd": 0.46513850137916135,
+   "Pmax": 278212.5,
+   "Fmax": 12980.27573399066,
+   "eff": 0.30805568970424607,
+   "hcg": 0.5472543586858172,
+   "aLat": 8.414557855991221,
+   "aTip": 12.705843068473317,
+   "cost": 124508.8,
+   "t100": 4.89999999999994
+  }
+ }
+]
