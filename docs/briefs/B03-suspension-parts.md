@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| Status | in review |
+| Status | done 2026-12-19, merged ca3f2fb |
 | Depends on | B01b (the code split: `src/spec/suspension.js`, note rules in `src/report.js`), B02a (`GROUPS` in `src/pages.js`) |
 | Check | npm test, Verify in the browser, **full review** (it adds a drag change at speed and splits grip from lean) |
 
