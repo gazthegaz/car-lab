@@ -8,7 +8,7 @@ import { fmt } from './dom.js';
 
 export { TRACKS };
 
-/* 'Speedway · 6 km' or 'Endurance · 20 km, 5 laps' (the distance to the finish line) */
+/* 'Speedway · 6 km' or 'Endurance · 36 km, 9 laps' (the distance to the finish line) */
 export const courseLabel = T => T.n + ' \u00b7 ' + fmt(T.finish / 1000, T.finish % 1000 ? 1 : 0) + ' km' + (T.lap ? ', ' + Math.round(T.finish / T.lap) + ' laps' : '');
 
 /* how one course went, in a few characters: the trial time ('115.2'), or the ending word ('Out of energy') */

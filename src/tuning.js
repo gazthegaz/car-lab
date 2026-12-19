@@ -1057,7 +1057,7 @@ export const SPEEDWAY = {
 /* The endurance course: laps of one 4 km loop. ENDURANCE_LOOP is one lap; ENDURANCE repeats it. */
 export const ENDURANCE_LOOP = {
   lap: 4000, // m, one lap
-  laps: 5,   // laps to the finish: 5 × 4 km = 20 km
+  laps: 9,   // laps to the finish: 9 × 4 km = 36 km, long enough for a small battery to run out
   corners: [ // at: metres from the start of the lap
     { n: 'Turn 1', at: 600, len: 60, radius: 40, dir: 'right' },
     { n: 'Climbing bend', at: 1200, len: 120, radius: 120, dir: 'left' },
@@ -1067,10 +1067,10 @@ export const ENDURANCE_LOOP = {
   ],
 };
 export const ENDURANCE = {
-  id: 'endurance', n: 'Endurance', about: 'Long: five laps, 20 km. Range, brake heat, tyre wear and wasted energy add up.', tests: 'range and brakes',
+  id: 'endurance', n: 'Endurance', about: 'Long: nine laps, 36 km. Range, brake heat, tyre wear and wasted energy add up.', tests: 'range and brakes',
   maxTime: 6000,      // s: slower than this (100 minutes) is "Too slow"
   lap: ENDURANCE_LOOP.lap,
-  length: ENDURANCE_LOOP.lap * ENDURANCE_LOOP.laps + 400, // m: 20 km, then 400 m of run-off
+  length: ENDURANCE_LOOP.lap * ENDURANCE_LOOP.laps + 400, // m: 36 km, then 400 m of run-off
   finish: ENDURANCE_LOOP.lap * ENDURANCE_LOOP.laps,       // m: the finish line after the last lap
   hillHeight: 30,     // m, how high each lap climbs
   climbStart: 900,    // m into each lap, where the climb begins

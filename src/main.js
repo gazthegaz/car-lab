@@ -81,7 +81,7 @@ COLORS.forEach((col, i) => {
   b.addEventListener('click', () => { st.color = col; $$('#colors .sw').forEach(o => o.setAttribute('aria-pressed', o === b)); drawSummaryCar(); scheduleSave(); /* B16 saves */ });
   $('#colors').appendChild(b);
 });
-[1, 4, 12, 40, 100].forEach(m => { // B23: ×100 for the 20 km Endurance course
+[1, 4, 12, 40, 100].forEach(m => { // B23: ×100 for the 36 km Endurance course
   const b = document.createElement('button'); b.className = 'chip'; b.textContent = '\u00d7' + m; b.setAttribute('aria-pressed', m === st.mult);
   b.addEventListener('click', () => { st.mult = m; $$('#mults .chip').forEach(o => o.setAttribute('aria-pressed', o === b)); });
   $('#mults').appendChild(b); $('#mults').style.display = 'inline-flex'; $('#mults').style.gap = '6px';

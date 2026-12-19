@@ -60,7 +60,7 @@ test('Endurance repeats one loop: the same hill and the same corners every lap',
   const L = ENDURANCE_LOOP.lap, k = ENDURANCE_LOOP.corners[2];
   assert.equal(trackH(1500, ENDURANCE), trackH(1500 + 3 * L, ENDURANCE));
   assert.equal(cornerAt(k.at + 5 + 4 * L, ENDURANCE), 4 * ENDURANCE_LOOP.corners.length + 2);
-  assert.equal(courseLabel(ENDURANCE), 'Endurance \u00b7 20 km, 5 laps');
+  assert.equal(courseLabel(ENDURANCE), 'Endurance \u00b7 36 km, 9 laps');
 });
 
 test('the run log Result cell: three times in course order, or the ending word', () => {
@@ -77,4 +77,10 @@ test('finishAll drives a half-done Endurance run to the same end as an unbroken 
   for (let i = 0; i < 5000; i++) s.step(0.02);
   finishAll([s]);
   assert.deepEqual(s.out, on(spec, ENDURANCE).out);
+});
+
+test('Endurance is long enough that the electric quick pick with the smallest battery runs flat before the finish', () => {
+  const o = on(buildSpec(stateFor({ sys: 'ev', size: 25 })), ENDURANCE).out; // about 33 km of 36
+  assert.equal(o.kind, 'empty');
+  assert.ok(o.dist > ENDURANCE.finish / 2 && o.dist < ENDURANCE.finish, `ran out at ${(o.dist / 1000).toFixed(1)} km`);
 });
