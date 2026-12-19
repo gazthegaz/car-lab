@@ -23,7 +23,7 @@ npm test
 
 Uses Node's built-in test runner (Node 20 or newer). The tests check the physics core:
 the energy books balance, shape changes drag, regen works on the downhill,
-heavier cars heat their brakes more, cornering grip responds to weight, height and suspension, turbos lag, a hybrid's battery can run flat, the quick picks keep their old numbers, and the default car stops before the wall.
+heavier cars heat their brakes more, cornering grip responds to weight, height and suspension, turbos lag, a hybrid's battery can run flat, the quick picks keep their old numbers, wings add grip in fast bends but cost drag, and the default car stops before the wall.
 
 ## Tweak it
 
@@ -46,14 +46,16 @@ run the same car again.
 | `src/spec/chassis.js` | Spec piece: wheelbase, track and engine position; `layout(state)` (where the heavy parts sit) and the weight split, launch grip and balance |
 | `src/spec/driver.js` | Spec piece: the driver's mass and seat height |
 | `src/spec/suspension.js` | Spec piece: suspension |
-| `src/spec/aero.js` | Spec piece: aero options (empty for now) |
+| `src/spec/aero.js` | Spec piece: rear wing and aero add-ons (Cd change, downforce area ClA, the DRS flap) |
+| `src/groups/aero.js` | The Aero page's option groups (`GROUPS`) |
 | `src/groups/body.js` | Option groups for the Body page (the chassis picks), in B02a's `GROUPS` shape, plus spec sheet rows |
 | `src/sketch.js` | Drawing the body |
 | `src/tunnel.js` | Wind tunnel smoke |
 | `src/drive.js` | Test drive scene and track strip |
 | `src/bin.js` | Parts bin and spec sheet |
 | `src/hud.js` | The HUD during a drive |
-| `src/report.js` | The report: verdict, result grid, energy flow and test driver notes |
+| `src/report.js` | The report: verdict, report card, result grid, energy flow and test driver notes |
+| `src/grades.js` | The A to F report card: two hidden standard tests (90 km/h cruise, time trial), seven grades and a personality name. Pure: no DOM |
 | `src/log.js` | The run log |
 | `src/main.js` | Startup, tabs and the frame loop |
 

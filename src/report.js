@@ -1,5 +1,7 @@
 // The report after a drive: verdict, head, result grid (STATS: stat makers), energy flow and test driver notes (NOTE_RULES: (out, spec, drv) → string | null).
-import { G, TRACK, CORNER, GRIP, MASS, ASPIRATION, LAYOUT, NOTES, CHASSIS, MOUNT } from './tuning.js';
+import { G, TRACK, CORNER, GRIP, MASS, ASPIRATION, LAYOUT, NOTES } from './tuning.js';
+import { RHO, AERO_FIT } from './tuning.js'; // B05 aero
+import { CHASSIS, MOUNT } from './tuning.js'; // B13a chassis
 import { clamp } from './util.js';
 import { $, fmt } from './dom.js';
 
@@ -26,6 +28,18 @@ export const NOTE_RULES = [
   (o, c) => c.Cd > NOTES.dragHigh ? 'It feels like towing a parachute. The air piles up on the front and leaves a messy wake behind (Cd ' + c.Cd.toFixed(2) + ').'
     : c.Cd < NOTES.dragLow ? 'Very slippery shape. The air slides around it and closes up smoothly behind (Cd ' + c.Cd.toFixed(2) + ').'
     : 'Average shape for the air (Cd ' + c.Cd.toFixed(2) + '). A rounder nose and a tapered tail would cut the drag.',
+  // B05 aero: downforce at the fastest bend, the aero parts' drag bill, and how long DRS was open
+  (o, c) => {
+    if (!c.ClA) return null;
+    const i = o.cornerV.indexOf(Math.max(...o.cornerV)), v = o.cornerV[i], kg = 0.5 * RHO * c.ClA * v * v / G;
+    return v > 0 && kg >= AERO_FIT.noteKg ? 'Downforce: in ' + theCorner(i) + ' (' + fmt(v * 3.6) + ' km/h) the air pushed the car down like ' + fmt(kg) + ' kg sitting on it, for extra grip. Downforce grows with speed: at half the speed it is only a quarter.' : null;
+  },
+  (o, c) => {
+    const wh = (o.dragAero || 0) / 3600;
+    return !c.dCdAero && !c.act || Math.abs(wh) < 1 ? null : wh > 0 ? 'The wing and aero parts cost ' + fmt(wh) + ' Wh of extra air drag on this drive.'
+      : 'The aero parts saved ' + fmt(-wh) + ' Wh of air drag on this drive.';
+  },
+  (o, c) => c.act ? 'DRS: the active wing lay flat for ' + fmt(o.drsT) + ' s of the ' + fmt(o.t) + ' s drive, on the straights. It stood up again for every bend and every time the driver braked.' : null,
   (o, c) => o.maxT > NOTES.brakeHotC ? 'The brakes got scorching hot on the way down (peak ' + fmt(o.maxT) + ' \u00b0C) and started to fade. Try disc brakes, a lighter car, or regenerative braking.'
     : o.heat > o.drag * NOTES.brakeHeatShare && c.regen === 0 ? 'A lot of energy was thrown away as brake heat. A system that can regenerate would save some of it.' : null,
   (o, c) => c.regen > 0 && o.regen > 0 ? 'Regenerative braking put back ' + fmt(o.regen / 3600, 0) + ' Wh on the downhill and the stops.' : null,
@@ -96,7 +110,7 @@ const FLOW = [['Pushing through air', 'drag', '#3b8fc4'], ['Rolling the tires', 
 /* the headline: how the drive ended */
 function head(o, newBest, prevBest) {
   return {
-    stopped: o.trial ? 'Time trial: ' + fmt(o.finishT, 1) + ' s' + (newBest && prevBest !== null ? ', a new best!' : '') : 'Stopped ' + fmt(Math.max(o.left, 0)) + ' m before the wall', crash: 'Hit the wall at ' + fmt(o.vImpact * 3.6) + ' km/h',
+    stopped: o.trial ? 'Time trial: ' + fmt(o.finishT ?? 0, 1) + ' s' + (newBest && prevBest !== null ? ', a new best!' : '') : 'Stopped ' + fmt(Math.max(o.left, 0)) + ' m before the wall', crash: 'Hit the wall at ' + fmt(o.vImpact * 3.6) + ' km/h',
     empty: 'Ran out of energy after ' + fmt(o.dist) + ' m', stuck: 'Could not get up the hill (' + fmt(o.dist) + ' m)', slow: 'Took too long',
     rolled: 'Rolled over in ' + theCorner(o.corner) + ' at ' + fmt(o.vImpact * 3.6) + ' km/h', spun: 'Spun off in ' + theCorner(o.corner) + ' at ' + fmt(o.vImpact * 3.6) + ' km/h'
   }[o.kind];
@@ -112,3 +126,9 @@ export function showReport(s, { best, newBest, prevBest }) {
     '<h3 style="font-size:20px;margin-bottom:2px">Where the energy went</h3><div class="flow">' + FLOW.map(row).join('') +
     '</div><h3 style="font-size:20px;margin-bottom:2px">Test driver notes</h3><ul>' + notes(o, c, s.drv).map(n => '<li>' + n + '</li>').join('') + '</ul></div>';
 }
+
+/* The A to F report card (from grades.js reportCard): big overall letter, the car's personality, then one row per grade. */
+const chip = L => '<b class="chip-grade g' + L + '">' + L + '</b>';
+export const cardHtml = r => '<div class="rcard"><div class="rcard-top">' + chip(r.overall).replace('chip-grade', 'chip-grade big') +
+  '<div><strong>' + r.persona.n + '</strong><em>' + r.persona.hint + '</em></div></div><div class="rcard-rows">' +
+  Object.values(r.g).map(x => chip(x.letter) + '<div>' + x.line + '</div>').join('') + '</div></div>';
