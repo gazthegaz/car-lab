@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| Status | ready |
+| Status | in progress (brief/B15-compare-builds) |
 | Depends on | B12a and B12b: `src/trace.js`, the energy bars in `report.js` and the run log. B10 (the report card). B16 (saving builds): `applyBuild`, `builds.js` and saved cars as a source, so start this after B16 merges. B18 (layout and phone polish) owns the page order, so this brief adds its page at the end of the Test half |
 | Check | npm test, and Verify in the browser at 1280 px and 375 px, in light and dark. No physics change, so no full review |
 
