@@ -5,7 +5,7 @@ import { drive, makeSpec, relErr, DEFAULTS } from './helpers.js';
 import { Sim, buildSpec, trackH, cornerAt } from '../src/sim.js';
 import { stateFor } from '../src/builds.js';
 import { TRACK, TRACKS, SPEEDWAY, ENDURANCE, ENDURANCE_LOOP } from '../src/tuning.js';
-import { resultCell, courseNote, courseLabel, finishAll } from '../src/courses.js';
+import { resultCell, courseNote, courseLabel, finishAll, keepPace } from '../src/courses.js';
 
 const drv = { boldness: DEFAULTS.boldness, skill: DEFAULTS.skill };
 const on = (spec, T, trial = true) => { const s = new Sim(spec, trial ? Infinity : DEFAULTS.vc / 3.6, null, drv, T); while (!s.done) s.step(0.02); return s; };
@@ -83,4 +83,13 @@ test('Endurance is long enough that the electric quick pick with the smallest ba
   const o = on(buildSpec(stateFor({ sys: 'ev', size: 25 })), ENDURANCE).out; // about 33 km of 36
   assert.equal(o.kind, 'empty');
   assert.ok(o.dist > ENDURANCE.finish / 2 && o.dist < ENDURANCE.finish, `ran out at ${(o.dist / 1000).toFixed(1)} km`);
+});
+
+test('keepPace: all three courses finish on the same step, with the same results as driving each on its own', () => {
+  const c = buildSpec(stateFor({})), make = () => TRACKS.map(T => new Sim(c, Infinity, null, drv, T));
+  const sims = make(); let n = 0;
+  while (!sims[0].done) { keepPace(sims); n++; if (!sims[0].done) assert.ok(sims.slice(1).every(s => !s.done), 'a long course finished before the Hill circuit'); }
+  assert.ok(sims.every(s => s.done));
+  const alone = make(); finishAll(alone);
+  sims.forEach((s, i) => assert.equal(s.out.finishT, alone[i].out.finishT));
 });

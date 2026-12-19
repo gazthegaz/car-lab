@@ -14,6 +14,7 @@ import { buildSummary, drawSummaryCar } from './summary.js';
 import { updateHud, resetSim } from './hud.js';
 import { courseDone } from './log.js'; // B23: each course's Sim reports here; the Hill circuit's logs the run
 import { TRACKS } from './tuning.js'; // B23
+import { keepPace } from './courses.js'; // the long courses keep pace with the Hill circuit
 import { shelfSeen, wireShelf } from './shelf.js'; // B11 trophy shelf
 import { startCar, scheduleSave, wireSaves } from './saves.js'; // B16 saves
 import { wireChallenges } from './challengeview.js'; // B17 challenges
@@ -81,7 +82,7 @@ COLORS.forEach((col, i) => {
   b.addEventListener('click', () => { st.color = col; $$('#colors .sw').forEach(o => o.setAttribute('aria-pressed', o === b)); drawSummaryCar(); scheduleSave(); /* B16 saves */ });
   $('#colors').appendChild(b);
 });
-[1, 4, 12, 40, 100].forEach(m => { // B23: ×100 for the 36 km Endurance course
+[1, 4, 12, 40, 100].forEach(m => { // B23: ×100 sim speed
   const b = document.createElement('button'); b.className = 'chip'; b.textContent = '\u00d7' + m; b.setAttribute('aria-pressed', m === st.mult);
   b.addEventListener('click', () => { st.mult = m; $$('#mults .chip').forEach(o => o.setAttribute('aria-pressed', o === b)); });
   $('#mults').appendChild(b); $('#mults').style.display = 'inline-flex'; $('#mults').style.gap = '6px';
@@ -107,7 +108,7 @@ function frame(now) {
   const sims = app.sims; // B23: one per course
   if (sims.some(s => !s.done)) {
     acc += dt * st.mult; let n = 0;
-    while (acc >= 0.02 && n < 1500 && sims.some(s => !s.done)) { for (const s of sims) if (!s.done) s.step(0.02); acc -= 0.02; n++; }
+    while (acc >= 0.02 && n < 1500 && sims.some(s => !s.done)) { keepPace(sims, 0.02); acc -= 0.02; n++; } // Speedway and Endurance keep pace with the Hill circuit
     if (acc > 1) acc = 0;
     updateHud();
   }

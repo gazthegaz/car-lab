@@ -1,7 +1,7 @@
 // B23 (three courses), pure: no DOM. Every test drive runs the car on all of TRACKS at once (Hill circuit, Speedway, Endurance).
 // courseLabel(T), ending(o), slim(o), resultCell(outs, trial, hillDelta), courseTable(outs, c), courseNote(T, o, hill, c, drv), runAll(c, vt, drv).
 // outs: one Sim.out per course in TRACKS order (undefined while that course is still driving).
-import { TRACKS, COURSE_NOTES } from './tuning.js';
+import { TRACKS, COURSE_NOTES, PACE } from './tuning.js';
 import { Sim } from './sim.js';
 import { VERDICT, labRun } from './report.js';
 import { fmt } from './dom.js';
@@ -73,6 +73,17 @@ export function courseNote(T, o, hill, c, drv) {
 
 /* drives every unfinished Sim to its end at once (a reset or part change mid-run: the courses still running land in their row). sims: [Sim, …] */
 export function finishAll(sims, dt = 0.02) { for (const s of sims) while (!s.done) s.step(dt); }
+
+/* One sim step for the whole race. sims[0] (the Hill circuit) takes one step; every other course steps until it is
+   as far through its course as the Hill circuit car is (a share of the course length), so all three finish together.
+   Once the Hill circuit is done the others are driven to their end. Each course's own clock (s.t) is still its real race time. */
+export function keepPace(sims, dt = 0.02) {
+  const lead = sims[0];
+  if (!lead.done) lead.step(dt);
+  if (lead.done) return finishAll(sims, dt);
+  const share = lead.x / lead.track.length;
+  for (const s of sims.slice(1)) for (let n = 0; !s.done && s.x / s.track.length < share && n < PACE.maxSteps; n++) s.step(dt);
+}
 
 /* every course, driven to the end: [Sim.out, …] in TRACKS order (tests and quick checks; the app steps them in its frame loop) */
 export function runAll(c, vt, drv, dt = 0.02) {

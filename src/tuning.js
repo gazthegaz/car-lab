@@ -1086,3 +1086,10 @@ export const COURSE_NOTES = {
   brakeHotterC: 60, // °C: Endurance brakes this much hotter than on the Hill circuit get a note
 };
 
+
+/* Keeping pace (three courses at once): the Speedway and Endurance cars are stepped faster, so each is as far
+   through its course (as a share of its length) as the Hill circuit car is, and all three finish together.
+   Their clocks still show the real race time. */
+export const PACE = {
+  maxSteps: 20000, // most extra sim steps one course may take in one frame (a stuck car can't freeze the page)
+};
