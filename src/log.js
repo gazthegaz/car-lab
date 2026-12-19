@@ -25,6 +25,10 @@ export function logRun(s) {
   // the inputs this row shows, as shown (so "changed" means a change you can see)
   o.row = { sys: c.name, Cd: c.Cd.toFixed(2), m: fmt(c.m) + ' kg', cost: money(c.cost), mode: o.trial ? 'Time trial' : fmt(s.vt * 3.6) + ' km/h', drv: fmt(s.drv.boldness * 100) + '% \u00b7 ' + skillWord(s.drv.skill),
     whkm: o.dist >= LOG.minWhkmM ? Math.round(o.whkm) : null, time: o.trial && o.kind === 'stopped' ? Number(o.finishT.toFixed(1)) : null };
+  // the two hidden standard tests (the ones the report card, badges and challenges use), so every row has a lap time and a 90 km/h Wh per km
+  const T = o.card.tests;
+  o.row.lap = T.trial.kind === 'stopped' ? Number(T.trial.finishT.toFixed(1)) : null; o.row.lapKind = T.trial.kind;
+  o.row.std = T.cruise.dist >= LOG.minWhkmM ? Math.round(T.cruise.whkm) : null;
   const was = st.log[st.log.length - 1]?.row ?? null;
   const same = [...st.log].reverse().find(p => p.trial === o.trial)?.row ?? null; // the last run in the same mode
   const input = k => '<td' + (was ? ' class="' + (was[k] === o.row[k] ? 'same' : 'chg') + '"' : '') + '>' + o.row[k] + '</td>';
@@ -32,9 +36,12 @@ export function logRun(s) {
   const tr = document.createElement('tr');
   tr.innerHTML = '<td>' + (st.log.length + 1) + '</td>' + input('sys') + input('Cd') + input('m') + input('cost') + input('mode') +
     '<td data-whkm="' + (o.row.whkm ?? '') + '">' + (o.row.whkm === null ? '\u2013' : fmt(o.row.whkm) + delta(o.row.whkm, same?.whkm, 0)) + '</td><td>' + fmt(o.maxT) + ' \u00b0C</td>' + input('drv') +
-    '<td data-time="' + (o.row.time ?? '') + '">' + (o.row.time === null ? VERDICT[o.kind] : fmt(o.row.time, 1) + ' s' + delta(o.row.time, same?.time, 1)) + '</td><td class="grade g' + o.card.overall + '">' + o.card.overall + '</td>' + pinCell(st.log.length + 1); // B15 compare: the Pin cell
+    '<td data-time="' + (o.row.time ?? '') + '">' + (o.row.time === null ? VERDICT[o.kind] : fmt(o.row.time, 1) + ' s' + delta(o.row.time, same?.time, 1)) + '</td>' +
+    '<td data-lap="' + (o.row.lap ?? '') + '">' + (o.row.lap === null ? VERDICT[o.row.lapKind] : fmt(o.row.lap, 1) + ' s' + delta(o.row.lap, was?.lap, 1)) + '</td>' +
+    '<td data-std="' + (o.row.std ?? '') + '">' + (o.row.std === null ? '\u2013' : fmt(o.row.std) + delta(o.row.std, was?.std, 0)) + '</td>' +
+    '<td class="grade g' + o.card.overall + '">' + o.card.overall + '</td>' + pinCell(st.log.length + 1); // B15 compare: the Pin cell
   $('#log').prepend(tr); st.log.push(o);
-  markBest('whkm'); markBest('time');
+  markBest('whkm'); markBest('time'); markBest('lap'); markBest('std');
   const prevBest = st.best, newBest = o.trial && o.kind === 'stopped' && (prevBest === null || o.finishT < prevBest);
   if (newBest) st.best = o.finishT;
   showReport(s, { best: st.best, newBest, prevBest, prev: st.log[st.log.length - 2] ?? null, prevN: st.log.length - 1 });
