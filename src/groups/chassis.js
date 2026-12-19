@@ -44,8 +44,9 @@ export const GROUPS = [
       if (m !== mountKey(st)) setPick(st, 'mount', m);
     },
     // always a line (groupHtml prints whatever note returns): which wheels push, and with AWD, how
-    note: (c, st) => c.awd ? 'All-wheel drive (4WD) sends some push to every wheel, whichever position the ' + (powerPicks(st).type === 'h2' ? 'motor is in: a second small motor drives the other axle.' : 'engine is in: an extra shaft and a small gearbox at the other axle carry it.')
-      : MOUNT[c.mount].drive === 'all' ? 'Twin motors: all four wheels push.' : 'Only the ' + (MOUNT[c.mount].drive === 'front' ? 'front' : 'back') + ' wheels push.' },
+    note: (c, st) => { const d = driveKey(st), type = powerPicks(st).type;
+      return d === 'all' && type !== 'ev' ? 'All-wheel drive (4WD) sends some push to every wheel, whichever position the ' + (type === 'h2' ? 'motor is in: a second small motor drives the other axle.' : 'engine is in: an extra shaft and a small gearbox at the other axle carry it.')
+      : d === 'all' ? 'Twin motors: all four wheels push.' : 'Only the ' + (d === 'front' ? 'front' : 'back') + ' wheels push.'; } },
 ];
 
 /* B21: the engine or motor position that drives these wheels ('front' or 'rear'): the one in use if it already does,
