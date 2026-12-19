@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| Status | in review |
+| Status | done 2026-12-19, merged fac8b0a |
 | Depends on | B01b (`src/spec/brakes.js`), B02a (`GROUPS`), B04 (wheels and tyres) |
 | Check | npm test, Verify in the browser. Small physics change (per-brake fade start), no full review needed |
 
