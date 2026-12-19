@@ -161,6 +161,14 @@ The page lives on the **group, not the table entry**. One table can feed two gro
 
 Ten tabs, as listed. Wind tunnel stays page 9. The delta labels show on every option button.
 
+**Affordances** (the author, 2026-12-19: "affordances are good, and that is clickable should look clickable"). Every control must look pressable or draggable:
+- buttons and chips get a visible border, a fill, a hover/press state and a pointer cursor;
+- sliders get a real thumb;
+- tabs look like tabs;
+- the Customise expander shows a clear chevron and reads as a button.
+
+Nothing clickable may look like plain text, and nothing that isn't clickable may look like a button. Add it to Acceptance: check every page at 375 px and 1280 px.
+
 ## Questions
 
 - **Ten tabs is a lot. Group them more?** Default: no. One numbered strip with Build and Test labels, plus Next buttons, teaches the order and keeps everything one tap away.
