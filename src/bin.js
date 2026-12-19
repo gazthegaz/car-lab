@@ -10,6 +10,7 @@ import { skillWord } from './report.js';
 import { PAGES, GROUPS, pageGroups, groupHtml, groupDeltas, pickEntry, setPath } from './pages.js';
 import { refreshSummary } from './summary.js';
 import { resnap } from './sketch.js';
+import { scheduleSave } from './saves.js'; // B16 saves
 
 /* axlesPx: where the chassis axles are on the drawing stage (B13b) */
 export function setBody(px, axlesPx) {
@@ -69,6 +70,7 @@ function renderOutputs(id, c) {
 /* live: a slider is being dragged, so don't redraw the page's buttons */
 export function refreshSpec(live) {
   if (!st.info) return;
+  scheduleSave(); // B16 saves: autosave a moment after the last change
   if (!live && resnap()) return; // B13b: the parts changed, so the body was snapped again from the kid's own line (that refreshed everything)
   const c = spec(), v = st.vc / 3.6;
   refreshSummary(c);
