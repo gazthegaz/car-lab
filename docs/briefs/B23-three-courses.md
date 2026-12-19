@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| Status | ready (start after B22, tyre load, merges: both touch `src/sim.js`) |
+| Status | in progress (brief/B23-three-courses) |
 | Depends | everything merged; B22 |
 | Owns | `TRACKS` in `src/tuning.js` (the current `TRACK` becomes one entry), the stacked course strips, `src/courses.js` (new, pure: course helpers), `test/courses.test.js` (new) |
 
