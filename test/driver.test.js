@@ -73,3 +73,7 @@ test('less skilled drivers brake later for the wall', () => {
   assert.equal(learner.kind, 'stopped');
   assert.ok(learner.left < pro.left, `learner ${learner.left} m vs pro ${pro.left} m from the wall`);
 });
+
+test('the run remembers how close it came to tipping', () => {
+  assert.ok(drive({}).out.maxTip > 0);
+});

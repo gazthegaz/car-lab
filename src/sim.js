@@ -199,7 +199,8 @@ export class Sim {
     if (ci >= 0) { this.cornerV[ci] = Math.min(this.cornerV[ci], vn); this.lastCorner = ci; }
     // tyres can only push sideways as hard as their grip allows; past the tip limit the car rolls
     this.tipUse = Math.min(alat, aLatV) / aTipV;
-    this.drs = open; if (open) this.drsT += dt; this.dfMax = Math.max(this.dfMax, Fdf); // B05 aero this.maxTip = Math.max(this.maxTip, this.tipUse);
+    this.drs = open; if (open) this.drsT += dt; this.dfMax = Math.max(this.dfMax, Fdf); // B05 aero
+    this.maxTip = Math.max(this.maxTip, this.tipUse);
     const Qh = Ffric * vm * dt; this.heat += Qh;
     const rm = Freg * vm * dt; this.regenMech += rm; const rg = rm * c.regen; this.regenGain += rg;
     if (c.mot) {
