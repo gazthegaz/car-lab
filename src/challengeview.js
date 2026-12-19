@@ -23,6 +23,8 @@ const lowFirst = t => t.charAt(0).toLowerCase() + t.slice(1);
 const starRow = n => '<span class="chstars" aria-label="' + n + ' of 3 stars">' + [0, 1, 2].map(i => '<b class="' + (i < n ? 'on' : '') + '" aria-hidden="true">' + (i < n ? '\u2605' : '\u2606') + '</b>').join('') + '</span>';
 /* "114.6 s", "2.43 points" */
 const show = (ch, v) => fmt(v, ch.dp ?? 0) + ' ' + ch.unit;
+/* a star cut: "118 s", "2.4 points" (no extra zeros) */
+const cut = (ch, v) => v.toLocaleString(undefined, { maximumFractionDigits: ch.dp ?? 0 }) + ' ' + ch.unit;
 const TEST = { trial: 'the time trial', cruise: 'the ' + GRADES.cruiseKmh + ' km/h cruise', both: 'both tests' };
 const rulesOf = ch => ch.keep.map(k => sayOf(k, { lab: labCost() }));
 
@@ -37,7 +39,7 @@ function drawBanner() {
   if (!ch) { el.innerHTML = ''; return; }
   const n = saved.done[ch.id]?.stars ?? 0;
   el.innerHTML = '<span class="chb-what"><span aria-hidden="true">' + ch.icon + '</span> <b>' + esc(ch.n) + '</b>' + (n ? ' ' + starRow(n) : '') +
-    ' \u00b7 ' + esc(lowFirst(ch.goal)) + (ch.keep.length ? ' \u00b7 keep: ' + esc(rulesOf(ch).map(lowFirst).join('; ')) : '') + '</span>' +
+    ' \u00b7 ' + esc(lowFirst(ch.goal)) + (ch.keep.length ? ' \u00b7 ' + esc(rulesOf(ch).map(lowFirst).join(' \u00b7 ')) : '') + '</span>' +
     '<span class="chb-btns"><button type="button" class="linkbtn" data-ch="open">Challenges</button><button type="button" class="linkbtn" data-ch="stop">Stop challenge</button></span>';
 }
 
@@ -87,12 +89,12 @@ export function challengeResult(s) {
   const rec = record(ch, was, res, today(), carLine(s.c)); // stars and the best only go up
   if (rec) saved.done[ch.id] = rec;
   put(); drawBanner(); refreshButton();
-  const goal = show(ch, ch.stars[0]), on = ' on ' + TEST[ch.test] + '.';
+  const goal = cut(ch, ch.stars[0]), on = ' on ' + TEST[ch.test] + '.';
   let h;
   if (res.pass) {
     const next = ch.stars[res.stars];
     h = '<strong>Challenge passed! ' + starRow(res.stars) + '</strong><p>' + ch.icon + ' ' + esc(ch.n) + ': ' + esc(show(ch, res.score)) + ' (goal ' + esc(goal) + ')' + on +
-      (next !== undefined ? ' Next star at ' + esc(show(ch, next)) + '.' : ' All three stars!') + '</p>';
+      (next !== undefined ? ' Next star at ' + esc(cut(ch, next)) + '.' : ' All three stars!') + '</p>';
     const best = saved.done[ch.id];
     if (best.stars > res.stars || best.best !== res.score) h += '<p class="chsub">Your best: ' + starRow(best.stars) + ' ' + esc(show(ch, best.best)) + '.</p>';
   } else {
