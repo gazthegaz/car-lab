@@ -26,8 +26,10 @@ test('badges: Roly-poly, a truck on slick tyres with a bold driver rolls over', 
   assert.ok(checkBadges(record({ body: 'truck', tire: 'slick', boldness: 1.0 })).includes('roly'));
 });
 
-test('badges: Cheap and fast (wedge, gasoline, grippy, race, small wheels)', () => {
-  assert.ok(checkBadges(record({ body: 'wedge', sys: 'gas', tire: 'grip', susp: 'race', wheel: 's' })).includes('cheapFast'));
+// B13b: the wedge got a cabin (heavier, and its nose snaps up over a front engine), so this recipe moved to the sedan with a small turbo
+test('badges: Cheap and fast (sedan, 2.0 L small turbo, grippy, sport springs, small wheels)', () => {
+  const power = { type: 'ice', fuel: 'gasoline', L: 2.0, layout: 'i4', asp: 'turboS', tune: 'road', gearbox: 'manual5' };
+  assert.ok(checkBadges(record({ body: 'sedan', sys: 'gas', power, tire: 'grip', susp: 'sport', wheel: 's' })).includes('cheapFast'));
 });
 
 test('badges: Luxury liner, a truck with a big V8 hybrid and comfort springs, costs $150,000 or more and rides like a sofa', () => {
