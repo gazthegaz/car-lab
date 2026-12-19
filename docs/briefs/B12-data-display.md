@@ -193,6 +193,10 @@ To keep conflicts small, do items 1–5 first (`sim.js`, `trace.js`, `report.js`
 7. Dark theme: all colours and labels are readable. 375 px: the trace, bars and scale fit.
 8. The console has no errors.
 
+## Author's choices (2026-12-19)
+
+Show both the real-world ranges and the lab sedan. Colour the speed line by braking and regen. Build it as two implementers: **B12a** (the speed trace and energy bars) and **B12b** (the rest).
+
 ## Questions
 
 - **Real-world bands, or the lab sedan only?** Default: both. The lab sedan is the fair comparison (the same course); the bands connect it to real cars. One muted sentence explains why lab numbers are higher.
