@@ -848,3 +848,13 @@ export const SCREEN = {
   labelPx: 11,          // px, the drive scene, track strip and speed trace keep their small labels at least this big on screen
   thinLabelsPx: 560,    // px, a speed trace narrower than this on screen labels only the slowest corner (the strip shows every other corner number)
 };
+
+/* ---------- B16 saves: autosave and "My cars" ---------- */
+export const SAVES = {
+  slots: 6,       // how many cars fit in "My cars"
+  autoMs: 800,    // ms: after you stop changing things, the car is saved this long later (0.8 s)
+  nameMax: 30,    // the longest name a saved car can have, in letters
+  roundPx: 10,    // a drawing's points are kept to 1/10 of a stage pixel (1 mm), so a saved car stays small
+  picW: 160, picH: 64, // px, the little picture of each saved car
+  undoMs: 10000,  // ms: after Start over, the Undo button waits 10 s (or until you change something)
+};

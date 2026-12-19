@@ -14,6 +14,7 @@ import { buildSummary, drawSummaryCar } from './summary.js';
 import { updateHud, resetSim } from './hud.js';
 import { logRun } from './log.js';
 import { shelfSeen, wireShelf } from './shelf.js'; // B11 trophy shelf
+import { startCar, scheduleSave, wireSaves } from './saves.js'; // B16 saves
 
 /* ---------- the page nav ---------- */
 const shown = () => PAGES.filter(p => pageShown(p));
@@ -63,6 +64,7 @@ window.addEventListener('hashchange', () => showPage(location.hash.slice(1)));
 Object.entries(PRESETS).forEach(([k, v]) => {
   const b = document.createElement('button'); b.className = 'chip'; b.textContent = v.n; b.setAttribute('aria-pressed', k === 'sedan');
   b.addEventListener('click', () => {
+    st.preset = k; // B16 saves
     const was = st.chassis.wb, wb = v.wb || 'medium';
     $$('#presets .chip').forEach(o => o.setAttribute('aria-pressed', o === b)); st.chassis.wb = st.chassis.bodyWb = wb; setStroke(presetPx(k)); // B13b: presets go through the snap too
     if (wb !== was) $('#sketchNote').insertAdjacentHTML('beforeend', ' <b>The ' + v.n.toLowerCase() + ' body brings a ' + CHASSIS.wb[wb].n.toLowerCase() + ' wheelbase.</b> Change it on the <a href="#chassis">Chassis page</a>.'); // B18 layout: the one pick that writes to an earlier page says so
@@ -71,7 +73,7 @@ Object.entries(PRESETS).forEach(([k, v]) => {
 });
 COLORS.forEach((col, i) => {
   const b = document.createElement('button'); b.className = 'sw'; b.style.background = col; b.setAttribute('aria-label', 'Paint ' + (i + 1)); b.setAttribute('aria-pressed', i === 0);
-  b.addEventListener('click', () => { st.color = col; $$('#colors .sw').forEach(o => o.setAttribute('aria-pressed', o === b)); drawSummaryCar(); });
+  b.addEventListener('click', () => { st.color = col; $$('#colors .sw').forEach(o => o.setAttribute('aria-pressed', o === b)); drawSummaryCar(); scheduleSave(); /* B16 saves */ });
   $('#colors').appendChild(b);
 });
 [1, 4, 12, 40].forEach(m => {
@@ -112,6 +114,6 @@ buildSummary();
 wireShelf();
 buildNav();
 PAGES.forEach(p => buildPage(p.id));
-setStroke(presetPx('sedan')); // B13b: the starting body, snapped to the hard points
+wireSaves(); startCar(); // B16 saves: the autosaved car, or the default car (the body snapped to the hard points, B13b)
 showPage(location.hash.slice(1) || shown()[0].id); // B18 layout: the app opens on page 1 (Power); old #body links still work
 requestAnimationFrame(frame);

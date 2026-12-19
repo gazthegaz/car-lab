@@ -34,6 +34,7 @@ One file for what isn't code: what's waiting on the author, what's next, the dec
    - mobile polish under 500 px.
    - Author, 2026-12-19: the page order makes you go back and forth, and the trophy shelf belongs on the side. Folded into B18 (layout and phone polish).
    - Author, 2026-12-19: edit the body like a whiteboard tool (drag dots, double-click to add, right-click to remove). Brief B19 (edit the body).
+   - Author, 2026-12-19: a reset button (folded into B16, save builds); challenges stay separate from badges (B17 as written); prices against the market (B20, the M3 at about $90k as one anchor); all-wheel drive for every power type (B21, after B18); hp and lb·ft added beside kW and N·m (349c2bc).
 
 The design proposal for items 1–3, with tables and formulas, is in `docs/proposals/config-design.md`. Prototype code is in `docs/proposals/engine-proto/`.
 

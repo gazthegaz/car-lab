@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| Status | ready |
+| Status | done 2026-12-19, merged e03e0c7 |
 | Depends on | B11 (badges): its try/catch storage pattern. B13b (snapping): `st.stroke`. B12b: the lab sedan, which this brief fixes. Runs beside B14 (what-if) and B18 (layout and phone polish); B15 (compare) and B17 (challenges) build on it |
 | Check | npm test, and Verify in the browser at 1280 px and 375 px, including a private window. No physics change, so no full review |
 
@@ -80,7 +80,17 @@ It also gives later briefs one safe way to load a whole car: B17 needs it for a 
   - Shown as text, never as HTML: escape it like `shelf.js` does.
 - **Delete:** a `confirm('Delete "…"? This can\'t be undone.')`.
 - **Load:** a `confirm('Load "…"? Your current car will be replaced. Save it first if you want to keep it.')`, then `applyBuild`. The dialog closes, and the app goes to the first page.
-- **"Start again with the lab sedan"**, a small link at the bottom with a `confirm()`: `applyBuild(DEFAULTS)`.
+- ~~"Start again with the lab sedan" link in the dialog~~: replaced by **Start over** (section 6), kept apart from My cars.
+
+### 6. Start over (added mid-build at the author's request)
+
+With autosave, a reload no longer gives a fresh car, so the car summary gets a **Start over** button beside My cars.
+
+- It loads `DEFAULTS` through `applyBuild` (the drawn stroke goes, the default sedan comes back): the same spec and drive as a first visit.
+- It keeps the saved slots, the badges and the run log.
+- One `confirm('Start over with the default car? Your saved cars stay.')`.
+- An **Undo** button then brings back the car from just before, for `SAVES.undoMs` (10 s) or until the next change.
+- A 44 px ghost button: a button, but not a primary one.
 - Every button is a real button: at least 44 px tall on a phone, with a hover and a pressed state.
 
 ## Not in scope
@@ -143,6 +153,13 @@ B18 (layout and phone polish) also edits `main.js` and `summary.js`. Keep these 
 8. At 375 px the dialog fits, there are 2 cards across, the buttons are at least 44 px tall, and nothing scrolls sideways. Dark theme is readable. The console has no errors.
 
 ## Questions (the implementer takes the defaults)
+
+- **Implementer's choices:**
+  - *"Start over" or "New car"?* Start over: it gives back the same default sedan, not a blank, so "new car" would promise something else.
+  - *The dialog's "Start again with the lab sedan" link?* Dropped, so there's one reset, kept apart from My cars.
+  - *Drawn bodies are rounded to 0.1 px when drawn*, not only when saved, so a reload gives exactly the same numbers.
+  - *`stateFor({ preset: 'truck' })` keeps the default medium wheelbase*: it loads, it doesn't click the chip. Pass `chassis` too for the truck's long one.
+  - *Card pictures* swap the build's paint and wheels into `st` for a moment, because `drawCar` reads them from `st` (no change to `draw.js`).
 
 - **How many slots?** Default: 6 (`SAVES.slots`).
 - **Store the picture as an image?** Default: no. Draw it from the build when the dialog opens, so storage stays small and the picture always matches today's drawing code.

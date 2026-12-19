@@ -43,6 +43,7 @@ export function buildSummary() {
         '<div class="legend"><span><b style="background:var(--e-air)"></b>air</span><span><b style="background:var(--e-roll)"></b>tyres</span></div>' +
       '</details>' +
       '<a class="btn go" href="#drive">Test drive \u2192</a>' +
+      '<div class="mycars"><button class="btn ghost" id="myCars" type="button">My cars</button><button class="btn ghost" id="startOver" type="button">Start over</button><button class="btn ghost" id="undoOver" type="button" hidden>Undo</button></div>' + // B16 saves: the #saves dialog, Start over and its Undo (src/saves.js)
       '<section id="shelf" class="shelf" aria-label="Trophies"></section>' + // B18 layout: the trophies, under the summary (wide) or in the sheet (phone)
     '</div>';
   pic = hi($('#sumPic'), SUMMARY.picW, SUMMARY.picH);
