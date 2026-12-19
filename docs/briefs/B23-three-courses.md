@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| Status | in review (brief/B23-three-courses) |
+| Status | done 2026-12-19, merged 23ac9a8 |
 | Depends | everything merged; B22 |
 | Owns | `TRACKS` in `src/tuning.js` (the current `TRACK` becomes one entry), the stacked course strips, `src/courses.js` (new, pure: course helpers), `test/courses.test.js` (new) |
 

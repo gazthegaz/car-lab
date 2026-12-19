@@ -72,3 +72,4 @@ Builds Car Lab for their kids, and maybe later other kids, as edutainment about 
 - B05 (aero), B10 (report card), B04 (wheels and tyres), B03 (suspension), B07 (stability control, cage, comfort): 2026-12-19. Follow-ups for B02a or later: price rows for aero, chassis and extras; the Safety grade should read the roll cage (spec.safety).
 - B01b (split the code), 2026-12-19. Contracts are in README. Later: the Race tune note quotes the whole engine's cost.
 - B01c (hybrid fixes), 2026-12-19, ebd42f6. Hybrid battery C-rate 320. Later: the spec sheet doesn't show the C-rate cap on power and 0–100 for tiny-battery hybrids.
+- 2026-12-19: B22 (tyre load everywhere) and B23 (three courses at once) merged. Author to judge: Endurance 20 km vs 35 km (small batteries cannot run out at 20), the Big V8 stops 1 m from the wall on Endurance, x4 Endurance takes about 2.4 min.
