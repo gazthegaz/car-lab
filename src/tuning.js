@@ -10,6 +10,13 @@ export const G = 9.81;      // gravity, m/s²
 export const RHO = 1.2;     // air density, kg/m³ (sea level, about 20 °C)
 export const KWH = 3.6e6;   // joules in one kilowatt-hour (fixed, don't change)
 
+/* ---------- How the sim counts ---------- */
+export const SIM = {
+  storeEmpty: 1e-6,  // J: a fuel tank or battery with less than this left counts as empty (a millionth of a joule)
+  t100Cap: 60,       // s: the spec sheet gives up on 0 to 100 km/h after this long ("never gets there")
+  t100Step: 0.01,    // s: the spec sheet's 0 to 100 km/h counts time in steps this small
+};
+
 /* ---------- The test track ----------
    Flat start, a smooth hill up, a flat top, a smooth hill down, then a wall.
    Ten corners on the way, like a (much simpler) racing circuit. */
@@ -200,6 +207,9 @@ export const ENGINE = {
 };
 
 /* Cylinders and layout. count = cylinders, mass = extra kg for this shape of block,
+   powerMul = power times this (more, smaller cylinders can rev higher),
+   effMul = efficiency times this (more cylinders rub more, so they waste a bit more fuel),
+   cost = extra $ for this shape of block,
    dh = how much higher (+) or lower (−) the engine sits, m. Lower helps cornering.
    ride = smoothness added to the ride comfort stars. sound = what it sounds like. */
 export const LAYOUT = {
@@ -223,7 +233,8 @@ export const FUEL = {
 
 /* Aspiration: how air gets into the engine. More air means more fuel can burn, so more power.
    A turbo is spun by the exhaust, so it needs speed before it wakes up: below boostV (m/s of road speed)
-   you only get the no-turbo engine, rising to full boost at boostV. That is turbo lag. */
+   you only get the no-turbo engine, rising to full boost at boostV. That is turbo lag.
+   mass = extra kg for the turbo or blower and its pipes, cost = extra $. */
 export const ASPIRATION = {
   na: { n: 'Normal', powerMul: 1.0, forceMul: 1.0, effMul: 1.0, boostV: 0, mass: 0, cost: 0, hint: 'Breathes on its own. Simple, and the power comes instantly.' },
   turboS: { n: 'Small turbo', powerMul: 1.35, forceMul: 1.15, effMul: 1.05, boostV: 8, mass: 10, cost: 1200, hint: 'The exhaust spins a fan that blows in more air. Wakes up by about 30 km/h.' },
@@ -234,6 +245,7 @@ export const ASPIRATION = {
 
 /* Tune: how hard the engine is built to work.
    revMul = more revs, more power. boostMul = how much harder the turbo or blower blows.
+   effMul = efficiency times this (a hard-working engine burns fuel less carefully).
    costMul multiplies the whole engine's price: race engines are hand-built from exotic metals. */
 export const TUNE = {
   road: { n: 'Road', revMul: 1.0, boostMul: 1.0, effMul: 1.0, costMul: 1, hint: 'Built to last for years and sip fuel.' },
@@ -241,7 +253,9 @@ export const TUNE = {
   race: { n: 'Race', revMul: 2.6, boostMul: 1.93, effMul: 0.85, costMul: 120, hint: 'A screaming race engine: revs about 2½ times higher and boosts much harder. Huge power, thirsty, and costs more than a house.' },
 };
 
-/* Gearbox. shifts = gear changes on the way to 100 km/h, shiftTime = seconds lost in each change. */
+/* Gearbox. shifts = gear changes on the way to 100 km/h, shiftTime = seconds lost in each change.
+   mass = kg of gearbox, cost = $, forceMul = push times this (a short first gear pushes harder),
+   effMul = efficiency times this (gears and oil pumps waste a little). */
 export const GEARBOX = {
   manual5: { n: '5-speed manual', mass: 20, forceMul: 1.0, effMul: 1.0, shifts: 2, shiftTime: 0.35, cost: 1200, hint: 'Light, cheap and efficient. Changing gear by hand is slow.' },
   auto8: { n: '8-speed automatic', mass: 45, forceMul: 1.1, effMul: 0.97, shifts: 3, shiftTime: 0.2, cost: 3000, hint: 'A short first gear for a strong start. Heavy, and its oil pump costs a little energy.' },
@@ -256,27 +270,36 @@ export const GEARBOX = {
 export const HYBRID = {
   motorMin: 10, motorMax: 400,   // kW, the motor power slider
   battMin: 0.5, battMax: 20,     // kWh, the battery size slider
-  motorF: 550.6,                 // N of push per √kW: a 100 kW motor pushes about 5,500 N
+  motorF: 550.6,                 // N of push per √kW: a 100 kW motor pushes about 5,500 N (calibrated so the one-click Hybrid gives its old numbers)
   motorMass: 8, motorMassPerKW: 0.2, // kg, plus kg per kW
   motorCost: 500, motorCostPerKW: 40, // $, plus $ per kW
   motorEff: 0.9,                 // share of the battery's energy that reaches the wheels
   regen: 0.6,                    // share of the braking the motor catches that ends up in the battery
   battMk: 30,                    // kg per kWh: small hybrid batteries are built to give power fast, so they're heavy for their size
   battCost: 800,                 // $ per kWh
-  extraMass: 36.6,               // kg, inverter, wiring and cooling
-  extraCost: 2420,               // $, inverter, wiring and cooling
+  extraMass: 36.6,               // kg, inverter, wiring and cooling (calibrated so the one-click Hybrid gives its old numbers)
+  extraCost: 2420,               // $, inverter, wiring and cooling (calibrated so the one-click Hybrid gives its old numbers)
+  /* kW the battery can give for each kWh it stores (its "C-rate", per hour). The motor can never be
+     stronger than battery kWh × cRate, so a tiny battery can't feed a huge motor.
+     Race hybrid batteries are built to empty fast: an F1 battery holds only about 1.1 kWh but feeds
+     a 350 kW motor, about 320 times its size each hour. 320 lets both F1-style presets keep their motors
+     (1.1 kWh × 320 = 352 kW). A road car's battery manages only about 5 (see BATTERY). */
+  cRate: 320,
   acc: 0.5,                      // kW, pumps and computers
   tankMul: 100 / 140,            // the tank is smaller than a plain engine car's
   storeH: 0.4,                   // m, height of the fuel tank's centre
   /* The one-click Hybrid quick pick is the simple kind: the car's computer shares the work, and the
      game counts the fuel and the small battery as one tank. Its efficiency is the engine's times this. */
-  simpleEffMul: 1.27314, simpleRegen: 0.5,
+  simpleEffMul: 1.27314, simpleRegen: 0.5, // simpleEffMul is calibrated so the one-click Hybrid gives its old numbers
 };
 
 /* ---------- Electric ----------
    power = the smaller of motor.P and kWh stored × battery.cRate (a small battery can't give power fast enough).
    efficiency = motor.eff × battery.effMul.
-   drive = share of tyre grip the driven wheels can use (0.6 for two driven wheels, 0.95 for all four). */
+   drive = share of tyre grip the driven wheels can use (0.6 for two driven wheels, 0.95 for all four).
+   MOTOR: P = most power, kW. F = strongest push from a standstill, N. mass = kg. eff = share of the
+   battery's energy that reaches the wheels. regen = share of the braking it catches that goes back
+   into the battery. cost = $. */
 export const MOTOR = {
   compact: { n: 'Compact motor', P: 70, F: 3500, mass: 55, eff: 0.91, regen: 0.6, drive: 0.6, cost: 3200, hint: 'Small and efficient. Fine for town.' },
   std: { n: 'Standard motor', P: 140, F: 6500, mass: 90, eff: 0.9, regen: 0.65, drive: 0.6, cost: 5000, hint: 'A strong push from a standstill.' },
@@ -284,7 +307,8 @@ export const MOTOR = {
   dual: { n: 'Twin motors (AWD)', P: 300, F: 11000, mass: 160, eff: 0.87, regen: 0.7, drive: 0.95, cost: 13000, hint: 'One motor on each axle: all four tyres push, so it launches hardest.' },
 };
 /* Battery chemistry. mk = kg per kWh for the whole pack, cRate = kW it can give for each kWh stored,
-   costPerKWh = $ per kWh. */
+   costPerKWh = $ per kWh. effMul = the motor's efficiency times this (some batteries waste energy as heat),
+   regenMul = regen times this (some batteries can't soak up charge fast when you brake). */
 export const BATTERY = {
   lead: { n: 'Lead-acid', mk: 28, effMul: 0.85, cRate: 1.5, regenMul: 0.6, costPerKWh: 150, hint: 'Like a starter battery. Very heavy: that is why early electric cars were slow.' },
   sodium: { n: 'Sodium-ion', mk: 8, effMul: 0.98, cRate: 4, regenMul: 1, costPerKWh: 75, hint: 'Made with salt instead of lithium. Cheap, but heavier.' },
@@ -294,7 +318,9 @@ export const BATTERY = {
 };
 export const EV = { cap: 80, acc: 0.3, storeH: 0.3, price: 0.15 }; // kWh at 100 % on the slider; kW of accessories; battery height (m, low in the floor); $ per kWh from the wall
 
-/* ---------- Hydrogen ---------- */
+/* ---------- Hydrogen ----------
+   FC_STACK: P = most power, kW. mass = kg. eff = share of the hydrogen's energy that reaches the wheels.
+   cost = $. */
 export const FC_STACK = {
   s: { n: '80 kW stack', P: 80, mass: 55, eff: 0.57, cost: 14000, hint: 'A small stack. It works hard but stays efficient.' },
   m: { n: '120 kW stack', P: 120, mass: 75, eff: 0.55, cost: 18000, hint: 'The usual size.' },
