@@ -55,3 +55,9 @@ test('carbon panels show a lighter, dearer delta label; the picked one shows non
   assert.equal(d.steel, '');
   assert.match(d.carbon, /\u2212\d+ kg.*\+\$[\d,]+/);
 });
+
+test('working out delta labels never changes the real car, even for a pick that edits in place', () => {
+  const s = { ...car(), suspC: { type: 'coil' } }, g = { page: 'suspension', n: 'Type', key: 'suspC.type', table: { coil: { n: 'Coil' }, air: { n: 'Air' } }, pick: (x, k) => { x.suspC.type = k; } };
+  groupDeltas(g, s, buildSpec(s), () => buildSpec(car()));
+  assert.equal(s.suspC.type, 'coil');
+});

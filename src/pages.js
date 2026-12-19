@@ -63,6 +63,11 @@ export const DELTA = {
   Cd: (a, b) => { const d = Math.round(b.Cd * 100) - Math.round(a.Cd * 100); return d ? 'Cd ' + sign(d) + (Math.abs(d) / 100).toFixed(2) : ''; },
 };
 
+/* a copy of st to try a pick on: every picked object (st.power, st.suspC, lists) is copied too, so a pick that
+   changes one in place can't touch the real car. The outline (pts, info) and the run log are shared, read-only. */
+const SHARED = new Set(['pts', 'info', 'log']);
+const scratch = st => Object.fromEntries(Object.entries(st).map(([k, v]) => [k, v && typeof v === 'object' && !SHARED.has(k) ? structuredClone(v) : v]));
+
 /* the delta label for each entry of a table group: { key: html } (empty when nothing changes).
    c: the car as it is now (buildSpec(st)). build: swap in a cheaper builder in tests if needed. */
 export function groupDeltas(g, st, c, build = buildSpec) {
@@ -70,7 +75,7 @@ export function groupDeltas(g, st, c, build = buildSpec) {
   const fields = g.delta || ['m', 'cost'], out = {};
   for (const [k] of entries(g, st)) {
     if (!g.multi && isOn(g, st, k)) { out[k] = ''; continue; }
-    const s = { ...st }; pickEntry(g, s, k);
+    const s = scratch(st); pickEntry(g, s, k);
     const d = build(s);
     // each part carries its own " · ", so hiding the extra fields on a phone leaves no stray dot
     out[k] = fields.map((f, i) => [i, DELTA[f] ? DELTA[f](c, d) : '']).filter(([, t]) => t)
