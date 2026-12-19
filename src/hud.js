@@ -2,6 +2,7 @@
 import { clamp } from './util.js';
 import { $, fmt } from './dom.js';
 import { app, spec } from './state.js';
+import { finishAll } from './courses.js'; // B23
 
 $('#hud').className = 'hud';
 $('#hud').innerHTML =
@@ -29,4 +30,7 @@ export function updateHud() {
   $('#hTm').textContent = s ? fmt(s.finishT ?? s.t, 1) : '0.0';
 }
 
-export function resetSim() { app.sim = null; $('#result').innerHTML = ''; updateHud(); }
+export function resetSim() {
+  // B23: if the Hill circuit is logged, finish the other courses at once so their results land in its row (about 20 ms); a run stopped before that is dropped, as before
+  if (app.run?.o) finishAll(app.sims);
+  app.sim = null; app.sims = []; app.run = null; $('#result').innerHTML = ''; updateHud(); } // B23: all three courses

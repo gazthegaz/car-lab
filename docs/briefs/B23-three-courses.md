@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| Status | ready (start after B22, tyre load, merges: both touch `src/sim.js`) |
+| Status | in review (brief/B23-three-courses) |
 | Depends | everything merged; B22 |
 | Owns | `TRACKS` in `src/tuning.js` (the current `TRACK` becomes one entry), the stacked course strips, `src/courses.js` (new, pure: course helpers), `test/courses.test.js` (new) |
 
@@ -59,3 +59,16 @@ The author: "why not just expand the base idea? More features isn't necessarily 
 - Course names. Default: Hill circuit, Speedway, Endurance.
 - Should the Speedway be a closed loop? Default: keep today's straight-line model (start, finish, run-off, wall) for every course; the Endurance strip shows lap marks.
 - Cruise mode runs on every course too, at the driver's cruise speed. Default: yes.
+
+Implementer's choices (B23):
+
+- All three defaults taken (names, straight-line model with lap marks, cruise on every course).
+- Sim speed: a ×100 button, not a faster-stepping Endurance Sim (simpler, and the courses stay in step). At ×100 a whole run takes about 6 to 9 s; at ×40, 14 to 21 s. Three Sims at ×100 hold 60 fps (frames 16.7 ms median, 17.5 ms max in the browser); a full 20 km Endurance drive is about 20 ms of sim work.
+- Verify 3 and the Endurance acceptance: the electric quick pick can't run out. The storage slider stops at 25 % (20 kWh), and flat out it uses about 12.6 kWh over 20 km (36 % left). The test uses the gasoline quick pick at 25 % instead (35 kWh of petrol at about 2 kWh per km): it runs out after 17.0 km and the note says so. Making a small battery run out would need a longer course.
+- The author's two cars, rebuilt (as in `test/courses.test.js`): A, the 1,734 kg, 493 kW hybrid with a wing; B, a 916 kg, 110 kW petrol teardrop. Trial gaps: Hill circuit 6.4 s (102.3 vs 108.7), Speedway 14.7 s (116.1 vs 130.8), Endurance 59.6 s.
+- Strips: each course has an HTML name line (name and length on the left, the clock then the result on the right); the Hill circuit's strip is unchanged; the two thin ones are 40 drawing px with hills at the same 0.7 px per metre. A "Speed on the Hill circuit" line labels the trace, which now sits under the three strips.
+- Course time limits (`maxTime`, s) moved into each course: the Hill circuit's is the old 1,500 s.
+- Run log: the Result cell's Hill circuit time keeps its change since the last trial; the other two show none. A cruise that stopped safely everywhere shows "Stopped safely" once.
+- Compare left as it was (no extra line).
+- Course notes: Speedway only in a time trial, against the lab sedan on the same course (`COURSE_NOTES.gapShift`); Endurance for running out, ending early, or brakes 60 °C hotter than on the Hill circuit.
+

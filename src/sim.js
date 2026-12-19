@@ -1,6 +1,6 @@
 // Physics core: track, car spec and the time-stepped simulation.
 // Pure: no DOM, safe to test in Node.
-import { COST, G, RHO, KWH, STOP_X, TRACK, GRIP, BRAKE_HEAT, DRIVER, CORNER, EV, HYBRID, SIM, TYRE, UNSPRUNG, RIDE_STARS, ESC, TRACE_EVERY_M } from './tuning.js';
+import { COST, G, RHO, KWH, TRACK, GRIP, BRAKE_HEAT, DRIVER, CORNER, EV, HYBRID, SIM, TYRE, UNSPRUNG, RIDE_STARS, ESC, TRACE_EVERY_M } from './tuning.js';
 import { AERO_FIT } from './tuning.js'; // B05 aero
 import * as body from './spec/body.js';
 import * as power from './spec/power.js';
@@ -13,14 +13,19 @@ import * as extras from './spec/extras.js';
 import * as chassis from './spec/chassis.js';
 import { clamp, sm } from './util.js';
 
-export const trackH = x => TRACK.hillHeight * sm(clamp((x - TRACK.climbStart) / TRACK.rampLength, 0, 1)) - TRACK.hillHeight * sm(clamp((x - TRACK.descentStart) / TRACK.rampLength, 0, 1));
-export const trackGrade = x => (trackH(x + 2) - trackH(x - 2)) / 4;
+/* B23: every course helper takes the course (an entry of TRACKS), and leaves it out for the Hill circuit (TRACK).
+   A course with laps (T.lap, m) repeats its hill every lap. */
+export function trackH(x, T = TRACK) {
+  const d = T.lap ? x % T.lap : x;
+  return T.hillHeight * sm(clamp((d - T.climbStart) / T.rampLength, 0, 1)) - T.hillHeight * sm(clamp((d - T.descentStart) / T.rampLength, 0, 1));
+}
+export const trackGrade = (x, T = TRACK) => (trackH(x + 2, T) - trackH(x - 2, T)) / 4;
 
 /* which way the road points at distance d, in radians (0 at the start; right bends add, left bends subtract) */
-export const headingAt = d => TRACK.corners.reduce((h, k) => h + (k.dir === 'right' ? 1 : -1) * clamp(d - k.at, 0, k.len) / k.radius, 0);
+export const headingAt = (d, T = TRACK) => T.corners.reduce((h, k) => h + (k.dir === 'right' ? 1 : -1) * clamp(d - k.at, 0, k.len) / k.radius, 0);
 
 /* index of the corner at distance x, or -1 on a straight */
-export const cornerAt = x => TRACK.corners.findIndex(k => x >= k.at && x < k.at + k.len);
+export const cornerAt = (x, T = TRACK) => T.corners.findIndex(k => x >= k.at && x < k.at + k.len);
 
 /* B22: tyre load. A tyre grips a little less per kilo the harder it is pressed down.
    m: car mass (kg), extraN: extra push down from downforce (N). Gives 1 at CORNER.refTireLoad kg per tyre,
@@ -133,14 +138,15 @@ export function zeroTo100(c, dt = SIM.t100Step) {
   return t + c.shifts * c.shiftTime;
 }
 
+/* B23: track is the course (an entry of TRACKS); leave it out for the Hill circuit, which gives exactly the numbers from before B23 */
 export class Sim {
-  constructor(c, vt, onFinish, drv = DEFAULT_DRIVER) {
-    this.c = c; this.vt = vt; this.onFinish = onFinish; this.drv = drv; this.x = 0; this.v = 0; this.t = 0; this.E = c.E0;
+  constructor(c, vt, onFinish, drv = DEFAULT_DRIVER, track = TRACK) {
+    this.track = track; this.c = c; this.vt = vt; this.onFinish = onFinish; this.drv = drv; this.x = 0; this.v = 0; this.t = 0; this.E = c.E0;
     this.drag = 0; this.roll = 0; this.heat = 0; this.regenMech = 0; this.regenGain = 0; this.T = BRAKE_HEAT.ambient; this.maxT = BRAKE_HEAT.ambient; this.top = 0;
     this.P = 0; this.slow = 0; this.done = false; this.out = null; this.wheelAng = 0; this.air = 0; this.fade = 1; this.mode = '';
     this.scrub = 0; this.corner = -1; this.alat = 0; this.gripUse = 0; this.maxUse = 0; this.slides = 0; this.sliding = false; this.trial = !isFinite(vt); this.finishT = null; this.tipUse = 0; this.maxTip = 0; this.lastCorner = -1;
     this.slideAt = -1; // B13a: the first corner where the tyres slid
-    this.cornerV = TRACK.corners.map(() => Infinity);
+    this.cornerV = track.corners.map(() => Infinity);
     this.aimV = new Map(); // B22: the driver's target speed for each bend radius (m/s), worked out once: the car and the driver don't change during a drive
     this.trace = []; // speed samples for the trace, one every TRACE_EVERY_M metres: { v (m/s), mode }
     // a hybrid's battery (J), the work the engine and the motor did at the wheels (J), and when the battery ran flat
@@ -162,8 +168,8 @@ export class Sim {
   /* a hybrid's motor push at speed v, N, limited by what its battery can feed */
   motorPush(v) { return Math.min(this.c.mot.F, this.motP / Math.max(v, 2)); }
   step(dt) {
-    const c = this.c, v = this.v, gr = trackGrade(this.x), th = Math.atan(gr), sn = Math.sin(th), cs_ = Math.cos(th);
-    const ci = cornerAt(this.x);
+    const c = this.c, T = this.track, STOP_X = T.length, v = this.v, gr = trackGrade(this.x, T), th = Math.atan(gr), sn = Math.sin(th), cs_ = Math.cos(th);
+    const ci = cornerAt(this.x, T);
     // B05 aero: an active wing's flap opens on straights when not braking (less drag, less downforce).
     // Downforce presses the tyres down: more grip, a higher tip limit and more rolling resistance.
     const open = !!c.act && ci < 0 && this.mode !== 'brake' && this.mode !== 'regen';
@@ -175,7 +181,7 @@ export class Sim {
     const aLatV = c.aLat * downGrip(c.m, Fdf), aTipV = c.aTip * (1 + share);
     const Fdrag = 0.5 * RHO * Cd * c.A * v * v, Froll = v > 0.02 ? c.Crr * (c.m * G * cs_ + Fdf) : 0, Fgrade = c.m * G * sn;
     // cornering: sideways push needed, and tyre scrub it costs
-    const alat = ci >= 0 ? v * v / TRACK.corners[ci].radius : 0, use = alat / aLatV;
+    const alat = ci >= 0 ? v * v / T.corners[ci].radius : 0, use = alat / aLatV;
     let Fscrub = c.m * alat * CORNER.scrub * Math.min(use, 1);
     // B13a: the chassis balance sets slideScrub (nose-heavy cars plough and scrub more) and spinAt
     if (use > 1) { Fscrub += c.m * (alat - aLatV) * c.slideScrub; if (!this.sliding) { this.slides++; if (this.slideAt < 0) this.slideAt = ci; } this.sliding = true; }
@@ -188,7 +194,7 @@ export class Sim {
     const dist = STOP_X - this.x, aStop = Math.min(DRIVER.brakeUse, DRIVER.planBrake * drv.boldness / DRIVER.boldness) * bnow;
     let vt = Math.min(this.vt, Math.sqrt(Math.max(0, 2 * aStop * Math.max(dist + late - DRIVER.planMargin, 0))));
     if (dist < DRIVER.stopZone) vt = 0;
-    for (const k of TRACK.corners) { // slow down in time for each corner ahead
+    for (const k of T.corners) { // slow down in time for each corner ahead
       if (this.x >= k.at + k.len) continue;
       let vk = this.aimV.get(k.radius);
       if (vk === undefined) { vk = cornerSpeed(c, k.radius, drv); this.aimV.set(k.radius, vk); }
@@ -244,7 +250,7 @@ export class Sim {
     const dx = vn * dt;
     if (low) this.lowT += dt;
     if (this.t100 === null && vn >= 100 / 3.6) this.t100 = this.t + dt * (100 / 3.6 - v) / Math.max(vn - v, 1e-9);
-    if (this.finishT === null && this.x + dx >= TRACK.finish) this.finishT = this.t + dt * (TRACK.finish - this.x) / Math.max(dx, 1e-9);
+    if (this.finishT === null && this.x + dx >= T.finish) this.finishT = this.t + dt * (T.finish - this.x) / Math.max(dx, 1e-9);
     this.x += dx; this.v = vn; this.t += dt;
     const Pm = Fm * vm, Pe = Fe * vm; this.P = Pm + Pe;
     if (c.awd) this.awdJ += (Pe / c.eff + (c.mot ? Pm / c.mot.eff : 0)) * c.awd.loss * dt; // B21: what the stores paid beyond the same push without the extra gears
@@ -268,8 +274,8 @@ export class Sim {
     } else this.E = Math.min(c.E0, this.E + rg);
     this.T += Qh / c.B.C - (this.T - BRAKE_HEAT.ambient) * (c.B.k0 + c.B.k1 * vm) * dt; this.maxT = Math.max(this.maxT, this.T);
     // B11: note the stored energy at the foot of the hill and at the top, to count what the climb cost
-    if (this.climbE0 === null && this.x >= TRACK.climbStart) this.climbE0 = this.E + this.B;
-    if (this.climbE1 === null && this.x >= TRACK.climbStart + TRACK.rampLength) this.climbE1 = this.E + this.B;
+    if (this.climbE0 === null && this.x >= T.climbStart) this.climbE0 = this.E + this.B;
+    if (this.climbE1 === null && this.x >= T.climbStart + T.rampLength) this.climbE1 = this.E + this.B;
     this.top = Math.max(this.top, vn); this.wheelAng += vn * dt / c.r; this.air += vn * dt;
     this.mode = Freg > 50 ? 'regen' : (Ffric > 50 ? 'brake' : (Fd > 50 ? 'drive' : 'coast'));
     while (Math.floor(this.x / TRACE_EVERY_M) > this.trace.length) this.trace.push({ v: vn, mode: this.mode }); // record only
@@ -281,10 +287,10 @@ export class Sim {
     if (this.E <= SIM.storeEmpty && (!c.mot || this.B <= SIM.storeEmpty) && vn < 0.1) { this.slow += dt; if (this.slow > 2) { this.finish('empty', 0); return; } }
     else if (vn < 0.25 && this.t > 6 && this.x < STOP_X - 40) { this.slow += dt; if (this.slow > 12) { this.finish('stuck', 0); return; } }
     else this.slow = 0;
-    if (this.t > 1500) this.finish('slow', 0);
+    if (this.t > T.maxTime) this.finish('slow', 0);
   }
   finish(kind, vImpact) {
-    const c = this.c; this.done = true;
+    const c = this.c, STOP_X = this.track.length; this.done = true;
     // energy taken out of the fuel tank (or main battery) and out of a hybrid's own battery, J
     const fuel = Math.max(0, c.E0 - Math.max(this.E, 0)), batt = c.mot ? c.mot.B0 - this.B : 0, net = fuel + batt, dist = this.x;
     const loss = Math.max(0, net - this.drag - this.roll - this.scrub - this.heat);
@@ -298,6 +304,7 @@ export class Sim {
     };
     this.out.awdWh = this.awdJ / 3600; // B21: Wh the all-wheel-drive gears wasted
     this.out.slideAt = this.slideAt; // B13a: where it first slid (for the understeer note)
+    this.out.course = this.track.id; // B23: which course ('hill', 'speedway' or 'endurance')
     if (this.onFinish) this.onFinish(this);
   }
 }

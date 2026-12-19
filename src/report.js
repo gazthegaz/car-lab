@@ -13,8 +13,8 @@ import { Sim, buildSpec } from './sim.js'; // B12b: the lab sedan's drive
 import { analyze, presetPx } from './body.js';
 import { DEFAULTS } from './state.js'; // B16 saves: the lab sedan is DEFAULTS
 
-/* 'the Hairpin', but just 'Turn 1' */
-export const theCorner = i => i < 0 ? 'a bend' : (/^Turn /.test(TRACK.corners[i].n) ? '' : 'the ') + TRACK.corners[i].n;
+/* 'the Hairpin', but just 'Turn 1'. T: the course (B23), the Hill circuit if left out */
+export const theCorner = (i, T = TRACK) => i < 0 ? 'a bend' : (/^Turn /.test(T.corners[i].n) ? '' : 'the ') + T.corners[i].n;
 
 export const boldWord = b => b < 0.75 ? 'Timid' : b < 0.95 ? 'Careful' : b <= 1.0 ? 'Bold' : 'Reckless';
 export const skillWord = k => k < 0.3 ? 'Learner' : k < 0.7 ? 'Average' : k < 0.95 ? 'Good' : 'Pro';
@@ -142,13 +142,14 @@ export const notes = (o, c, drv) => NOTE_RULES.map(rule => rule(o, c, drv)).filt
    Kids change one thing; the lab sedan shows what that one thing did. DEFAULTS (state.js) is the default car. */
 const LAB_ST = structuredClone(DEFAULTS); // B16 saves: not st, which may be the kid's autosaved car by now
 let labCar = null;
-const labRuns = new Map(); // 'cruise 25 0.85 0.8' → the lab sedan's drive (Sim.out)
+const labRuns = new Map(); // 'cruise 25 0.85 0.8 hill' → the lab sedan's drive (Sim.out)
 export const labSpec = () => labCar ??= buildSpec({ ...LAB_ST, info: analyze(presetPx('sedan')) });
-/* the lab sedan's drive in the same mode, at the same cruise speed (vt, m/s, Infinity for the trial), with the same driver */
-export function labRun(vt, drv) {
-  const key = (isFinite(vt) ? 'cruise ' + vt : 'trial') + ' ' + drv.boldness + ' ' + drv.skill;
+/* the lab sedan's drive in the same mode, at the same cruise speed (vt, m/s, Infinity for the trial), with the same driver,
+   on course T (B23: the Hill circuit if left out) */
+export function labRun(vt, drv, T = TRACK) {
+  const key = (isFinite(vt) ? 'cruise ' + vt : 'trial') + ' ' + drv.boldness + ' ' + drv.skill + ' ' + T.id;
   if (!labRuns.has(key)) {
-    const sim = new Sim(labSpec(), vt, null, drv);
+    const sim = new Sim(labSpec(), vt, null, drv, T);
     while (!sim.done) sim.step(GRADES.dt);
     labRuns.set(key, sim.out);
   }
