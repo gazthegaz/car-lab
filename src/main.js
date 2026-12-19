@@ -12,7 +12,8 @@ import { buildPage, refreshSpec } from './bin.js';
 import { PAGES, pageShown } from './pages.js';
 import { buildSummary, drawSummaryCar } from './summary.js';
 import { updateHud, resetSim } from './hud.js';
-import { logRun } from './log.js';
+import { courseDone } from './log.js'; // B23: each course's Sim reports here; the Hill circuit's logs the run
+import { TRACKS } from './tuning.js'; // B23
 import { shelfSeen, wireShelf } from './shelf.js'; // B11 trophy shelf
 import { startCar, scheduleSave, wireSaves } from './saves.js'; // B16 saves
 import { wireChallenges } from './challengeview.js'; // B17 challenges
@@ -80,7 +81,7 @@ COLORS.forEach((col, i) => {
   b.addEventListener('click', () => { st.color = col; $$('#colors .sw').forEach(o => o.setAttribute('aria-pressed', o === b)); drawSummaryCar(); scheduleSave(); /* B16 saves */ });
   $('#colors').appendChild(b);
 });
-[1, 4, 12, 40].forEach(m => {
+[1, 4, 12, 40, 100].forEach(m => { // B23: ×100 for the 20 km Endurance course
   const b = document.createElement('button'); b.className = 'chip'; b.textContent = '\u00d7' + m; b.setAttribute('aria-pressed', m === st.mult);
   b.addEventListener('click', () => { st.mult = m; $$('#mults .chip').forEach(o => o.setAttribute('aria-pressed', o === b)); });
   $('#mults').appendChild(b); $('#mults').style.display = 'inline-flex'; $('#mults').style.gap = '6px';
@@ -92,7 +93,9 @@ COLORS.forEach((col, i) => {
 });
 $('#run').addEventListener('click', () => {
   $('#result').innerHTML = '';
-  app.sim = new Sim(spec(), st.mode === 'trial' ? Infinity : st.vc / 3.6, logRun, driver()); acc = 0;
+  // B23: the same car, driver and mode on every course at once; they step together
+  const c = spec(), vt = st.mode === 'trial' ? Infinity : st.vc / 3.6, drv = driver(), run = app.run = { outs: [], o: null, c };
+  app.sims = TRACKS.map((T, i) => new Sim(c, vt, s => courseDone(run, i, s), drv, T)); app.sim = app.sims[0]; acc = 0;
 });
 $('#stop').addEventListener('click', resetSim);
 
@@ -101,10 +104,10 @@ const xtr = hi($('#ctr'), 760, 150); // the speed trace under the track strip
 let acc = 0, lastT = performance.now();
 function frame(now) {
   const dt = Math.min(0.05, (now - lastT) / 1000); lastT = now; app.idleWheel += dt * 0.8;
-  const sim = app.sim;
-  if (sim && !sim.done) {
+  const sims = app.sims; // B23: one per course
+  if (sims.some(s => !s.done)) {
     acc += dt * st.mult; let n = 0;
-    while (acc >= 0.02 && n < 1500 && !sim.done) { sim.step(0.02); acc -= 0.02; n++; }
+    while (acc >= 0.02 && n < 1500 && sims.some(s => !s.done)) { for (const s of sims) if (!s.done) s.step(0.02); acc -= 0.02; n++; }
     if (acc > 1) acc = 0;
     updateHud();
   }

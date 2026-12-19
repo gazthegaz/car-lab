@@ -26,7 +26,7 @@ export const standardTests = (c, drv) => ({ cruise: run(c, GRADES.cruiseKmh / 3.
 const num = (n, d = 0) => n.toLocaleString('en-US', { minimumFractionDigits: d, maximumFractionDigits: d });
 const money = d => '$' + num(Math.round(d / 100) * 100);
 const gs = a => (a / G).toFixed(2) + ' g';
-const corner = i => i < 0 ? 'a bend' : (/^Turn /.test(TRACK.corners[i].n) ? '' : 'the ') + TRACK.corners[i].n;
+const corner = (i, T = TRACK) => i < 0 ? 'a bend' : (/^Turn /.test(T.corners[i].n) ? '' : 'the ') + T.corners[i].n; // B23: T, the course (the Hill circuit if left out)
 const BAD_END = ['rolled', 'spun', 'crash'];
 const why = o => ({
   rolled: 'it rolled over in ' + corner(o.corner), spun: 'it spun off in ' + corner(o.corner), crash: 'it hit the wall',

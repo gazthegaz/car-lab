@@ -21,6 +21,8 @@ export const SIM = {
    Flat start, a smooth hill up, a flat top, a smooth hill down, then a wall.
    Ten corners on the way, like a (much simpler) racing circuit. */
 export const TRACK = {
+  id: 'hill', n: 'Hill circuit', about: 'Short and twisty: ten corners and a big hill. Grip and weight matter most.', // B23
+  maxTime: 1500,      // s: a drive slower than this is called "Too slow" (25 minutes)
   length: 3600,       // m, distance from start to the wall
   finish: 3200,       // m, time trial finish line (the rest is run-off to stop before the wall)
   hillHeight: 45,     // m, how high the hill climbs
@@ -1030,3 +1032,57 @@ export const CHALLENGES = [
 export const COMPARE = {
   picW: 220, picH: 80, // px, the picture of car A and car B on the Compare page
 };
+
+/* ---------- B23: three courses ----------
+   Every test drive runs the car on all three at once. Each has the Hill circuit's shape: a start, corners,
+   one hill (or one hill per lap), a finish line, then run-off and a wall. The Hill circuit is TRACK, unchanged. */
+export const SPEEDWAY = {
+  id: 'speedway', n: 'Speedway', about: 'Fast: two long straights and wide sweeping bends. Power, top speed and a slippery shape matter most.',
+  maxTime: 2500,      // s: slower than this (about 42 minutes) is "Too slow"
+  length: 6400,       // m, start to the wall
+  finish: 6000,       // m, the finish line (then 400 m of run-off)
+  hillHeight: 10,     // m: just a gentle rise
+  climbStart: 2600,   // m, where the rise begins
+  descentStart: 3600, // m, where the way back down begins
+  rampLength: 600,    // m, how long each slope is
+  corners: [
+    { n: 'Turn 1', at: 1800, len: 90, radius: 45, dir: 'right' },          // heavy braking at the end of the 1.8 km start straight
+    { n: 'Long sweeper', at: 2050, len: 300, radius: 300, dir: 'left' },    // fast and wide
+    { n: 'Banked bend', at: 2500, len: 250, radius: 400, dir: 'left' },
+    { n: 'Hairpin', at: 4350, len: 90, radius: 40, dir: 'right' },         // heavy braking at the end of the 1.6 km back straight
+    { n: 'Fast kink', at: 4650, len: 200, radius: 250, dir: 'right' },
+    { n: 'Last sweeper', at: 5100, len: 260, radius: 350, dir: 'left' },    // then flat out to the finish
+  ],
+};
+/* The endurance course: laps of one 4 km loop. ENDURANCE_LOOP is one lap; ENDURANCE repeats it. */
+export const ENDURANCE_LOOP = {
+  lap: 4000, // m, one lap
+  laps: 5,   // laps to the finish: 5 × 4 km = 20 km
+  corners: [ // at: metres from the start of the lap
+    { n: 'Turn 1', at: 600, len: 60, radius: 40, dir: 'right' },
+    { n: 'Climbing bend', at: 1200, len: 120, radius: 120, dir: 'left' },
+    { n: 'Hilltop hairpin', at: 1800, len: 80, radius: 30, dir: 'right' },
+    { n: 'Downhill bend', at: 2300, len: 110, radius: 90, dir: 'left' },
+    { n: 'Last corner', at: 2700, len: 70, radius: 50, dir: 'right' },      // then the 1.2 km straight to the lap line
+  ],
+};
+export const ENDURANCE = {
+  id: 'endurance', n: 'Endurance', about: 'Long: five laps, 20 km. Range, brake heat, tyre wear and wasted energy add up.',
+  maxTime: 6000,      // s: slower than this (100 minutes) is "Too slow"
+  lap: ENDURANCE_LOOP.lap,
+  length: ENDURANCE_LOOP.lap * ENDURANCE_LOOP.laps + 400, // m: 20 km, then 400 m of run-off
+  finish: ENDURANCE_LOOP.lap * ENDURANCE_LOOP.laps,       // m: the finish line after the last lap
+  hillHeight: 30,     // m, how high each lap climbs
+  climbStart: 900,    // m into each lap, where the climb begins
+  descentStart: 1900, // m into each lap, where the way down begins
+  rampLength: 500,    // m, how long each slope is
+  corners: Array.from({ length: ENDURANCE_LOOP.laps }, (_, i) => ENDURANCE_LOOP.corners.map(k => ({ ...k, n: k.n + ', lap ' + (i + 1), at: k.at + i * ENDURANCE_LOOP.lap }))).flat(),
+};
+/* the three courses in the order the app shows them */
+export const TRACKS = [TRACK, SPEEDWAY, ENDURANCE];
+/* B23: when the report adds a note about the other two courses */
+export const COURSE_NOTES = {
+  gapShift: 0.05,   // share of the time: a Speedway gap to the lab sedan this much bigger or smaller than on the Hill circuit gets a note (0.05 = 5 %)
+  brakeHotterC: 60, // °C: Endurance brakes this much hotter than on the Hill circuit get a note
+};
+

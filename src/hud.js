@@ -29,4 +29,4 @@ export function updateHud() {
   $('#hTm').textContent = s ? fmt(s.finishT ?? s.t, 1) : '0.0';
 }
 
-export function resetSim() { app.sim = null; $('#result').innerHTML = ''; updateHud(); }
+export function resetSim() { app.sim = null; app.sims = []; app.run = null; $('#result').innerHTML = ''; updateHud(); } // B23: all three courses

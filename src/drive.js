@@ -1,12 +1,58 @@
-// Test drive view: side scene plus the track overview strip (its x scale, sx, is shared with the speed trace in trace.js).
-import { STOP_X, TRACK, G, CORNER, SCREEN } from './tuning.js';
+// Test drive view: side scene plus the track overview strips: the Hill circuit's (its x scale, sx, is shared with the speed trace in trace.js),
+// then B23's thin strips for the other courses (TRACKS), each with its name and its own moving dot.
+import { STOP_X, TRACK, TRACKS, G, CORNER, SCREEN } from './tuning.js';
 import { trackH, trackGrade, headingAt, cornerSpeed } from './sim.js';
-import { $, cssv, hi } from './dom.js';
+import { $, cssv, hi, fmt } from './dom.js';
 import { st, app, spec } from './state.js';
 import { drawWheel } from './draw.js';
-import { X0, sx, textScale } from './trace.js';
+import { X0, X1, sx, textScale } from './trace.js';
+import { courseLabel, ending } from './courses.js'; // B23
 
 const xd = hi($('#cd'), 760, 300), xo = hi($('#co'), 760, 76);
+
+/* B23: a name line over each course strip (name and length on the left, the clock or the result on the right),
+   and a thin strip for each course after the Hill circuit, stacked under the Hill circuit's */
+const THIN_H = 40, PX_PER_M = 0.7; // drawing px: a thin strip's height; hills are drawn at the Hill circuit's 0.7 px per metre
+function nameLine(T, before) {
+  const p = document.createElement('p'); p.className = 'stripname';
+  p.innerHTML = '<span>' + courseLabel(T) + '</span><span class="stripstat"></span>';
+  before.before(p); return p.lastChild;
+}
+const strips = TRACKS.map((T, i) => {
+  if (i === 0) return { T, stat: nameLine(T, $('#co')) };
+  const cv = document.createElement('canvas'); cv.className = 'thinstrip'; cv.setAttribute('aria-label', T.n + ' course profile with car position');
+  $('#ctr').before(cv); const stat = nameLine(T, cv);
+  return { T, stat, x: hi(cv, 760, THIN_H) };
+});
+$('#ctr').insertAdjacentHTML('beforebegin', '<p class="stripname"><span>Speed on the Hill circuit</span></p>'); // the trace is the Hill circuit's
+/* the clock while it drives, then how it ended */
+function stripStatus(s) {
+  if (!s) return '';
+  if (!s.done) return fmt(s.finishT ?? s.t, 1) + ' s';
+  const w = ending(s.out);
+  return s.out.trial && s.out.kind === 'stopped' && s.out.finishT !== null ? w + ' s' : w;
+}
+function drawThin(o, T, s) {
+  const H = THIN_H, base = H - 5, X = d => X0 + d / T.length * (X1 - X0), sy = h => base - h * PX_PER_M, step = T.length / 240;
+  o.fillStyle = cssv('--cv'); o.fillRect(0, 0, 760, H);
+  o.beginPath(); o.moveTo(X(0), H); for (let d = 0; d <= T.length; d += step) o.lineTo(X(d), sy(trackH(d, T))); o.lineTo(X(T.length), H); o.closePath();
+  o.fillStyle = cssv('--cv-grid'); o.fill();
+  o.strokeStyle = cssv('--cv-ink'); o.lineWidth = 1.5; o.beginPath(); for (let d = 0; d <= T.length; d += step) d ? o.lineTo(X(d), sy(trackH(d, T))) : o.moveTo(X(d), sy(trackH(d, T))); o.stroke();
+  o.fillStyle = cssv('--accent'); o.globalAlpha = .25; for (const k of T.corners) o.fillRect(X(k.at), 3, Math.max(X(k.at + k.len) - X(k.at), 1.5), H - 3); o.globalAlpha = 1;
+  if (T.lap) { o.strokeStyle = cssv('--muted'); o.lineWidth = 1; o.setLineDash([3, 3]); for (let d = T.lap; d < T.finish; d += T.lap) { o.beginPath(); o.moveTo(X(d), 3); o.lineTo(X(d), H); o.stroke(); } o.setLineDash([]); } // lap marks
+  if (st.mode === 'trial') for (let j = 0; j < 6; j++) for (let i = 0; i < 2; i++) { o.fillStyle = (i + j) % 2 ? cssv('--cv-ink') : cssv('--cv'); o.fillRect(X(T.finish) - 4 + i * 4, 6 + j * 5, 4, 5); }
+  o.fillStyle = cssv('--warn'); o.fillRect(X(T.length) - 3, 4, 6, H - 4);
+  const px = s ? s.x : 0;
+  o.fillStyle = st.color; o.strokeStyle = cssv('--cv-ink'); o.lineWidth = 2; o.beginPath(); o.arc(X(px), sy(trackH(px, T)) - 6, 6, 0, 7); o.fill(); o.stroke();
+}
+/* the name lines' clocks and the thin strips (the Hill circuit's own strip is drawn in drawDrive) */
+function drawStrips() {
+  strips.forEach(({ T, stat, x }, i) => {
+    const s = app.sims[i] ?? null, t = stripStatus(s);
+    if (stat.textContent !== t) stat.textContent = t;
+    if (x) drawThin(x, T, s);
+  });
+}
 let K = 1, thin = false; // B18 layout: label scale on a phone (see textScale in trace.js), set each frame
 /* an inset's small label: SCREEN.labelPx on screen, shrunk only if it would spill out of the inset (maxW drawing px). Returns its size. */
 function insetFont(x, text, maxW) {
@@ -177,4 +223,5 @@ export function drawDrive() {
   }
   o.fillStyle = cssv('--muted'); o.font = (12 * K).toFixed(1) + 'px Barlow,sans-serif'; o.textAlign = 'right'; o.fillText('wall', sx(STOP_X) - 8, 18 + 12 * K); o.textAlign = 'left'; if (!thin) o.fillText('start', X0, 14); // a narrow strip: corner 1's number sits where 'start' was
   o.fillStyle = st.color; o.strokeStyle = cssv('--cv-ink'); o.lineWidth = 2; o.beginPath(); o.arc(sx(px), sy(trackH(px)) - 7, 7, 0, 7); o.fill(); o.stroke();
+  drawStrips(); // B23
 }
