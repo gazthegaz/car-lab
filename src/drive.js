@@ -1,5 +1,5 @@
 // Test drive view: side scene plus the track overview strip.
-import { STOP_X } from './tuning.js';
+import { STOP_X, TRACK, G } from './tuning.js';
 import { trackH, trackGrade } from './sim.js';
 import { $, cssv, hi } from './dom.js';
 import { st, app, spec } from './state.js';
@@ -35,11 +35,20 @@ export function drawDrive() {
   x.fillStyle = cssv('--cv-ink'); x.font = '600 14px Barlow,sans-serif';
   const label = { drive: 'power on', regen: 'regenerative braking', brake: 'friction brakes', coast: 'coasting' }[s ? s.mode : 'coast'];
   if (s && !s.done) x.fillText(label, 14, 24);
+  if (s && !s.done && s.corner >= 0) {
+    const k = TRACK.corners[s.corner];
+    x.fillStyle = s.gripUse > 0.9 ? cssv('--warn') : cssv('--accent');
+    x.fillText('bend ' + (s.corner + 1) + ' (' + k.radius + ' m, ' + k.dir + '): ' + (s.alat / G).toFixed(2) + ' g sideways', 14, 44);
+  }
   // overview
   const o = xo; o.fillStyle = cssv('--cv'); o.fillRect(0, 0, 760, 76);
   const X0 = 24, X1 = 736, sx = d => X0 + d / STOP_X * (X1 - X0), sy = h => 62 - h * 0.7;
   o.beginPath(); o.moveTo(sx(0), 70); for (let d = 0; d <= STOP_X; d += 30)o.lineTo(sx(d), sy(trackH(d))); o.lineTo(sx(STOP_X), 70); o.closePath();
   o.fillStyle = cssv('--cv-grid'); o.fill(); o.strokeStyle = cssv('--cv-ink'); o.lineWidth = 2; o.beginPath(); for (let d = 0; d <= STOP_X; d += 30)d ? o.lineTo(sx(d), sy(trackH(d))) : o.moveTo(sx(d), sy(trackH(d))); o.stroke();
+  TRACK.corners.forEach((k, i) => { // bends: shaded band with the radius
+    o.fillStyle = cssv('--accent'); o.globalAlpha = .18; o.fillRect(sx(k.at), 4, sx(k.at + k.len) - sx(k.at), 66); o.globalAlpha = 1;
+    o.font = '600 11px Barlow,sans-serif'; o.textAlign = 'center'; o.fillText('bend ' + (i + 1) + ' \u00b7 R' + k.radius, sx(k.at + k.len / 2), 14); o.textAlign = 'left';
+  });
   o.fillStyle = cssv('--warn'); o.fillRect(sx(STOP_X) - 3, 18, 6, 52);
   o.fillStyle = cssv('--muted'); o.font = '12px Barlow,sans-serif'; o.textAlign = 'right'; o.fillText('wall', sx(STOP_X) - 8, 30); o.textAlign = 'left'; o.fillText('start', X0, 14);
   o.fillStyle = st.color; o.strokeStyle = cssv('--cv-ink'); o.lineWidth = 2; o.beginPath(); o.arc(sx(px), sy(trackH(px)) - 7, 7, 0, 7); o.fill(); o.stroke();

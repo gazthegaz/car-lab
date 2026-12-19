@@ -1,12 +1,12 @@
 import { Sim, buildSpec } from '../src/sim.js';
 import { analyze, presetPx } from '../src/body.js';
 
-export const DEFAULTS = { body: 'sedan', sys: 'ev', size: 80, wheel: 'm', tire: 'std', brake: 'disc', vc: 90 };
+export const DEFAULTS = { body: 'sedan', sys: 'ev', size: 80, wheel: 'm', tire: 'std', brake: 'disc', susp: 'sport', vc: 90 };
 export const DT = 0.02; // same fixed step the app uses
 
 export function makeSpec(opts = {}) {
   const o = { ...DEFAULTS, ...opts };
-  return buildSpec({ info: analyze(presetPx(o.body)), sys: o.sys, size: o.size, wheel: o.wheel, tire: o.tire, brake: o.brake });
+  return buildSpec({ info: analyze(presetPx(o.body)), sys: o.sys, size: o.size, wheel: o.wheel, tire: o.tire, brake: o.brake, susp: o.susp });
 }
 
 /* Runs a full test drive. `onStep(sim)` is called after every step.

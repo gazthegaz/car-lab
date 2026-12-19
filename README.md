@@ -23,12 +23,12 @@ npm test
 
 Uses Node's built-in test runner (Node 20 or newer). The tests check the physics core:
 the energy books balance, shape changes drag, regen works on the downhill,
-heavier cars heat their brakes more, and no car hits the wall.
+heavier cars heat their brakes more, cornering grip responds to weight, height and suspension, and the default car stops before the wall.
 
 ## Tweak it
 
 All the physics numbers live in [`src/tuning.js`](src/tuning.js): power systems,
-wheels, tyres, brakes, the track, the drag formula, how mass adds up and how the
+wheels, tyres, brakes, suspension, the track and its corners, cornering grip, the drag formula, how mass adds up and how the
 test driver behaves. Each one has its unit next to it. Change one, reload, and
 run the same car again.
 

@@ -18,8 +18,48 @@ export const TRACK = {
   climbStart: 700,    // m, where the climb begins
   descentStart: 2000, // m, where the way down begins
   rampLength: 800,    // m, how long each slope is (steepest part is 1.5 × height / ramp)
+  /* Corners: stretches of road that curve. at = where it starts (m), len = how long (m),
+     radius = how tight (m, smaller is tighter), dir = which way it turns.
+     Keep them on flat parts of the track. */
+  corners: [
+    { at: 250, len: 150, radius: 80, dir: 'right' },  // sweeper before the hill
+    { at: 1600, len: 200, radius: 40, dir: 'left' },  // tight bend on the hilltop
+    { at: 2900, len: 150, radius: 120, dir: 'right' } // fast curve after the descent
+  ],
 };
 export const STOP_X = TRACK.length;
+
+/* ---------- Cornering ----------
+   In a corner the tyres must push the car sideways: v² / radius, in m/s².
+   How much sideways push the tyres can give:
+     grip limit = tyre mu × g × load effect × weight-transfer effect
+   Load effect: tyres grip a bit less per kilogram when pressed harder, so heavy cars lose some grip.
+   Weight transfer: in a corner weight shifts onto the outside wheels. A high centre of mass
+   and soft springs shift more, and that costs grip. */
+export const CORNER = {
+  trackWidth: 1.6,       // m, distance between the left and right wheels
+  clearance: 0.2,        // m, gap under the body
+  bodyCg: 0.4,           // the body's own mass sits this share of its height above the bottom
+  powertrainHeight: 0.45,// m, height of the engine or motor's centre
+  seatHeight: 0.55,      // m, height of the driver's centre
+  refTireLoad: 350,      // kg on each tyre where grip is "normal"
+  loadSens: 0.2,         // how fast grip per kg drops as tyres are loaded more (0 = never)
+  maxLoadBonus: 1.05,    // light cars can gain at most this much grip
+  driverUse: 0.85,       // the test driver uses this share of the grip limit in corners
+  cornerMargin: 5,       // m, driver aims to be at corner speed this far before the bend
+  scrub: 0.04,           // at the limit, this share of the sideways force is lost as tyre scrub
+  slideScrub: 2,         // when sliding, how hard the extra sideways force scrubs speed
+};
+
+/* ---------- Suspension ----------
+   k     how much weight transfer hurts grip (lower = stiffer, flatter in corners)
+   mass  extra kg for stiffer springs, bars and dampers
+   ride  comfort over bumps, 1 to 3 stars */
+export const SUSP = {
+  soft: { n: 'Comfort', k: 0.55, mass: 0, ride: 3 },
+  sport: { n: 'Sport', k: 0.38, mass: 6, ride: 2 },
+  race: { n: 'Race', k: 0.2, mass: 12, ride: 1 },
+};
 
 /* ---------- Body shape to drag ----------
    Cd = base + front × F + rear × R
@@ -84,12 +124,13 @@ export const DRIVER = {
    mk    storage mass, kg per kWh (battery is heavy, fuel is light)
    eff   share of stored energy that reaches the wheels (0 to 1)
    regen share of braking energy put back into storage (0 to 1)
-   acc   accessories always on (lights, pumps, computers), kW */
+   acc   accessories always on (lights, pumps, computers), kW
+   storeH height of the battery or tank's centre, m (batteries sit low in the floor) */
 export const SYS = {
-  gas: { name: 'Gasoline engine', hint: 'Fuel packs lots of energy per kilogram, but most of it leaves as heat.', P: 110, F: 4200, pt: 170, cap: 140, mk: 0.2, eff: 0.26, regen: 0, acc: 1.0, col: '#c8440f' },
-  ev: { name: 'Battery electric', hint: 'A very efficient motor that can also run backwards to recharge. The battery is heavy.', P: 140, F: 6500, pt: 90, cap: 80, mk: 5.5, eff: 0.9, regen: 0.65, acc: 0.3, col: '#0b7a9c' },
-  hyb: { name: 'Hybrid', hint: 'A smaller engine plus a motor. It recovers some braking energy.', P: 100, F: 5500, pt: 230, cap: 100, mk: 0.2, eff: 0.34, regen: 0.5, acc: 0.5, col: '#8a6d00' },
-  h2: { name: 'Hydrogen fuel cell', hint: 'Hydrogen reacts to make electricity. The tank is strong and heavy.', P: 120, F: 5500, pt: 140, cap: 120, mk: 0.6, eff: 0.55, regen: 0.45, acc: 0.6, col: '#6a4fb3' }
+  gas: { name: 'Gasoline engine', hint: 'Fuel packs lots of energy per kilogram, but most of it leaves as heat.', P: 110, F: 4200, pt: 170, cap: 140, mk: 0.2, eff: 0.26, regen: 0, acc: 1.0, storeH: 0.45, col: '#c8440f' },
+  ev: { name: 'Battery electric', hint: 'A very efficient motor that can also run backwards to recharge. The battery is heavy.', P: 140, F: 6500, pt: 90, cap: 80, mk: 5.5, eff: 0.9, regen: 0.65, acc: 0.3, storeH: 0.3, col: '#0b7a9c' },
+  hyb: { name: 'Hybrid', hint: 'A smaller engine plus a motor. It recovers some braking energy.', P: 100, F: 5500, pt: 230, cap: 100, mk: 0.2, eff: 0.34, regen: 0.5, acc: 0.5, storeH: 0.4, col: '#8a6d00' },
+  h2: { name: 'Hydrogen fuel cell', hint: 'Hydrogen reacts to make electricity. The tank is strong and heavy.', P: 120, F: 5500, pt: 140, cap: 120, mk: 0.6, eff: 0.55, regen: 0.45, acc: 0.6, storeH: 0.5, col: '#6a4fb3' }
 };
 
 /* ---------- Wheels ----------  r = radius, m */
