@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| Status | ready |
+| Status | in progress (brief/B01-engine-builder) |
 | Depends on | — (materials and prices are already on `main`) |
 | Check | npm test, Verify in the browser, **full review** (it changes the physics: turbo lag, all-wheel drive, the hybrid's two stores) |
 
