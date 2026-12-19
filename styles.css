@@ -361,6 +361,7 @@ td.empty{color:var(--muted);white-space:normal}
 .cmpseg{max-width:360px;margin-bottom:8px}
 .cmpseg .opt{flex:1 1 0}
 #ccmp{width:100%}
+@media (max-width:939px),(pointer:coarse){.cmpbar select{min-height:44px}}
 @media (max-width:600px){
   .cmppics{grid-template-columns:minmax(0,1fr)}
   .cmptab th,.cmptab td{padding:6px 4px;white-space:normal}

@@ -77,7 +77,7 @@ export function energyChange(A, B, t) {
 export function traceGap(A, B, t) {
   const a = A.card.tests[t], b = B.card.tests[t];
   if (!done(a) || !done(b)) return 'A: ' + VERDICT[a.kind].toLowerCase() + '. B: ' + VERDICT[b.kind].toLowerCase() + '.';
-  const ta = t === 'trial' ? a.finishT : a.t, tb = t === 'trial' ? b.finishT : b.t, gap = Number((tb - ta).toFixed(1));
+  const ta = t === 'trial' ? a.finishT : a.t, tb = t === 'trial' ? b.finishT : b.t, gap = Number((Number(tb.toFixed(1)) - Number(ta.toFixed(1))).toFixed(1)); // as the table rounds them
   if (gap === 0) return 'A and B took the same time.';
   let k = -1;
   b.cornerV.forEach((v, i) => { if (v > 0 && a.cornerV[i] > 0 && (k < 0 || Math.abs(v - a.cornerV[i]) > Math.abs(b.cornerV[k] - a.cornerV[k]))) k = i; });

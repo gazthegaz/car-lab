@@ -30,7 +30,7 @@ export function logRun(s) {
   const tr = document.createElement('tr');
   tr.innerHTML = '<td>' + (st.log.length + 1) + '</td>' + input('sys') + input('Cd') + input('m') + input('cost') + input('mode') +
     '<td data-whkm="' + (o.row.whkm ?? '') + '">' + (o.row.whkm === null ? '\u2013' : fmt(o.row.whkm) + delta(o.row.whkm, same?.whkm, 0)) + '</td><td>' + fmt(o.maxT) + ' \u00b0C</td>' + input('drv') +
-    '<td data-time="' + (o.row.time ?? '') + '">' + (o.row.time === null ? VERDICT[o.kind] : fmt(o.row.time, 1) + ' s' + delta(o.row.time, same?.time, 1)) + '</td><td class="grade g' + o.card.overall + '">' + o.card.overall + '</td>';
+    '<td data-time="' + (o.row.time ?? '') + '">' + (o.row.time === null ? VERDICT[o.kind] : fmt(o.row.time, 1) + ' s' + delta(o.row.time, same?.time, 1)) + '</td><td class="grade g' + o.card.overall + '">' + o.card.overall + '</td>' + pinCell(st.log.length + 1); // B15 compare: the Pin cell
   $('#log').prepend(tr); st.log.push(o);
   markBest('whkm'); markBest('time');
   const prevBest = st.best, newBest = o.trial && o.kind === 'stopped' && (prevBest === null || o.finishT < prevBest);

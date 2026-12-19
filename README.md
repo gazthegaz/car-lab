@@ -64,10 +64,10 @@ run the same car again.
 | `src/tunnel.js` | Wind tunnel smoke |
 | `src/drive.js` | Test drive scene and track strip (labels stay readable on a phone; a narrow strip shows every other corner number) |
 | `src/bin.js` | Builds each page from its groups (quick picks, then one Customise expander), `refreshSpec()` and `PRICE_ROWS` |
-| `src/trace.js` | The speed trace under the track strip (this run, the last run as a ghost, the best trial), the x scale `sx` the strip shares, and `textScale` (how much to grow labels on a small screen) |
+| `src/trace.js` | The speed trace under the track strip (this run or a finished drive, the last run as a ghost with an optional label, the best trial), the x scale `sx` the strip shares, and `textScale` (how much to grow labels on a small screen) |
 | `src/summary.js` | The car summary on every page: picture, five stats with a change flash, the full spec sheet and the trophies; a bottom bar on a phone (its real height sets `--barH`, the page's bottom padding) |
 | `src/hud.js` | The HUD during a drive |
-| `src/report.js` | The report: verdict, report card, four result tiles with the lab sedan (the default car, driven the same way) under each, the efficiency scale, a details line, energy bars (this run and the last, on one scale) and test driver notes |
+| `src/report.js` | The report: verdict, report card, four result tiles with the lab sedan (the default car, driven the same way) under each, the efficiency scale, a details line, energy bars (`energyBars(runs, note)`: this run and the last, on one scale; Compare uses it too) and test driver notes |
 | `src/grades.js` | The A to F report card: two hidden standard tests (90 km/h cruise, time trial), seven grades and a personality name. Pure: no DOM |
 | `src/log.js` | The run log: changed inputs, the change since the last run in the same mode, the best in each column (and, after each run, any new badges) |
 | `src/badges.js` | Badges: `checkBadges(r)`, `newBadges`, and the small try/catch `loadBadges`/`saveBadges` (localStorage `carlab.badges.v1`). The badges themselves are `BADGES` in `src/tuning.js` |
@@ -75,6 +75,7 @@ run the same car again.
 | `src/store.js` | `loadJSON(key, fallback)`, `saveJSON(key, value) → true \| false` and `storageWorks()`: localStorage helpers that never throw (private mode, a full quota, Node) |
 | `src/builds.js` | Saved builds, pure: `toSaved(st)`, `fromSaved(obj)` / `readBuild(obj)` (safe loading: unknown keys dropped, bad picks back to the default, sliders clamped, missing fields from `DEFAULTS`), `bodyOf(state)`, `stateFor(partial)`, and the slot functions on the stored object (`carlab.builds.v1`) |
 | `src/saves.js` | `applyBuild` (the one way to load a whole car), autosave (`scheduleSave`, `saveNow`, `startCar`), Start over with its Undo, and the "My cars" dialog (`#saves`) |
+| `src/compare.js` | B15: pin a build as A (`pinFromRun`, `pinFromSave`) and set it beside B (the newest run, or one picked) on the Compare page: `compareRows` (the key numbers with their changes), `gradeRows`, `traceGap`, all pure; `renderCompare` draws the page, reusing `energyBars` (`report.js`) and `drawTrace` (`trace.js`) |
 | `src/main.js` | Startup (opens on page 1, Power), the page nav (with the back button), Back/Next and the frame loop |
 
 `test/fixtures/spec-before-split.json` holds `buildSpec` numbers for 14 builds from before the split.
@@ -97,6 +98,7 @@ The pages follow what each one reads, so nothing sends you back (`test/pages.tes
 | 9 | Driver | itself |
 | 10 | Wind tunnel | Body and Aero |
 | 11 | Test drive | everything |
+| 12 | Compare | the run log and the pinned car (B15) |
 
 The one exception: a "Start from" body sets the wheelbase (the truck brings a long one), and the Body page says so.
 
