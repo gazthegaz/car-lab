@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| Status | B12a (items 1 and 2) in review (brief/B12a-trace-and-energy); B12b (items 3, 4 and 5) not started |
+| Status | B12a done 2026-12-19, merged 7caf668; B12b to do |
 | Depends on | B01b (the split): `report.js`, `log.js`, `hud.js`. The B02a and B10 parts of item 6 land after those briefs |
 | Check | npm test, Verify in the browser in light and dark at 1280 px and 375 px. Physics unchanged (the sim only *records* more), so no full review |
 
