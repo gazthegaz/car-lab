@@ -352,3 +352,27 @@ export const PRESETS = {
 };
 
 export const COLORS = ['#0b7a9c', '#c8440f', '#d9a400', '#2f8f4e', '#7a5bc7', '#8a97a3'];
+
+/* ---------- Test driver notes ----------
+   When each note in the report shows up. Change a number here and the note
+   appears for more (or fewer) cars. The note's words live in src/report.js. */
+export const NOTES = {
+  dragHigh: 0.65,      // Cd above this: "like towing a parachute"
+  dragLow: 0.3,        // Cd below this: "very slippery shape"
+  brakeHotC: 420,      // °C, brakes hotter than this at their peak get the "scorching hot" note
+  brakeHeatShare: 0.6, // brake heat bigger than this share of the air's energy counts as "a lot thrown away"
+  heavyKg: 1900,       // kg, cars heavier than this get the "heavy car" note
+  lowEff: 0.4,         // below this share of energy reaching the wheels, blame the engine's heat
+  timid: 0.75,         // boldness below this (75 % of the limit) is a timid driver
+  learner: 0.3,        // skill below this (30 %) is a learner driver
+  softK: 0.5,          // suspension k above this leans a lot (Comfort)
+  stiffK: 0.25,        // suspension k below this keeps the car flat (Race)
+  lowCgM: 0.62,        // m, centre of mass below this is "low"...
+  lowStoreM: 0.35,     // m, ...when the battery or tank sits lower than this
+  highCgM: 0.75,       // m, centre of mass above this is "tall body, high centre of mass"
+  hardMu: 0.8,         // tyre grip below this: hard tyres, longer stops
+  grippyMu: 1.2,       // tyre grip above this: grippy tyres, more rolling loss
+  lagMs: 12,           // m/s (about 43 km/h), turbos that wake up later than this get the "turbo lag" note
+  battShortKW: 0.5,    // kW, if the battery gives the motor this much less than it could use, say so
+  bigEngineL: 4,       // litres, engines this big or bigger get the "big thirst" note
+};

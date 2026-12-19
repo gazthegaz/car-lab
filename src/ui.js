@@ -1,6 +1,6 @@
 // HUD, results report, run log, parts bin and spec sheet.
 import { G, RHO, SYS, WHEEL, TIRE, BRAKE, SUSP, TRACK, CORNER, MATERIAL, MASS, GRIP, POWER_PRESETS, ENGINE, LAYOUT, FUEL, ASPIRATION, TUNE, GEARBOX, HYBRID, MOTOR, BATTERY, FC_STACK, H2_TANK } from './tuning.js';
-import { powerPicks, layoutFits, snapLayout } from './build.js';
+import { powerPicks, layoutFits, snapLayout } from './spec/power.js';
 import { analyze } from './body.js';
 import { clamp } from './util.js';
 import { $, $$, fmt } from './dom.js';
