@@ -23,12 +23,12 @@ npm test
 
 Uses Node's built-in test runner (Node 20 or newer). The tests check the physics core:
 the energy books balance, shape changes drag, badges are earnable (and the default car earns none), each challenge's starting car fails and its recipe passes, regen works on the downhill,
-heavier cars heat their brakes more, cornering grip responds to weight, height and suspension, turbos lag, a hybrid's battery can run flat, the quick picks keep their old numbers, wings add grip in fast bends but cost drag, real cars built in the lab cost about their showroom price, and the default car stops before the wall.
+heavier cars heat their brakes more, cornering grip responds to weight, height and suspension, turbos lag, a hybrid's battery can run flat, the quick picks keep their old numbers, wings add grip in fast bends but cost drag, all-wheel drive launches harder but weighs, costs and wastes a little more, real cars built in the lab cost about their showroom price, and the default car stops before the wall.
 
 ## Tweak it
 
 All the physics numbers live in [`src/tuning.js`](src/tuning.js): power systems and their parts (engines, turbos, gearboxes, motors, batteries),
-wheels, tyres, brakes, suspension, the track and its corners, cornering grip, the drag formula, how mass adds up and how the
+wheels, tyres, brakes, suspension, which wheels push (`DRIVE`), the track and its corners, cornering grip, the drag formula, how mass adds up and how the
 test driver behaves. Each one has its unit next to it. Change one, reload, and
 run the same car again.
 
@@ -45,7 +45,7 @@ run the same car again.
 | `src/spec/brakes.js` | Spec piece: brakes (drum to carbon-ceramic, cooling ducts, minimum rim size) |
 | `src/groups/brakes.js` | The Brakes page's option groups (`GROUPS`), and `fitBrakes` to swap brakes that no longer fit the rim |
 | `src/spec/power.js` | Spec piece: the power system, plus the composer that turns part picks (engine, motor, battery, fuel cell) into numbers |
-| `src/spec/chassis.js` | Spec piece: wheelbase, track and engine position; `layout(state)` (where the heavy parts sit) and the weight split, launch grip and balance |
+| `src/spec/chassis.js` | Spec piece: wheelbase, track and engine position; `layout(state)` (where the heavy parts sit) and the weight split, launch grip and balance; `driveKey(state)` (which wheels push), `dropEvDrive(state)` (a switch to electric, or an electric save, clears the AWD pick) and the all-wheel-drive kit (B21: mass, spinning mass, cost, the extra gears' loss) |
 | `src/spec/driver.js` | Spec piece: the driver's mass and seat height |
 | `src/spec/suspension.js` | Spec piece: suspension parts (springs, dampers, anti-roll bar, ride height, coilovers, air), plus `suspension(parts)`, which adds them up |
 | `src/groups/suspension.js` | The Suspension page's option groups (`GROUPS`): the quick picks and Customise |
@@ -58,7 +58,7 @@ run the same car again.
 | `src/spec/extras.js` | Spec piece: stability control, roll cage and comfort extras (air conditioning, sound deadening) |
 | `src/groups/driver.js` | Option groups for the Driver page: cruise speed, boldness and skill sliders, and stability control |
 | `src/groups/extras.js` | Option groups for the roll cage (Materials page) and comfort extras (Body page) |
-| `src/groups/chassis.js` | Option groups for the Chassis page (wheelbase, track width, engine or motor position), plus spec sheet rows (`SPEC_ROWS`, the weight balance) |
+| `src/groups/chassis.js` | Option groups for the Chassis page (wheelbase, track width, engine or motor position, which wheels push), plus spec sheet rows (`SPEC_ROWS`, the weight balance) |
 | `src/groups/body.js` | The Body page has no groups of its own (the drawing is `sketch.js`); it passes on `SPEC_ROWS` from `chassis.js` for older imports |
 | `src/sketch.js` | Drawing the body: the hard-point ghosts, snapping (`setStroke`, and `resnap` when the parts change, from the kid's own line in `st.stroke`), the glow and the note. B19: a drawing is simplified to at most 24 dots on release; pressing a dot or the line edits (drag a dot, double-click the line to add one, right-click, long press or the ✕ to remove one), pressing the empty grid draws afresh; the live snap preview while dragging; the outline Undo (`pushOutline`, the Undo button, Ctrl/Cmd+Z); the keyboard (arrows, comma and full stop, Delete, Enter, Escape) |
 | `src/edit.js` | B19, pure: `simplify` (Ramer–Douglas–Peucker on a closed outline), `nearestDot`, `nearestSegment`, `addDot`, `removeDot`, `moveDot` and `pushUndo` |

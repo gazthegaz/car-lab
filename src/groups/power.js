@@ -3,6 +3,7 @@
 import { SYS, POWER_PRESETS, ENGINE, LAYOUT, FUEL, ASPIRATION, TUNE, GEARBOX, HYBRID, MOTOR, BATTERY, FC_STACK, H2_TANK } from '../tuning.js';
 import { powerPicks, layoutFits, snapLayout } from '../spec/power.js';
 import { fmt, kwHp, nmLbft } from '../dom.js';
+import { dropEvDrive } from '../spec/chassis.js'; // B21
 import { money } from '../report.js';
 
 /* which kind of power system the car has now */
@@ -59,7 +60,7 @@ export function powerLine(c) {
 
 export const GROUPS = [
   // a new power system starts from its quick pick's parts (st.power = null); clicking the picked one again resets its parts
-  { page: 'power', n: 'Power system', key: 'sys', table: SYS, pick: (st, k) => { st.sys = k; st.power = null; }, delta: D, custom: powerCustom },
+  { page: 'power', n: 'Power system', key: 'sys', table: SYS, pick: (st, k) => { st.sys = k; st.power = null; dropEvDrive(st); /* B21: electric AWD is Twin motors */ }, delta: D, custom: powerCustom },
   { page: 'power', n: 'Storage size', key: 'size', slider: { min: 25, max: 100, step: 5 },
     label: c => ({ ev: 'Battery', h2: 'Hydrogen tank' }[c.picks.type] || 'Fuel tank'),
     out: c => fmt(c.capKWh) + ' kWh \u00b7 ' + fmt(c.storeM) + ' kg' },

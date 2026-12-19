@@ -4,6 +4,7 @@ import { RHO, AERO_FIT } from './tuning.js'; // B05 aero
 import { BRAKE, BRAKE_HEAT } from './tuning.js'; // B06 brakes
 
 import { CHASSIS, MOUNT } from './tuning.js'; // B13a chassis
+import { DRIVE, TYRE } from './tuning.js'; // B21 all-wheel drive
 import { zeroTo100 } from './sim.js'; // B13a: did the launch grip set the 0-100 time?
 import { clamp } from './util.js';
 import { $, fmt } from './dom.js';
@@ -66,7 +67,19 @@ export const NOTE_RULES = [
   (o, c) => c.mot ? 'Fuel used: ' + Wh(o.fuel) + '. Battery used: ' + Wh(o.batt) + '.' : null,
   // B07: the air conditioning's share of the energy
   (o, c) => c.acPower > 0 && o.net > 0 ? 'The air conditioning used ' + Wh(c.acPower * o.t) + ' (' + fmt(c.acPower * o.t / o.net * 100) + ' % of the energy) keeping you cool. Switch it off and the car goes further.' : null,
-  (o, c) => c.drive > GRIP.driveShare ? 'All-wheel drive: all four tyres push, so it can use much more of their grip to launch. 0 to 100 km/h in ' + c.t100.toFixed(1) + ' s.' : null,
+  (o, c) => c.drive > GRIP.driveShare && !c.awd ? 'All-wheel drive: all four tyres push, so it can use much more of their grip to launch. 0 to 100 km/h in ' + c.t100.toFixed(1) + ' s.' : null,
+  // B21: all-wheel drive on an engine, hybrid or hydrogen car: the 0-100 it saved (the same car with its own two driven wheels, without the AWD kit) and the Wh its gears cost
+  (o, c) => {
+    if (!c.awd) return null;
+    const two = zeroTo100({ ...c, launch: c.awd.launch2wd, m: c.m - c.awd.kg, mi: c.mi - c.awd.kg - TYRE.spin * c.awd.spin });
+    if (!isFinite(c.t100)) return null;
+    if (two - c.t100 >= DRIVE.noteS) return 'All-wheel drive: all four tyres push, so 0\u2013100 in ' + c.t100.toFixed(1) + ' s instead of ' + (isFinite(two) ? two.toFixed(1) + ' s' : 'never') + '.';
+    // slower: the launch was never short of grip, so the extra kilograms only slowed it down
+    const kit = c.picks.type === 'h2' ? 'The second motor' : 'The all-wheel-drive parts', boss = { h2: 'the fuel cell\u2019s', hybrid: 'the engine and motor\u2019s' }[c.picks.type] ?? 'the engine\u2019s';
+    return c.t100 - two >= DRIVE.noteS ? kit + ' added ' + fmt(c.awd.kg) + ' kg, and ' + boss + ' power, not grip, sets the launch, so 0\u2013100 went from ' + two.toFixed(1) + ' to ' + c.t100.toFixed(1) + ' s.' : null;
+  },
+  (o, c) => !c.awd || o.trial || o.awdWh < DRIVE.noteWh ? null : (c.picks.type === 'h2' ? 'The second motor used ' + fmt(o.awdWh) + ' Wh more on the cruise. Two motors sharing the work waste a little more than one'
+    : 'The all-wheel-drive gears used ' + fmt(o.awdWh) + ' Wh more on the cruise. Turning the extra shafts warms them up') + ': that is in the energy bar\u2019s ' + (LOSS_NAME[c.picks.type] ?? 'engine or motor') + ' slice.',
   (o, c) => c.motorP && c.Pmax / 1000 < c.motorP - NOTES.battShortKW ? 'The battery can only give ' + fmt(c.Pmax / 1000) + ' kW, so the ' + fmt(c.motorP) + ' kW motor never gets its full power. A bigger battery or a different chemistry would help.' : null,
   (o, c) => isEngine(c.picks) && c.picks.L >= NOTES.bigEngineL ? 'Big engine, big thirst: the ' + c.picks.L.toFixed(1) + ' L ' + LAYOUT[c.picks.layout].n + ' turns only ' + fmt(c.eff * 100) + ' % of its fuel into push when cruising, and this drive used ' + fmt(o.whkm) + ' Wh per km. It also weighs ' + fmt(c.pt) + ' kg with its gearbox.' : null,
   (o, c) => c.picks.tune === 'race' ? 'Race tune: huge power, but race engines waste more fuel and cost ' + money(c.powerCosts[0][1]) + '.' : null,
@@ -85,7 +98,7 @@ export const NOTE_RULES = [
   // B13a (chassis): where the weight sits
   (o, c) => o.kind === 'spun' && c.balance === 'tail-heavy' ? 'Your tail-heavy car spun at ' + theCorner(o.corner) + ': the back tyres gave up first (oversteer). Try a calmer driver or move the engine forward.'
     : o.kind !== 'spun' && o.slides > 0 && c.balance === 'nose-heavy' ? 'Your nose-heavy car ran wide at ' + theCorner(o.slideAt) + ': the front tyres gave up first (understeer). Slow, but safe: it scrubs off speed instead of spinning.' : null,
-  (o, c) => o.kind === 'stopped' && MOUNT[c.mount].drive === 'rear' && c.wf <= CHASSIS.launchNoteWf && c.t100 < zeroTo100({ ...c, launch: GRIP.driveShare }) ? 'Rear-wheel drive with the weight at the back: great launch, 0\u2013100 in ' + c.t100.toFixed(1) + ' s. Speeding up shifts weight onto the back wheels, right where the push is.' : null,
+  (o, c) => o.kind === 'stopped' && !c.awd && MOUNT[c.mount].drive === 'rear' && c.wf <= CHASSIS.launchNoteWf && c.t100 < zeroTo100({ ...c, launch: GRIP.driveShare }) ? 'Rear-wheel drive with the weight at the back: great launch, 0\u2013100 in ' + c.t100.toFixed(1) + ' s. Speeding up shifts weight onto the back wheels, right where the push is.' : null,
   // B07: stability control and the roll cage
   (o, c) => c.esc && o.escT > 0 ? 'Stability control stepped in for ' + fmt(o.escT, 1) + ' s: when the car started to slide it cut the power and braked single wheels to bring it back. Safer, but slower. That is why racing drivers switch it off.'
     : c.esc && o.kind === 'stopped' ? 'Stability control was ready, but the car never slid, so it never had to step in.' : null,

@@ -1,11 +1,25 @@
 // Spec piece: apply(state, spec) adds the chassis (wb, track, mount, layout), scales the front area A by the track, the mounting's mass items and costParts.chassis. Needs spec.A (body.js) and spec.picks (power.js). Pure: no DOM.
 // Also layout(state): where every heavy part sits, and chassisTotals(spec): the weight split, launch grip and cornering balance (buildSpec runs it after all pieces).
-import { CHASSIS, MOUNT, LAYOUT, MOTOR, GRIP, CORNER, MASS } from '../tuning.js';
+// B21: driveKey(state), which wheels push; all-wheel drive adds a mass item, spinning mass, costParts.drive, a drivetrain loss (c.eff, c.mot.eff) and c.awd.
+import { CHASSIS, MOUNT, LAYOUT, MOTOR, GRIP, CORNER, MASS, DRIVE } from '../tuning.js';
 import { powerPicks } from './power.js';
 
 /* the kid's chassis picks, with the defaults filled in.
    bodyWb: the wheelbase the body preset comes with (the truck's is long); spin is measured from it, so a preset keeps its numbers. */
-export const chassisOf = state => ({ wb: 'medium', track: 'normal', mount: null, bodyWb: 'medium', ...(state.chassis || {}) });
+export const chassisOf = state => ({ wb: 'medium', track: 'normal', mount: null, bodyWb: 'medium', drive: null, ...(state.chassis || {}) });
+
+/* B21: the wheels that push, 'front', 'rear' or 'all'. chassis.drive 'all' adds all-wheel drive to an engine, hybrid or
+   hydrogen car; anything else (null) is the position's own drive. Electric cars get 'all' only from Twin motors. */
+/* B21: an electric car gets all-wheel drive from Twin motors, so a power switch to electric clears the AWD pick
+   (it must not come back by itself on a later switch to hydrogen or an engine). Changes state in place. */
+export function dropEvDrive(state) {
+  if (state.chassis && state.chassis.drive != null && powerPicks(state).type === 'ev') state.chassis = { ...state.chassis, drive: null };
+  return state;
+}
+
+export function driveKey(state, picks = powerPicks(state), mount = mountKey(state, picks)) {
+  return picks.type !== 'ev' && chassisOf(state).drive === 'all' ? 'all' : MOUNT[mount].drive;
+}
 
 /* does this mount suit these power picks? Twin motors (AWD) only fit 'motorAWD', and 'motorAWD' only fits them. */
 export function mountFits(key, picks) {
@@ -75,6 +89,18 @@ export function apply(state, c) {
   if (M.kg > 0) c.massItems.push({ n: 'engine mounting', kg: M.kg, h: CORNER.powertrainHeight });
   if (wide !== 1) c.massItems.push({ n: 'frame width', kg: (c.frameM ?? MASS.frame) * (wide - 1), h: CHASSIS.extraH });
   c.costParts.chassis = M.cost + T.cost;
+  // B21: all-wheel drive added to an engine, hybrid or hydrogen car (an electric car's Twin motors are already in its power system)
+  if (driveKey(state, c.picks, lay.mount) === 'all' && c.picks.type !== 'ev') {
+    const D = c.picks.type === 'h2' ? DRIVE.h2 : DRIVE.awd;
+    // where the kit sits: a hydrogen car's second motor on the other axle; an engine car's shaft and gearbox toward the axle it adds
+    const x = c.picks.type === 'h2' ? (M.drive === 'front' ? 0 : lay.wb) : lay.wb * (M.drive === 'front' ? D.xShareSideways : D.xShare);
+    c.massItems.push({ n: 'all-wheel drive', kg: D.kg, h: D.h, x });
+    c.spinExtra += D.spin;
+    c.drive = D.share; // regen can use both axles too
+    c.eff *= D.effMul; if (c.mot) c.mot = { ...c.mot, eff: c.mot.eff * D.effMul }; // the extra gears' loss shows up as drivetrain loss
+    c.costParts.drive = D.cost;
+    c.awd = { kg: D.kg, spin: D.spin, loss: 1 - D.effMul, latBonus: D.latBonus };
+  }
 }
 
 /* After all pieces: the weight split, the launch grip and the cornering balance.
@@ -94,5 +120,8 @@ export function chassisTotals(c) {
   const M = MOUNT[c.mount], shift = c.mu * c.hcg / wb;
   const raw = M.drive === 'all' ? c.drive : M.drive === 'front' ? c.wf / (1 + shift) : (1 - c.wf) / Math.max(1 - shift, 1e-6);
   c.launch = Math.min(CHASSIS.launchCap, raw);
-  return 1 - CHASSIS.balanceLoss * ex;
+  // B21: all-wheel drive pushes with all four tyres; launch2wd is the position's own drive (for the report's 0-100 note)
+  // (never worse than the position's own: a mid engine already squashes the back tyres down hard)
+  if (c.awd) { c.awd.launch2wd = c.launch; c.launch = Math.max(c.launch, Math.min(CHASSIS.launchCap, c.drive)); }
+  return (1 - CHASSIS.balanceLoss * ex) * (c.awd ? 1 + c.awd.latBonus : 1);
 }
