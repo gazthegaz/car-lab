@@ -71,6 +71,9 @@ run the same car again.
 | `src/log.js` | The run log: changed inputs, the change since the last run in the same mode, the best in each column (and, after each run, any new badges) |
 | `src/badges.js` | Badges: `checkBadges(r)`, `newBadges`, and the small try/catch `loadBadges`/`saveBadges` (localStorage `carlab.badges.v1`). The badges themselves are `BADGES` in `src/tuning.js` |
 | `src/shelf.js` | The trophy shelf on the Body page (`#shelf`) and the "New badge!" banner in the report |
+| `src/store.js` | `loadJSON(key, fallback)`, `saveJSON(key, value) → true \| false` and `storageWorks()`: localStorage helpers that never throw (private mode, a full quota, Node) |
+| `src/builds.js` | Saved builds, pure: `toSaved(st)`, `fromSaved(obj)` / `readBuild(obj)` (safe loading: unknown keys dropped, bad picks back to the default, sliders clamped, missing fields from `DEFAULTS`), `bodyOf(state)`, `stateFor(partial)`, and the slot functions on the stored object (`carlab.builds.v1`) |
+| `src/saves.js` | `applyBuild` (the one way to load a whole car), autosave (`scheduleSave`, `saveNow`, `startCar`) and the "My cars" dialog (`#saves`) |
 | `src/main.js` | Startup, the page nav (with the back button), Back/Next and the frame loop |
 
 `test/fixtures/spec-before-split.json` holds `buildSpec` numbers for 14 builds from before the split.
@@ -93,5 +96,9 @@ Add to a list; don't edit a long function. The first comment line of every file 
 - **An option group** is one entry in `GROUPS` in `src/groups/<page>.js` (the shape is in `src/pages.js`): `page`, `n`, `key` (a `st` path, dots allowed), and a `table`, a `slider` or `multi`.
   Optional: `depth: 'custom'` (inside the page's Customise), `look: 'seg'` or `'chips'`, `show(st)`, `value(st)` (the current value, when it isn't simply at `key`), `custom(st)` (true puts a "Custom" tag on the picked quick pick), `note(c, st)` (a hint line under the group), `only(entry, st)`, `off(entry, st)`, `pick(st, k)`, `delta: ['m', 'cost', …]`, `label`, `out(c, st)`.
   A page with no groups and no view is hidden from the nav. A new option in an existing table needs no UI code.
+- **Loading a whole car** (B16): `applyBuild(x)` in `src/saves.js`, where `x` is a saved build `{ v: 1, st }` or any state-like object (`DEFAULTS`, a challenge's car). It migrates, copies into `st`, syncs the chips outside `GROUPS`, resets the sim and snaps the body. Returns `false` if the build couldn't be read (the default car is loaded instead).
+  - In Node, `stateFor(partial)` (`src/builds.js`) gives a whole state like the app's: `DEFAULTS` plus the partial, checked, with `stroke`, `pts` and `info` snapped. `buildSpec(stateFor({ sys: 'gas' }))` is the default car with a gasoline engine.
+  - A new `st` field goes in `src/state.js` above `DEFAULTS`; old saves get its default. Bump `carlab.builds.v1` to `v2` only if a field changes meaning.
+  - Storage goes through `loadJSON` / `saveJSON` (`src/store.js`).
 - **New numbers** go in `src/tuning.js`, in real units with a kid comment: a new table per option area (like `SUSP`), note thresholds in `NOTES`, sim limits in `SIM`.
   Add new tables at the end of the file, so parallel briefs don't collide.

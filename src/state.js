@@ -17,3 +17,6 @@ Object.assign(st, { esc: [], cage: [], comfort: [] });
 Object.assign(st, { brakeX: [] });
 // B13b: the kid's own outline before snapping (px, sat on the floor); changing parts snaps again from it
 Object.assign(st, { stroke: null });
+Object.assign(st, { preset: 'sedan' }); // B16 saves: the "Start from" body in use, or null for the kid's own drawing
+// B16 saves: the app's starting car. Keep this last: state fields go above it.
+export const DEFAULTS = structuredClone(st);
