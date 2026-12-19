@@ -858,3 +858,8 @@ export const SAVES = {
   picW: 160, picH: 64, // px, the little picture of each saved car
   undoMs: 10000,  // ms: after Start over, the Undo button waits 10 s (or until you change something)
 };
+
+/* ---------- B15 compare: two builds side by side ---------- */
+export const COMPARE = {
+  picW: 220, picH: 80, // px, the picture of car A and car B on the Compare page
+};

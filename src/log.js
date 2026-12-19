@@ -7,6 +7,7 @@ import { VERDICT, money, skillWord, showReport, cardHtml } from './report.js';
 import { reportCard } from './grades.js';
 import { awardBadges } from './shelf.js'; // B11 badges
 import { LOG } from './tuning.js';
+import { keepBuild, pinCell, pinButton, syncPins } from './compare.js'; // B15 compare
 
 /* the change since the last run, small, green when better (lower), orange when worse. Nothing if it rounds to zero. */
 const delta = (now, was, d) => {
@@ -18,6 +19,7 @@ const delta = (now, was, d) => {
 export function logRun(s) {
   const o = s.out, c = s.c;
   o.card = reportCard(c, st.sys, s.drv, o); // the A to F card, kept on the log entry (st.log)
+  o.build = keepBuild(c, st); // B15 compare: the car itself, so any row can be pinned later
   // the inputs this row shows, as shown (so "changed" means a change you can see)
   o.row = { sys: c.name, Cd: c.Cd.toFixed(2), m: fmt(c.m) + ' kg', cost: money(c.cost), mode: o.trial ? 'Time trial' : fmt(s.vt * 3.6) + ' km/h', drv: fmt(s.drv.boldness * 100) + '% \u00b7 ' + skillWord(s.drv.skill),
     whkm: o.dist >= LOG.minWhkmM ? Math.round(o.whkm) : null, time: o.trial && o.kind === 'stopped' ? Number(o.finishT.toFixed(1)) : null };
@@ -36,6 +38,7 @@ export function logRun(s) {
   showReport(s, { best: st.best, newBest, prevBest, prev: st.log[st.log.length - 2] ?? null, prevN: st.log.length - 1 });
   $('#result .grid')?.insertAdjacentHTML('beforebegin', cardHtml(o.card));
   $('#result .res')?.insertAdjacentHTML('afterbegin', awardBadges(s)); // B11: "New badge!" above the card
+  $('#result .res')?.insertAdjacentHTML('afterbegin', pinButton(st.log.length)); syncPins(); // B15 compare: 📌 Pin for compare, top right
 }
 
 /* the best (lowest) number in a column goes green; only that one */

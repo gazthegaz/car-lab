@@ -15,6 +15,7 @@ import { updateHud, resetSim } from './hud.js';
 import { logRun } from './log.js';
 import { shelfSeen, wireShelf } from './shelf.js'; // B11 trophy shelf
 import { startCar, scheduleSave, wireSaves } from './saves.js'; // B16 saves
+import { renderCompare, wireCompare } from './compare.js'; // B15 compare
 
 /* ---------- the page nav ---------- */
 const shown = () => PAGES.filter(p => pageShown(p));
@@ -54,6 +55,7 @@ function showPage(id) {
   if (prev) $('#prevPg').textContent = '\u2190 ' + prev.n;
   if (next) $('#nextPg').textContent = 'Next: ' + next.n + ' \u2192';
   if ($('.stage').getBoundingClientRect().top < 0) $('.stage').scrollIntoView();
+  if (p.id === 'compare') renderCompare(); // B15 compare
   shelfSeen(); // B18 layout: when wide the trophies are in the side column, so a page change means they were seen
   refreshSpec();
 }
@@ -114,6 +116,6 @@ buildSummary();
 wireShelf();
 buildNav();
 PAGES.forEach(p => buildPage(p.id));
-wireSaves(); startCar(); // B16 saves: the autosaved car, or the default car (the body snapped to the hard points, B13b)
+wireSaves(); wireCompare(); /* B15 compare */ startCar(); // B16 saves: the autosaved car, or the default car (the body snapped to the hard points, B13b)
 showPage(location.hash.slice(1) || shown()[0].id); // B18 layout: the app opens on page 1 (Power); old #body links still work
 requestAnimationFrame(frame);

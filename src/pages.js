@@ -25,6 +25,7 @@ export const PAGES = [
   { id: 'driver', n: 'Driver', step: 'build', teach: 'The same car can be quick or slow depending on who drives it. A bold driver uses more of the grip, and a skilled one judges it right.' },
   { id: 'tunnel', n: 'Wind tunnel', step: 'test', view: 'tunnel' },
   { id: 'drive', n: 'Test drive', step: 'test', view: 'drive', teach: 'Ten corners, a hill and a wall at the end. Then see where every bit of energy went.' },
+  { id: 'compare', n: 'Compare', step: 'test', view: 'compare', teach: 'Put two cars side by side and see what your change really did.' }, // B15 compare
 ];
 
 export const pageGroups = (id, groups = GROUPS) => groups.filter(g => g.page === id);
