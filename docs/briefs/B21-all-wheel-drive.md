@@ -65,4 +65,11 @@ The author: "also need four wheel drive options don't we?" Today only the electr
 - **Hydrogen:** the second motor adds no power (the fuel cell is the limit); it sits on the other axle, 45 kg, $3,000, 2 % more loss.
 - **Prices:** $2,300 (BMW xDrive and Mercedes 4MATIC are about $2,000–2,500 extra in the US; Toyota's AWD Camry about $1,500). A comment points at B20 (market prices).
 - **Hard point for the front diff: not added.** The front diff sits between the front wheels at axle height, inside the space the front wheel arches already keep clear, so it would never move the drawing; it would only add a file to B19's (edit the body) area.
+- **After the physics review:**
+  - The front positions are now "Front engine, sideways" and "Front engine, lengthways", with no drive words. The drive group says which wheels push, with a line under it every time ("Only the back wheels push." or how AWD does it). This way the position labels never contradict the drive group and never change by themselves.
+  - With AWD, "Front engine, lengthways" still pays its own 15 kg and $1,500. Real AWD cars built that way (Audi quattro, BMW xDrive) keep the shaft to the back wheels and add one to the front (comment in `DRIVE`).
+  - A sideways front engine's AWD kit sits toward the back axle (`xShareSideways` 0.4), where its extra gearbox is.
+  - Switching to electric clears `st.chassis.drive`. An electric build never saves or loads it (`dropEvDrive`).
+  - A note explains why AWD can make 0–100 slower (a power-limited car, e.g. hydrogen 7.2 to 7.5 s).
+  - Wording: no "diff" or "dearer".
 - **Cruise note** counts only what the extra gears wasted (`out.awdWh`, booked inside the drivetrain loss); the heavier car's extra rolling and climbing shows in the other slices.

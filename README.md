@@ -45,7 +45,7 @@ run the same car again.
 | `src/spec/brakes.js` | Spec piece: brakes (drum to carbon-ceramic, cooling ducts, minimum rim size) |
 | `src/groups/brakes.js` | The Brakes page's option groups (`GROUPS`), and `fitBrakes` to swap brakes that no longer fit the rim |
 | `src/spec/power.js` | Spec piece: the power system, plus the composer that turns part picks (engine, motor, battery, fuel cell) into numbers |
-| `src/spec/chassis.js` | Spec piece: wheelbase, track and engine position; `layout(state)` (where the heavy parts sit) and the weight split, launch grip and balance; `driveKey(state)` (which wheels push) and the all-wheel-drive kit (B21: mass, spinning mass, cost, the extra gears' loss) |
+| `src/spec/chassis.js` | Spec piece: wheelbase, track and engine position; `layout(state)` (where the heavy parts sit) and the weight split, launch grip and balance; `driveKey(state)` (which wheels push), `dropEvDrive(state)` (a switch to electric, or an electric save, clears the AWD pick) and the all-wheel-drive kit (B21: mass, spinning mass, cost, the extra gears' loss) |
 | `src/spec/driver.js` | Spec piece: the driver's mass and seat height |
 | `src/spec/suspension.js` | Spec piece: suspension parts (springs, dampers, anti-roll bar, ride height, coilovers, air), plus `suspension(parts)`, which adds them up |
 | `src/groups/suspension.js` | The Suspension page's option groups (`GROUPS`): the quick picks and Customise |

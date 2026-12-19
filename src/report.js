@@ -72,9 +72,14 @@ export const NOTE_RULES = [
   (o, c) => {
     if (!c.awd) return null;
     const two = zeroTo100({ ...c, launch: c.awd.launch2wd, m: c.m - c.awd.kg, mi: c.mi - c.awd.kg - TYRE.spin * c.awd.spin });
-    return isFinite(c.t100) && two - c.t100 >= DRIVE.noteS ? 'All-wheel drive: all four tyres push, so 0\u2013100 in ' + c.t100.toFixed(1) + ' s instead of ' + (isFinite(two) ? two.toFixed(1) + ' s' : 'never') + '.' : null;
+    if (!isFinite(c.t100)) return null;
+    if (two - c.t100 >= DRIVE.noteS) return 'All-wheel drive: all four tyres push, so 0\u2013100 in ' + c.t100.toFixed(1) + ' s instead of ' + (isFinite(two) ? two.toFixed(1) + ' s' : 'never') + '.';
+    // slower: the launch was never short of grip, so the extra kilograms only slowed it down
+    const kit = c.picks.type === 'h2' ? 'The second motor' : 'The all-wheel-drive parts', boss = { h2: 'the fuel cell\u2019s', hybrid: 'the engine and motor\u2019s' }[c.picks.type] ?? 'the engine\u2019s';
+    return c.t100 - two >= DRIVE.noteS ? kit + ' added ' + fmt(c.awd.kg) + ' kg, and ' + boss + ' power, not grip, sets the launch, so 0\u2013100 went from ' + two.toFixed(1) + ' to ' + c.t100.toFixed(1) + ' s.' : null;
   },
-  (o, c) => c.awd && !o.trial && o.awdWh >= DRIVE.noteWh ? 'The all-wheel-drive gears used ' + fmt(o.awdWh) + ' Wh more on the cruise. Turning the extra shafts warms them up: that is in the energy bar\u2019s ' + (LOSS_NAME[c.picks.type] ?? 'engine or motor') + ' slice.' : null,
+  (o, c) => !c.awd || o.trial || o.awdWh < DRIVE.noteWh ? null : (c.picks.type === 'h2' ? 'The second motor used ' + fmt(o.awdWh) + ' Wh more on the cruise. Two motors sharing the work waste a little more than one'
+    : 'The all-wheel-drive gears used ' + fmt(o.awdWh) + ' Wh more on the cruise. Turning the extra shafts warms them up') + ': that is in the energy bar\u2019s ' + (LOSS_NAME[c.picks.type] ?? 'engine or motor') + ' slice.',
   (o, c) => c.motorP && c.Pmax / 1000 < c.motorP - NOTES.battShortKW ? 'The battery can only give ' + fmt(c.Pmax / 1000) + ' kW, so the ' + fmt(c.motorP) + ' kW motor never gets its full power. A bigger battery or a different chemistry would help.' : null,
   (o, c) => isEngine(c.picks) && c.picks.L >= NOTES.bigEngineL ? 'Big engine, big thirst: the ' + c.picks.L.toFixed(1) + ' L ' + LAYOUT[c.picks.layout].n + ' turns only ' + fmt(c.eff * 100) + ' % of its fuel into push when cruising, and this drive used ' + fmt(o.whkm) + ' Wh per km. It also weighs ' + fmt(c.pt) + ' kg with its gearbox.' : null,
   (o, c) => c.picks.tune === 'race' ? 'Race tune: huge power, but race engines waste more fuel and cost ' + money(c.powerCosts[0][1]) + '.' : null,

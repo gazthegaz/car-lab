@@ -8,6 +8,7 @@ import { buildSpec } from './sim.js';
 import { GROUPS, getPath, setPath } from './pages.js';
 import { analyze, presetPx, snap, hardOf } from './body.js';
 import { PRESETS, SYS, SAVES } from './tuning.js';
+import { dropEvDrive } from './spec/chassis.js'; // B21: an electric build never keeps an AWD pick
 
 export const BUILDS_KEY = 'carlab.builds.v1';
 /* worked out from other fields (the outline and its numbers), belong to this visit (the run log, the best time), or are preferences (the page, the sim speed) */
@@ -31,7 +32,7 @@ export function toSaved(state) {
     if (SKIP.includes(k) || state[k] === undefined) continue;
     out[k] = k === 'stroke' && state.stroke ? roundPx(state.stroke) : structuredClone(state[k]);
   }
-  return { v: 1, st: out };
+  return { v: 1, st: dropEvDrive(out) };
 }
 
 /* DEFAULTS with each known, right-shaped field of saved copied in (no pts or info yet) */
@@ -47,6 +48,7 @@ function migrate(saved) {
     } else if (v === null && NULLABLE.includes(k)) s[k] = null;
     else if (d === null ? NULLABLE.includes(k) && (plain(v) || typeof v === 'string' || Array.isArray(v)) : sameKind(v, d)) s[k] = structuredClone(v);
   }
+  dropEvDrive(s); // B21
   if (s.stroke !== null && !isStroke(s.stroke)) s.stroke = null;
   if (s.preset !== null && !Object.hasOwn(PRESETS, s.preset)) s.preset = DEFAULTS.preset;
   if (s.preset === null && !s.stroke) s.preset = DEFAULTS.preset; // no drawing to load: the default body

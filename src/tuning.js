@@ -787,10 +787,10 @@ export const CHASSIS = {
    kg: extra mass (a prop shaft, a subframe), cost: extra $ (a mid engine needs its own frame, cooling
    and gearbox, which is a big part of why a Corvette costs more than a Mustang). */
 export const MOUNT = {
-  frontF: { n: 'Front engine, front-wheel drive', for: ['ice', 'hybrid'], drive: 'front', hip: 1.35, eng: { axle: 'front', at: 0.1, edge: 'centre' }, sideways: true, tank: 'rear', kg: 0, cost: 0,
-    hint: 'Engine over the front wheels, which also do the pushing. Roomy and cheap, but the nose is heavy.' },
-  frontR: { n: 'Front engine, rear-wheel drive', for: ['ice', 'hybrid'], drive: 'rear', hip: 1.40, eng: { axle: 'front', at: 0.15, edge: 'front' }, tank: 'rear', kg: 15, cost: 1500,
-    hint: 'Engine in front, a shaft sends the power to the back wheels. The classic sports-car layout.' },
+  frontF: { n: 'Front engine, sideways', for: ['ice', 'hybrid'], drive: 'front', hip: 1.35, eng: { axle: 'front', at: 0.1, edge: 'centre' }, sideways: true, tank: 'rear', kg: 0, cost: 0,
+    hint: 'Engine turned sideways over the front wheels, which usually do the pushing. Roomy and cheap, but the nose is heavy.' },
+  frontR: { n: 'Front engine, lengthways', for: ['ice', 'hybrid'], drive: 'rear', hip: 1.40, eng: { axle: 'front', at: 0.15, edge: 'front' }, tank: 'rear', kg: 15, cost: 1500,
+    hint: 'Engine pointing forwards, and a shaft sends the power to the back wheels. The classic sports-car layout.' },
   mid: { n: 'Mid engine (behind the driver)', for: ['ice', 'hybrid'], drive: 'rear', hip: 0.95, eng: { axle: 'rear', at: 0.45, edge: 'centre' }, tank: 'front', kg: 10, cost: 15000,
     hint: 'Engine right behind your seat. The best balance and a strong launch, but no back seat and it costs more.' },
   rear: { n: 'Rear engine (behind the back wheels)', for: ['ice', 'hybrid'], drive: 'rear', hip: 1.30, eng: { axle: 'rear', at: 0.05, edge: 'front' }, tank: 'front', kg: 0, cost: 2000,
@@ -880,22 +880,25 @@ export const SAVES = {
 
 /* ---------- B21: which wheels push (front, rear or all four) ----------
    All-wheel drive (4WD) sends some of the engine's push to every wheel through a transfer box, an extra shaft
-   and a front (or back) differential. All four tyres push, so it launches harder and pulls out of bends better.
+   and a small gearbox at the other axle (a differential: it lets the left and right wheels turn at different speeds in a bend). All four tyres push, so it launches harder and pulls out of bends better.
    The price: more weight, more money, and a little energy lost turning the extra gears.
    Electric cars get all-wheel drive from Twin motors on the Power page (MOTOR.dual). */
 export const DRIVE = {
   pick: { // the buttons on the Chassis page
     front: { n: 'Front-wheel drive', hint: 'The front wheels pull the car along. Needs the engine (or motor) at the front.' },
     rear: { n: 'Rear-wheel drive', hint: 'The back wheels push. Speeding up squashes the back tyres down, so they grip better.' },
-    all: { n: 'All-wheel drive', hint: 'All-wheel drive (4WD): all four tyres push, so it launches hardest. Heavier and dearer, and the extra gears waste a little energy.' },
+    all: { n: 'All-wheel drive', hint: 'All-wheel drive (4WD): all four tyres push, so it launches hardest. Heavier, costs more, and the extra gears waste a little energy.' },
   },
-  /* An engine or hybrid car: transfer box, shaft and front differential */
+  /* An engine or hybrid car: transfer box, shaft and a small gearbox at the other axle.
+     A front engine pointing forwards (Front engine, lengthways) still pays its own 15 kg and $1,500 for the shaft to the back:
+     real AWD cars built like that (Audi quattro, BMW xDrive) have that shaft, and add a second one to the front. */
   awd: {
     share: 0.9,     // all four tyres can use 90 % of their grip to push (two driven wheels: about 60 %)
     latBonus: 0.02, // +2 % grip in bends: the push is split four ways, so each tyre has more left for turning
-    kg: 70,         // kg, the transfer box, the extra shaft and the front differential (a real one weighs 60 to 80 kg)
+    kg: 70,         // kg, the transfer box, the extra shaft and the small gearbox at the other axle (a real set weighs 60 to 80 kg)
     h: 0.3,         // m, it sits low, about as high as the wheel centres
-    xShare: 0.6,    // where it sits: 60 % of the way from the back axle to the front (the heavy front diff pulls it forward)
+    xShare: 0.6,    // where it sits: 60 % of the way from the back axle to the front (the gearbox at the front axle pulls it forward)...
+    xShareSideways: 0.4, // ...but a sideways front engine already drives the front, so its extra gearbox sits at the back axle: 40 %
     spin: 8,        // kg: the extra shafts spin, so speeding up feels like 8 kg more of spinning wheel
     effMul: 0.97,   // 3 % more of the engine's push is lost in the extra gears
     cost: 2300,     // $, what the all-wheel-drive version of a real car costs extra (BMW xDrive, Mercedes 4MATIC: about $2,000 to $2,500). Same scale as B20 (market prices).
@@ -910,7 +913,7 @@ export const DRIVE = {
     effMul: 0.98,   // 2 % more lost: two motors working part-time waste a bit more than one
     cost: 3000,     // $, a second small motor and its electronics (the same as the first motor, FC.motorCost). Same scale as B20 (market prices).
   },
-  noteS: 0.1,       // s, say how much faster AWD made the 0-100 only when it saved at least this much
+  noteS: 0.1,       // s, say how much faster (or slower) AWD made the 0-100 only when it changed by at least this much
   noteWh: 1,        // Wh, say what the extra gears used on the cruise only when it was at least this much
 };
 

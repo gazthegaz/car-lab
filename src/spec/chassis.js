@@ -10,6 +10,13 @@ export const chassisOf = state => ({ wb: 'medium', track: 'normal', mount: null,
 
 /* B21: the wheels that push, 'front', 'rear' or 'all'. chassis.drive 'all' adds all-wheel drive to an engine, hybrid or
    hydrogen car; anything else (null) is the position's own drive. Electric cars get 'all' only from Twin motors. */
+/* B21: an electric car gets all-wheel drive from Twin motors, so a power switch to electric clears the AWD pick
+   (it must not come back by itself on a later switch to hydrogen or an engine). Changes state in place. */
+export function dropEvDrive(state) {
+  if (state.chassis && state.chassis.drive != null && powerPicks(state).type === 'ev') state.chassis = { ...state.chassis, drive: null };
+  return state;
+}
+
 export function driveKey(state, picks = powerPicks(state), mount = mountKey(state, picks)) {
   return picks.type !== 'ev' && chassisOf(state).drive === 'all' ? 'all' : MOUNT[mount].drive;
 }
@@ -85,8 +92,8 @@ export function apply(state, c) {
   // B21: all-wheel drive added to an engine, hybrid or hydrogen car (an electric car's Twin motors are already in its power system)
   if (driveKey(state, c.picks, lay.mount) === 'all' && c.picks.type !== 'ev') {
     const D = c.picks.type === 'h2' ? DRIVE.h2 : DRIVE.awd;
-    // where the kit sits: a hydrogen car's second motor on the other axle; an engine car's shaft and front diff 60 % forward
-    const x = c.picks.type === 'h2' ? (M.drive === 'front' ? 0 : lay.wb) : lay.wb * D.xShare;
+    // where the kit sits: a hydrogen car's second motor on the other axle; an engine car's shaft and gearbox toward the axle it adds
+    const x = c.picks.type === 'h2' ? (M.drive === 'front' ? 0 : lay.wb) : lay.wb * (M.drive === 'front' ? D.xShareSideways : D.xShare);
     c.massItems.push({ n: 'all-wheel drive', kg: D.kg, h: D.h, x });
     c.spinExtra += D.spin;
     c.drive = D.share; // regen can use both axles too
