@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| Status | in progress (brief/B14-what-if) |
+| Status | in review |
 | Depends on | B12 (the data display): the report, the lab sedan's cached drive and the Tufte rules. Nothing else in this wave, so it can run beside B16 (saving builds) and B18 (layout and phone polish) |
 | Check | npm test, and Verify in the browser at 1280 px and 375 px, in light and dark. No physics change (it only runs hidden drives of copies), so no full review |
 
