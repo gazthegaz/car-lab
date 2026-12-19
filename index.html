@@ -18,26 +18,29 @@
 </header>
 
 <main class="lab">
-  <section class="card" aria-label="Stage">
-    <div class="tabs" role="tablist">
-      <button role="tab" id="tab-sketch" aria-selected="true" aria-controls="view-sketch"><span class="n">1</span>Sketch the body</button>
-      <button role="tab" id="tab-tunnel" aria-selected="false" aria-controls="view-tunnel"><span class="n">2</span>Wind tunnel</button>
-      <button role="tab" id="tab-drive" aria-selected="false" aria-controls="view-drive"><span class="n">3</span>Test drive</button>
-    </div>
+  <section class="card stage" aria-label="Build and test">
+    <nav class="pnav" id="pnav" role="tablist" aria-label="Pages"></nav>
 
-    <div class="view" id="view-sketch" role="tabpanel" aria-labelledby="tab-sketch">
+    <div class="view" id="page-body" role="tabpanel" aria-labelledby="tab-body">
       <canvas id="cs" class="draw" aria-label="Drawing area for the car body"></canvas>
       <div class="bar" id="presets"><span class="lbl">Start from</span></div>
       <div class="bar" id="colors"><span class="lbl">Paint</span></div>
       <p class="note" id="sketchNote"><b>Draw with the mouse or your finger.</b> Press, drag around the outline of a car side view, and let go. The nose is on the right. The line closes itself and the wheels are added for you.</p>
     </div>
+    <div class="view" id="page-materials" role="tabpanel" aria-labelledby="tab-materials" hidden></div>
+    <div class="view" id="page-power" role="tabpanel" aria-labelledby="tab-power" hidden></div>
+    <div class="view" id="page-suspension" role="tabpanel" aria-labelledby="tab-suspension" hidden></div>
+    <div class="view" id="page-wheels" role="tabpanel" aria-labelledby="tab-wheels" hidden></div>
+    <div class="view" id="page-brakes" role="tabpanel" aria-labelledby="tab-brakes" hidden></div>
+    <div class="view" id="page-aero" role="tabpanel" aria-labelledby="tab-aero" hidden></div>
+    <div class="view" id="page-driver" role="tabpanel" aria-labelledby="tab-driver" hidden></div>
 
-    <div class="view" id="view-tunnel" role="tabpanel" aria-labelledby="tab-tunnel" hidden>
+    <div class="view" id="page-tunnel" role="tabpanel" aria-labelledby="tab-tunnel" hidden>
       <canvas id="ct" aria-label="Wind tunnel with smoke lines flowing around the car"></canvas>
       <p class="note" id="tunNote"></p>
     </div>
 
-    <div class="view" id="view-drive" role="tabpanel" aria-labelledby="tab-drive" hidden>
+    <div class="view" id="page-drive" role="tabpanel" aria-labelledby="tab-drive" hidden>
       <canvas id="cd" aria-label="Test drive scene"></canvas>
       <canvas id="co" style="margin-top:8px" aria-label="Track profile with car position"></canvas>
       <div class="bar">
@@ -48,14 +51,18 @@
         <span class="lbl">Sim speed</span>
         <span id="mults"></span>
       </div>
+      <p class="note" id="drvLine"></p>
       <div id="hud"></div>
       <div id="result"></div>
     </div>
+
+    <div class="pnext">
+      <button class="btn ghost" id="prevPg"></button>
+      <button class="btn" id="nextPg"></button>
+    </div>
   </section>
 
-  <aside class="card bin" aria-label="Parts bin">
-    <div id="bin"></div>
-  </aside>
+  <aside class="card summary" id="summary" aria-label="Your car"></aside>
 </main>
 
 <div class="below">

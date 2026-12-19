@@ -402,3 +402,11 @@ export const NOTES = {
   battShortKW: 0.5,    // kW, if the battery gives the motor this much less than it could use, say so
   bigEngineL: 4,       // litres, engines this big or bigger get the "big thirst" note
 };
+
+/* ---------- The car summary (on every page) ----------
+   Sizes of the little car pictures, in screen pixels, and how long a change shows. */
+export const SUMMARY = {
+  picW: 280, picH: 100,  // px, the picture in the summary column
+  miniW: 64, miniH: 28,  // px, the tiny picture in the bottom bar on a phone
+  flashMs: 1500,         // ms, how long "−42 kg" shows beside a number after you change something
+};

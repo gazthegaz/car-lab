@@ -1,0 +1,57 @@
+// The parts pages as data (src/pages.js and src/groups/): short tests of each rule.
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { PAGES, GROUPS, groupHtml, groupDeltas, getPath, setPath, pageShown } from '../src/pages.js';
+import { SYS } from '../src/tuning.js';
+import { buildSpec } from '../src/sim.js';
+import { analyze, presetPx } from '../src/body.js';
+import { st as defaults } from '../src/state.js';
+
+const car = () => ({ ...defaults, info: analyze(presetPx('sedan')) });
+
+test('every group sits on a real page, and every page but the wind tunnel has a teach line', () => {
+  const ids = PAGES.map(p => p.id);
+  for (const g of GROUPS) assert.ok(ids.includes(g.page), g.key + ' is on page ' + g.page);
+  for (const p of PAGES) if (p.id !== 'tunnel') assert.ok(p.teach, p.id + ' has a teach line');
+});
+
+test('every entry of every table group has a name', () => {
+  for (const g of GROUPS) if (g.table) for (const [k, v] of Object.entries(g.table)) assert.ok(v.n || v.name, g.key + '.' + k);
+});
+
+test('the power system group draws 4 buttons with only electric pressed', () => {
+  const s = car(), g = GROUPS.find(x => x.key === 'sys');
+  assert.equal(g.table, SYS);
+  const h = groupHtml(g, s, buildSpec(s));
+  assert.equal(h.match(/<button/g).length, 4);
+  assert.deepEqual([...h.matchAll(/data-k="(\w+)" aria-pressed="true"/g)].map(m => m[1]), ['ev']);
+});
+
+test('the frame group leaves out fibreglass', () => {
+  const s = car(), h = groupHtml(GROUPS.find(x => x.key === 'frame'), s, buildSpec(s));
+  assert.ok(!h.includes('data-k="glass"'));
+  assert.ok(h.includes('data-k="carbon"'));
+});
+
+test('setPath and getPath round-trip a dotted key, without touching the original', () => {
+  const a = { power: { cyl: 4 } }, b = { ...a };
+  setPath(b, 'power.cyl', 8);
+  assert.equal(getPath(b, 'power.cyl'), 8);
+  assert.equal(getPath(a, 'power.cyl'), 4);
+});
+
+test('every option the old parts bin offered is some group\u2019s key', () => {
+  const keys = GROUPS.map(g => g.key);
+  for (const k of ['sys', 'size', 'frame', 'panels', 'wheel', 'tire', 'brake', 'susp', 'vc', 'bold', 'skill']) assert.ok(keys.includes(k), k);
+});
+
+test('a page with no groups and no view is hidden', () => {
+  assert.equal(pageShown({ id: 'nothing' }, []), false);
+  assert.equal(pageShown({ id: 'tunnel', view: 'tunnel' }, []), true);
+});
+
+test('carbon panels show a lighter, dearer delta label; the picked one shows none', () => {
+  const s = car(), d = groupDeltas(GROUPS.find(x => x.key === 'panels'), s, buildSpec(s));
+  assert.equal(d.steel, '');
+  assert.match(d.carbon, /\u2212\d+ kg.*\+\$[\d,]+/);
+});

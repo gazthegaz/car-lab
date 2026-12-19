@@ -1,0 +1,102 @@
+// The parts pages as data: PAGES (the nav, in order), GROUPS (every option group, from src/groups/), getPath/setPath, groupDeltas and groupHtml. Pure: no DOM, so node can test it.
+import { buildSpec } from './sim.js';
+import { G } from './tuning.js';
+import { fmt } from './dom.js';
+import { money } from './report.js';
+import { GROUPS } from './groups/index.js';
+
+export { GROUPS };
+
+/* The pages, in nav order. step: which half of the strip ('build' or 'test'). view: the canvas the page draws.
+   teach: one or two sentences shown at the top. link: [page id, words] for a link under the teach line.
+   A page with no option groups and no view is hidden from the nav. */
+export const PAGES = [
+  { id: 'body', n: 'Body', step: 'build', view: 'sketch', teach: 'The shape decides how hard the air pushes back. A smooth nose and a gently sloping tail slip through; a flat back drags a big messy wake.' },
+  { id: 'materials', n: 'Materials', step: 'build', teach: 'Every kilogram has to be pushed up hills and slowed for corners. Lighter materials save energy, but they cost more to make.' },
+  { id: 'power', n: 'Power', step: 'build', teach: 'This is where the energy is stored and turned into push. Engines lose most of their fuel\u2019s energy as heat; motors waste little, but batteries are heavy.' },
+  { id: 'suspension', n: 'Suspension', step: 'build', teach: 'Springs and dampers hold the body steady. Stiff ones keep the car flat in corners so the tyres grip, but every bump comes through the seat.' },
+  { id: 'wheels', n: 'Wheels & tyres', step: 'build', teach: 'The tyres are the only part touching the road. Grippy tyres corner and stop better, but they take more energy to roll.' },
+  { id: 'brakes', n: 'Brakes', step: 'build', teach: 'Brakes turn speed into heat. Bigger brakes can soak up more heat before they get too hot and fade.' },
+  { id: 'aero', n: 'Aero', step: 'build', teach: 'Wings push the car down onto the road for grip in fast corners. The price is more drag on the straights.', link: ['tunnel', 'See it in the wind tunnel \u2192'] },
+  { id: 'driver', n: 'Driver', step: 'build', teach: 'The same car can be quick or slow depending on who drives it. A bold driver uses more of the grip, and a skilled one judges it right.' },
+  { id: 'tunnel', n: 'Wind tunnel', step: 'test', view: 'tunnel' },
+  { id: 'drive', n: 'Test drive', step: 'test', view: 'drive', teach: 'Ten corners, a hill and a wall at the end. Then see where every bit of energy went.' },
+];
+
+export const pageGroups = (id, groups = GROUPS) => groups.filter(g => g.page === id);
+/* hidden: no option groups and no view (Aero, until a brief adds a group) */
+export const pageShown = (p, groups = GROUPS) => !!p.view || groups.some(g => g.page === p.id);
+
+/* read and write a state path; dots allowed ('power.cyl'). setPath copies each object on the way down,
+   so a copy of st made with {...st} never changes the real one. */
+export const getPath = (o, key) => key.split('.').reduce((x, k) => x == null ? undefined : x[k], o);
+export function setPath(o, key, v) {
+  const ks = key.split('.'), last = ks.pop();
+  let x = o;
+  for (const k of ks) { x[k] = { ...(x[k] || {}) }; x = x[k]; }
+  x[last] = v;
+}
+
+/* what picking entry k of group g does to state st (the default when the group has no pick of its own) */
+export function pickEntry(g, st, k) {
+  if (g.pick) return g.pick(st, k);
+  const cur = getPath(st, g.key);
+  if (g.multi) { const a = Array.isArray(cur) ? cur : []; setPath(st, g.key, a.includes(k) ? a.filter(x => x !== k) : [...a, k]); }
+  else setPath(st, g.key, typeof cur === 'number' ? Number(k) : k);
+}
+
+export const isOn = (g, st, k) => { const cur = getPath(st, g.key); return g.multi ? Array.isArray(cur) && cur.includes(k) : String(cur) === String(k); };
+const entries = (g, st) => Object.entries(g.table).filter(([, v]) => !g.only || g.only(v, st));
+
+/* How each delta field reads. Under 500 px wide only the first two fields show. */
+const MINUS = '\u2212', sign = d => d < 0 ? MINUS : '+';
+export const DELTA = {
+  m: (a, b) => { const d = Math.round(b.m) - Math.round(a.m); return d ? sign(d) + fmt(Math.abs(d)) + ' kg' : ''; },
+  cost: (a, b) => { const d = Math.round(b.cost / 100) - Math.round(a.cost / 100); return d ? sign(d) + money(Math.abs(d) * 100) : ''; },
+  t100: (a, b) => {
+    if (!isFinite(b.t100)) return isFinite(a.t100) ? '0\u2013100 never' : '';
+    if (!isFinite(a.t100)) return '0\u2013100 ' + b.t100.toFixed(1) + ' s';
+    const d = Math.round(b.t100 * 10) - Math.round(a.t100 * 10); return d ? '0\u2013100 ' + sign(d) + (Math.abs(d) / 10).toFixed(1) + ' s' : '';
+  },
+  aLat: (a, b) => { const d = Math.round(b.aLat / G * 100) - Math.round(a.aLat / G * 100); return d ? 'grip ' + sign(d) + (Math.abs(d) / 100).toFixed(2) + ' g' : ''; },
+  aTip: (a, b) => { const d = Math.round(b.aTip / G * 100) - Math.round(a.aTip / G * 100); return d ? 'tips at ' + sign(d) + (Math.abs(d) / 100).toFixed(2) + ' g' : ''; },
+  Cd: (a, b) => { const d = Math.round(b.Cd * 100) - Math.round(a.Cd * 100); return d ? 'Cd ' + sign(d) + (Math.abs(d) / 100).toFixed(2) : ''; },
+};
+
+/* the delta label for each entry of a table group: { key: html } (empty when nothing changes).
+   c: the car as it is now (buildSpec(st)). build: swap in a cheaper builder in tests if needed. */
+export function groupDeltas(g, st, c, build = buildSpec) {
+  if (!g.table) return {};
+  const fields = g.delta || ['m', 'cost'], out = {};
+  for (const [k] of entries(g, st)) {
+    if (!g.multi && isOn(g, st, k)) { out[k] = ''; continue; }
+    const s = { ...st }; pickEntry(g, s, k);
+    const d = build(s);
+    out[k] = fields.map((f, i) => { const t = DELTA[f] ? DELTA[f](c, d) : ''; return t ? '<i' + (i > 1 ? ' class="dx"' : '') + '>' + t + '</i>' : ''; }).filter(Boolean).join(' \u00b7 ');
+  }
+  return out;
+}
+
+const esc = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;');
+
+/* One group as an HTML string. deltas: from groupDeltas (optional). Returns '' when show(st) says hide. */
+export function groupHtml(g, st, c, deltas = {}) {
+  if (g.show && !g.show(st)) return '';
+  let h = '<div class="grp" data-key="' + esc(g.key) + '"><h3>' + g.n + '</h3>';
+  if (g.slider) {
+    const { min, max, step } = g.slider, v = getPath(st, g.key);
+    const label = typeof g.label === 'function' ? g.label(c, st) : g.label;
+    h += (label || g.out ? '<div class="row"><span>' + (label || '') + '</span><output>' + (g.out ? g.out(c, st) : v) + '</output></div>' : '') +
+      '<input class="rng" type="range" min="' + min + '" max="' + max + '" step="' + step + '" value="' + v + '" aria-label="' + esc(label || g.n) + '">';
+  } else {
+    const seg = g.look === 'seg', list = entries(g, st);
+    h += '<div class="' + (seg ? 'seg' : 'opts') + '">' + list.map(([k, v]) => {
+      const why = g.off ? g.off(v, st) : null, hint = why || v.hint, dl = deltas[k];
+      return '<button class="opt" data-k="' + esc(k) + '" aria-pressed="' + isOn(g, st, k) + '"' + (why ? ' disabled' : '') + (seg && hint ? ' title="' + esc(hint) + '"' : '') + '><b>' + (v.n || v.name) + '</b>' +
+        (!seg && hint ? '<span>' + hint + '</span>' : '') + (dl ? '<small class="dl">' + dl + '</small>' : '') + '</button>';
+    }).join('') + '</div>';
+    if (seg) { const sel = list.find(([k]) => isOn(g, st, k)); if (sel && sel[1].hint) h += '<p class="hint">' + sel[1].hint + '</p>'; }
+    if (g.out) h += '<p class="gout"><output>' + g.out(c, st) + '</output></p>'; // a readout under the buttons (aero's downforce line)
+  }
+  return h + '</div>';
+}
