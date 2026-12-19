@@ -1,0 +1,84 @@
+// Turns power-system part picks into the numbers the physics needs. Pure: no DOM.
+import { SYS, ENGINE, LAYOUT, FUEL, ASPIRATION, TUNE, GEARBOX, HYBRID, MOTOR, BATTERY, EV, FC_STACK, H2_TANK, FC, GRIP } from './tuning.js';
+
+/* the picks to use: the kid's custom picks, or the quick pick's bundle */
+export const powerPicks = state => state.power ?? SYS[state.sys].power;
+
+/* can this many cylinders make an engine of L litres? */
+export const layoutFits = (L, layout) => {
+  const per = L / LAYOUT[layout].count;
+  return per >= ENGINE.minLPerCyl - 1e-9 && per <= ENGINE.maxLPerCyl + 1e-9;
+};
+
+/* the fitting layout closest in cylinder count, if the chosen one doesn't fit this size */
+export function snapLayout(L, layout) {
+  if (layoutFits(L, layout)) return layout;
+  const n = LAYOUT[layout].count;
+  return Object.keys(LAYOUT).filter(k => layoutFits(L, k)).sort((a, b) => Math.abs(LAYOUT[a].count - n) - Math.abs(LAYOUT[b].count - n))[0];
+}
+
+/* A fuel engine. Powers in kW, push in N, masses in kg, cost in $. */
+export function engine(p) {
+  const fu = FUEL[p.fuel], ly = LAYOUT[p.layout], as = ASPIRATION[p.asp], tu = TUNE[p.tune], gb = GEARBOX[p.gearbox], L = p.L;
+  const Pna = L * ENGINE.kWPerL * fu.powerMul * ly.powerMul * tu.revMul;
+  const Fna = ENGINE.F2L * Math.pow(L / ENGINE.refL, ENGINE.forceExp) * fu.forceMul * gb.forceMul;
+  const boostP = 1 + (as.powerMul - 1) * tu.boostMul, boostF = 1 + (as.forceMul - 1) * tu.boostMul;
+  const block = (ENGINE.base + ENGINE.perL * L + ENGINE.perCyl * ly.count) * fu.massMul + ly.mass;
+  const cost = (ENGINE.costBase + ENGINE.costPerL * L + ENGINE.costPerCyl * ly.count + ly.cost + fu.cost + as.cost) * tu.costMul;
+  return {
+    P: Pna * boostP, F: Fna * boostF, Plow: Pna, Flow: Fna, boostV: as.boostV,
+    pt: block + as.mass + gb.mass, dh: ly.dh,
+    eff: fu.eff * Math.pow(ENGINE.refL / L, ENGINE.sizePenalty) * ly.effMul * as.effMul * tu.effMul * gb.effMul,
+    shifts: gb.shifts, shiftTime: gb.shiftTime, ride: ly.ride, price: fu.price,
+    costs: [['Engine (' + L.toFixed(1) + ' L ' + ly.n + ', ' + tu.n.toLowerCase() + ' tune)', cost], ['Gearbox', gb.cost], ['Fuel tank', ENGINE.tankCost]],
+  };
+}
+
+/* A hybrid's electric motor: kW in, push (N), mass (kg) and cost ($) out */
+export const hybridMotor = kW => ({ P: kW, F: HYBRID.motorF * Math.sqrt(kW), mass: HYBRID.motorMass + HYBRID.motorMassPerKW * kW, cost: HYBRID.motorCost + HYBRID.motorCostPerKW * kW });
+
+/* Power system: picks + storage slider (%) -> the numbers the sim needs.
+   P, Plow kW; F, Flow N; pt kg (engine, motor, gearbox; a hybrid's battery too); cap kWh at 100 %;
+   mk kg per kWh of storage; mot: a hybrid's motor and battery (null for one energy store). */
+export function powerUnit(p, size) {
+  const one = { boostV: 0, dh: 0, shifts: 0, shiftTime: 0, ride: 0, drive: GRIP.driveShare, mot: null };
+  if (p.type === 'ice' || p.type === 'hybrid') {
+    const e = engine(p);
+    const u = { ...one, ...e, acc: ENGINE.acc, regen: 0, cap: FUEL[p.fuel].cap, mk: ENGINE.mk, storeH: ENGINE.storeH, costs: e.costs };
+    if (p.type === 'ice') return { ...u, capKWh: u.cap * size / 100 };
+    const mo = hybridMotor(p.motorKW), cap = FUEL[p.fuel].cap * HYBRID.tankMul;
+    const h = {
+      ...u, P: e.P + mo.P, F: e.F + mo.F, Plow: e.Plow + mo.P, Flow: e.Flow + mo.F,
+      pt: e.pt + mo.mass + HYBRID.battMk * p.battKWh + HYBRID.extraMass, acc: HYBRID.acc, cap, capKWh: cap * size / 100, storeH: HYBRID.storeH,
+      costs: [...e.costs, ['Electric motor (' + Math.round(p.motorKW) + ' kW)', mo.cost], ['Hybrid battery (' + p.battKWh.toFixed(1) + ' kWh)', HYBRID.battCost * p.battKWh], ['Inverter and wiring', HYBRID.extraCost]],
+    };
+    // the simple quick pick: one shared tank, blended efficiency
+    if (p.simple) return { ...h, eff: e.eff * HYBRID.simpleEffMul, regen: HYBRID.simpleRegen };
+    return { ...h, regen: HYBRID.regen, mot: { P: mo.P, F: mo.F, eff: HYBRID.motorEff, kWh: p.battKWh } };
+  }
+  if (p.type === 'ev') {
+    const mo = MOTOR[p.motor], b = BATTERY[p.battery], capKWh = EV.cap * size / 100, P = Math.min(mo.P, capKWh * b.cRate);
+    return {
+      ...one, P, F: mo.F, Plow: P, Flow: mo.F, pt: mo.mass, eff: mo.eff * b.effMul, regen: mo.regen * b.regenMul, acc: EV.acc,
+      cap: EV.cap, capKWh, mk: b.mk, storeH: EV.storeH, drive: mo.drive, price: EV.price, motorP: mo.P,
+      costs: [[mo.n, mo.cost], [b.n + ' battery (' + Math.round(capKWh) + ' kWh)', b.costPerKWh * capKWh]],
+    };
+  }
+  const s = FC_STACK[p.stack], tk = H2_TANK[p.tank], capKWh = FC.cap * size / 100;
+  return {
+    ...one, P: s.P, F: FC.F, Plow: s.P, Flow: FC.F, pt: s.mass + FC.mass, eff: s.eff, regen: FC.regen, acc: FC.acc,
+    cap: FC.cap, capKWh, mk: tk.mk, storeH: tk.storeH, price: FC.price,
+    costs: [['Fuel cell (' + s.n + ')', s.cost], ['Motor', FC.motorCost], ['Hydrogen tanks', tk.costPerKWh * capKWh]],
+  };
+}
+
+/* a short name for the run log */
+export function powerName(state) {
+  const p = powerPicks(state);
+  if (!state.power) return SYS[state.sys].name;
+  if (p.preset) return p.presetName;
+  if (p.type === 'ev') return MOTOR[p.motor].n + ', ' + BATTERY[p.battery].n;
+  if (p.type === 'h2') return FC_STACK[p.stack].n + ' fuel cell';
+  const e = p.L.toFixed(1) + ' L ' + LAYOUT[p.layout].n + (p.asp === 'na' ? '' : ' ' + ASPIRATION[p.asp].n.toLowerCase()) + (p.fuel === 'diesel' ? ' diesel' : '');
+  return p.type === 'hybrid' ? e + ' + ' + Math.round(p.motorKW) + ' kW hybrid' : e;
+}
