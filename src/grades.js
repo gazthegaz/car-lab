@@ -1,6 +1,6 @@
 // The A to F report card. Pure: no DOM, safe to test in Node. reportCard(c, sys, drv, run) → { g, gpa, overall, persona, ms }.
 // Runs two hidden standard tests of the car (a 90 km/h cruise and a time trial) and grades the build from them. Numbers: GRADES and PERSONAS in tuning.js.
-import { G, TRACK, GRADES, PERSONAS, SCORE } from './tuning.js';
+import { G, TRACK, GRADES, PERSONAS, SCORE, RIDE_STARS } from './tuning.js';
 import { Sim } from './sim.js';
 
 export const LETTERS = ['F', 'D', 'C', 'B', 'A']; // index = score
@@ -72,11 +72,11 @@ const RULES = {
     return { score: s, line: warn.length ? and(warn) + '.' : 'stops hard, stays flat, brakes stay cool.' };
   },
   comfort(c) {
-    const type = c.picks.type, fuel = type === 'ice' || type === 'hybrid';
-    const quiet = (GRADES.quiet[type] ?? 0) + (fuel ? c.powerRide ?? 0 : 0); // a smooth engine layout (inline 6, V8) shakes the seat less
+    const type = c.picks.type;
+    const quiet = GRADES.quiet[type] ?? 0; // a smooth engine layout (inline 6, V8) is already in the ride stars (c.ride)
     const heavy = c.m >= GRADES.heavyKg, big = c.r >= GRADES.bigWheelM;
-    const pts = GRADES.perStar * c.Su.ride + quiet + (heavy ? GRADES.heavyBonus : 0) - (big ? GRADES.bigWheelLoss : 0);
-    const bits = [c.Su.n + ' springs (' + c.Su.ride + (c.Su.ride === 1 ? ' star)' : ' stars)'), QUIET_WORDS[type] ?? 'its power system'];
+    const pts = GRADES.perStar * (c.ride + GRADES.starBase) + quiet + (heavy ? GRADES.heavyBonus : 0) - (big ? GRADES.bigWheelLoss : 0);
+    const bits = [c.Su.label + ' (' + c.ride + ' of ' + RIDE_STARS.max + ' stars)', QUIET_WORDS[type] ?? 'its power system'];
     if (heavy) bits.push('a heavy body that floats over bumps');
     if (big) bits.push('thin tyres on big wheels');
     const line = and(bits) + '.';

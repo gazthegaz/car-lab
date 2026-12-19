@@ -1,5 +1,5 @@
 // Shared drawing: wheels and the car body.
-import { WHEEL } from './tuning.js';
+import { radius, wheelOf } from './spec/wheels.js';
 import { st } from './state.js';
 
 export function drawWheel(x, cx, cy, r, ang) {
@@ -19,6 +19,6 @@ export function drawCar(x, info, sc, ox, oy, ang, outline) {
   x.closePath();
   x.fillStyle = st.color; x.fill();
   x.lineWidth = outline || 1.5; x.strokeStyle = 'rgba(10,20,28,.75)'; x.lineJoin = 'round'; x.stroke();
-  const W = WHEEL[st.wheel], ground = oy + 0.2 * sc;
-  for (const f of [0.22, 0.78]) drawWheel(x, ox + f * info.L * sc, ground - W.r * sc, W.r * sc, ang || 0);
+  const r = radius(wheelOf(st)), ground = oy + 0.2 * sc;
+  for (const f of [0.22, 0.78]) drawWheel(x, ox + f * info.L * sc, ground - r * sc, r * sc, ang || 0);
 }

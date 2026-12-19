@@ -40,11 +40,13 @@ run the same car again.
 | `src/body.js` | Turns a drawn outline into length, height, area and Cd |
 | `src/sim.js` | Track shape, `buildSpec` (runs the spec pieces, then totals), and the step-by-step physics |
 | `src/spec/body.js` | Spec piece: Cd, frontal area, frame and panel materials |
-| `src/spec/wheels.js` | Spec piece: wheels and tyres |
+| `src/spec/wheels.js` | Spec piece: wheels and tyres (tyre size, rims, compounds, spinning mass, spin limit, wear) |
+| `src/groups/wheels.js` | Option groups for the Wheels & tyres page (`GROUPS`, the Customise pickers) |
 | `src/spec/brakes.js` | Spec piece: brakes |
 | `src/spec/power.js` | Spec piece: the power system, plus the composer that turns part picks (engine, motor, battery, fuel cell) into numbers |
 | `src/spec/driver.js` | Spec piece: the driver's mass and seat height |
-| `src/spec/suspension.js` | Spec piece: suspension |
+| `src/spec/suspension.js` | Spec piece: suspension parts (springs, dampers, anti-roll bar, ride height, coilovers, air), plus `suspension(parts)`, which adds them up |
+| `src/groups/suspension.js` | The Suspension page's option groups (`GROUPS`): the quick picks and Customise |
 | `src/spec/aero.js` | Spec piece: rear wing and aero add-ons (Cd change, downforce area ClA, the DRS flap) |
 | `src/groups/aero.js` | The Aero page's option groups (`GROUPS`) |
 | `src/spec/extras.js` | Spec piece: stability control, roll cage and comfort extras (air conditioning, sound deadening) |
