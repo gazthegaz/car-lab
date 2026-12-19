@@ -23,7 +23,7 @@ npm test
 
 Uses Node's built-in test runner (Node 20 or newer). The tests check the physics core:
 the energy books balance, shape changes drag, badges are earnable (and the default car earns none), each challenge's starting car fails and its recipe passes, regen works on the downhill,
-heavier cars heat their brakes more, cornering grip responds to weight, height and suspension, turbos lag, a hybrid's battery can run flat, the quick picks keep their old numbers, wings add grip in fast bends but cost drag, all-wheel drive launches harder but weighs, costs and wastes a little more, real cars built in the lab cost about their showroom price, and the default car stops before the wall.
+heavier cars heat their brakes more, cornering grip responds to weight, height and suspension, heavy cars brake and launch a bit softer per kilo (tyre load), turbos lag, a hybrid's battery can run flat, the quick picks keep their old numbers, wings add grip in fast bends but cost drag, all-wheel drive launches harder but weighs, costs and wastes a little more, real cars built in the lab cost about their showroom price, and the default car stops before the wall.
 
 ## Tweak it
 
@@ -38,7 +38,7 @@ run the same car again.
 | --- | --- |
 | `src/tuning.js` | Every tunable number |
 | `src/body.js` | Turns a drawn outline into length, height, area and Cd; the hard points (`hardPoints`, `hardOf`: wheels, driver, engine, battery, tanks) and `snap`, which pushes the outline out to clear them |
-| `src/sim.js` | Track shape, `buildSpec` (runs the spec pieces, then totals), and the step-by-step physics (it also records a speed sample every 10 m in `trace`) |
+| `src/sim.js` | Track shape, `buildSpec` (runs the spec pieces, then totals), `loadGrip` (B22: tyres grip a little less per kilo when loaded; bends, braking, launches, regen and downforce use it) and the step-by-step physics (it also records a speed sample every 10 m in `trace`) |
 | `src/spec/body.js` | Spec piece: Cd, frontal area, frame and panel materials |
 | `src/spec/wheels.js` | Spec piece: wheels and tyres (tyre size, rims, compounds, spinning mass, spin limit, wear) |
 | `src/groups/wheels.js` | Option groups for the Wheels & tyres page (`GROUPS`, the Customise pickers) |
@@ -82,7 +82,7 @@ run the same car again.
 | `src/compare.js` | B15: pin a build as A (`pinFromRun`, `pinFromSave`) and set it beside B (the newest run, or one picked) on the Compare page: `compareRows` (the key numbers with their changes), `gradeRows`, `traceGap`, all pure; `renderCompare` draws the page, reusing `energyBars` (`report.js`) and `drawTrace` (`trace.js`) |
 | `src/main.js` | Startup (opens on page 1, Power), the page nav (with the back button), Back/Next and the frame loop |
 
-`test/fixtures/spec-before-split.json` holds `buildSpec` numbers for 14 builds from before the split.
+`test/fixtures/spec-before-split.json` holds `buildSpec` numbers for 14 builds from before the split (B22, tyre load, moved five 0–100 times).
 If a test says one changed, your brief changed an old car's numbers: make sure it meant to.
 
 ## Page order

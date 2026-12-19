@@ -128,7 +128,8 @@ test('the F1-style presets keep their full motor power (their batteries are buil
 
 test('the quick picks drive exactly as before the hybrid fixes', () => {
   // rebaselined for B04 (wheels and tyres): real wheel weights lower the centre of mass a little (about 0.06 s quicker)
-  const old = { ev: 115.0935236206887, gas: 117.34960906088041, hyb: 116.96144161427482, h2: 114.48962901544373 };
+  // rebaselined for B22 (tyre load): braking and launches feel the car's weight (ev 115.09, gas 117.35, hyb 116.96, h2 114.49 s before)
+  const old = { ev: 115.21450181791103, gas: 117.25738199284342, hyb: 116.91266860110326, h2: 114.39695431235178 };
   for (const [sys, t] of Object.entries(old)) assert.ok(Math.abs(drive({ sys, trial: true }).out.finishT - t) < 1e-6, sys);
 });
 

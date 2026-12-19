@@ -22,10 +22,18 @@ export const headingAt = d => TRACK.corners.reduce((h, k) => h + (k.dir === 'rig
 /* index of the corner at distance x, or -1 on a straight */
 export const cornerAt = x => TRACK.corners.findIndex(k => x >= k.at && x < k.at + k.len);
 
+/* B22: tyre load. A tyre grips a little less per kilo the harder it is pressed down.
+   m: car mass (kg), extraN: extra push down from downforce (N). Gives 1 at CORNER.refTireLoad kg per tyre,
+   less for heavier cars, more for lighter ones (up to CORNER.maxLoadBonus). Bends, braking, launches and regen all use it. */
+export function loadGrip(m, extraN = 0) {
+  const perTyre = (m + extraN / G) / 4;
+  return Math.min(CORNER.maxLoadBonus, Math.pow(CORNER.refTireLoad / perTyre, CORNER.loadSens));
+}
+
 /* Sideways grip limit, m/s². mu: tyre grip, m: car mass (kg), hcg: centre of mass height (m),
    k: suspension weight-transfer factor (see SUSP). track: left-to-right wheel distance (m, B13a's chassis). */
 export function cornerGrip({ mu, m, hcg, k, track = CORNER.trackWidth }) {
-  const load = Math.min(CORNER.maxLoadBonus, Math.pow(CORNER.refTireLoad / (m / 4), CORNER.loadSens));
+  const load = loadGrip(m);
   const transfer = 1 - k * hcg / track;
   return mu * G * load * transfer;
 }
@@ -38,11 +46,21 @@ export const DEFAULT_DRIVER = { boldness: DRIVER.boldness, skill: 1 };
 
 /* the corner speed the driver aims for, m/s. They respect whichever comes first:
    sliding or tipping, but a less skilled driver overestimates both.
-   B05 aero: downforce grows with speed², so grip does too: v² = q × (1 + D v²), solved for v². */
+   B05 aero: downforce grows with speed², so grip does too: v² = q × (1 + D v²), solved for v².
+   B22: the tyres' share of that grows a little slower (loaded tyres grip less per kilo; tipping is geometry and
+   keeps the full 1 + D v²), so the answer is found by halving: never above the B05 sum, which stays the ceiling. */
 export function cornerSpeed(c, radius, drv = DEFAULT_DRIVER) {
-  const believed = Math.min(c.aLat, c.aTip) * (1 + DRIVER.misjudge * (1 - drv.skill));
-  const q = drv.boldness * believed * radius, D = 0.5 * RHO * (c.ClA || 0) / (c.m * G);
-  return Math.sqrt(q / Math.max(1 - q * D, AERO_FIT.cornerFloor));
+  const misj = 1 + DRIVER.misjudge * (1 - drv.skill), q0 = drv.boldness * misj * radius;
+  const q = q0 * Math.min(c.aLat, c.aTip), D = 0.5 * RHO * (c.ClA || 0) / (c.m * G);
+  const v2max = q / Math.max(1 - q * D, AERO_FIT.cornerFloor);
+  if (!D) return Math.sqrt(v2max);
+  const lf = c.loadF ?? loadGrip(c.m);
+  // the bend speed² the driver would aim for if the downforce were worth what it is at speed² v2
+  const aim = v2 => { const s = D * v2; return q0 * Math.min(c.aLat * (1 + s) * loadGrip(c.m, s * c.m * G) / lf, c.aTip * (1 + s)); };
+  if (aim(v2max) >= v2max) return Math.sqrt(v2max);
+  let lo = q, hi = v2max; // aim(lo) >= lo, aim(hi) < hi
+  for (let i = 0; i < AERO_FIT.cornerSteps; i++) { const mid = 0.5 * (lo + hi); if (aim(mid) >= mid) lo = mid; else hi = mid; }
+  return Math.sqrt(lo);
 }
 
 /* The spec pieces, in order. Each one's apply(state, spec) adds its own fields, mass items and costParts entry
@@ -69,6 +87,8 @@ export function buildSpec(state) {
   c.spinAt = CORNER.spinAt + c.spinAdd; // B04: ask the tyres for more than this share of their grip and the car spins
   // centre of mass height: each part's mass times its height, averaged
   c.hcg = c.massItems.reduce((x, it) => x + it.kg * it.h, 0) / c.m;
+  // B22: the tyre load factor, worked out once: bends, braking, launches and regen all use it
+  c.loadF = loadGrip(c.m); c.bdec = brakes.brakeDec(c);
   // B13a (chassis): the weight split, launch grip and balance; a car past the balance band loses some grip
   const balanceGrip = chassis.chassisTotals(c);
   c.aLat = cornerGrip(c) * balanceGrip; c.aTip = tipLimit(c);
@@ -100,7 +120,7 @@ export const motorPush = (c, v) => Math.min(c.mot.F, c.mot.P / Math.max(v, 2));
 export function zeroTo100(c, dt = SIM.t100Step) {
   let v = 0, t = 0;
   while (v < 100 / 3.6) {
-    const Fd = Math.min(pushAt(c, v), c.mu * c.launch * c.m * G); // B13a: launch = the driven wheels' share of grip
+    const Fd = Math.min(pushAt(c, v), c.mu * c.launch * c.m * G * (c.loadF ?? 1)); // B13a: launch = the driven wheels' share of grip; B22: tyre load
     const a = (Fd - 0.5 * RHO * c.Cd * c.A * v * v - c.Crr * c.m * G) / (c.mi ?? c.m); // B04: spinning mass
     if (a <= 0 || t > SIM.t100Cap) return Infinity;
     v += a * dt; t += dt;
@@ -144,8 +164,9 @@ export class Sim {
     // air suspension sinks low above its speed, and the air pushes a little less (booked in drag, not dragAero)
     const low = !!c.airLow && v > c.airLow.at;
     const Cd = c.Cd + (open ? c.act.dCd : 0) + (low ? c.airLow.dCd : 0), dCdAero = (c.dCdAero || 0) + (open ? c.act.dCd : 0);
-    const Fdf = 0.5 * RHO * (c.ClA || 0) * (open ? c.act.keep : 1) * v * v, share = Fdf / (c.m * G);
-    const aLatV = c.aLat * (1 + share), aTipV = c.aTip * (1 + share);
+    const Fdf = 0.5 * RHO * (c.ClA || 0) * (open ? c.act.keep : 1) * v * v, share = Fdf / (c.m * G), lf = c.loadF ?? 1;
+    // B22: downforce loads the tyres further, so each newton of it adds a little less grip. Tipping is geometry: full share.
+    const aLatV = c.aLat * (1 + share) * (Fdf > 0 ? loadGrip(c.m, Fdf) / lf : 1), aTipV = c.aTip * (1 + share);
     const Fdrag = 0.5 * RHO * Cd * c.A * v * v, Froll = v > 0.02 ? c.Crr * (c.m * G * cs_ + Fdf) : 0, Fgrade = c.m * G * sn;
     // cornering: sideways push needed, and tyre scrub it costs
     const alat = ci >= 0 ? v * v / TRACK.corners[ci].radius : 0, use = alat / aLatV;
@@ -178,12 +199,12 @@ export class Sim {
     if (Fneed > 0) {
       // turbo lag, an empty tank or battery, and the tyres (all-wheel drive can use more of their grip)
       const FeMax = fuel ? this.enginePush(v) : 0, FmMax = batt ? this.motorPush(v) : 0;
-      Fd = Math.min(Fneed, FeMax + FmMax, c.mu * c.launch * c.m * G * cs_); // B13a: launch (pushing), drive stays for regen
+      Fd = Math.min(Fneed, FeMax + FmMax, c.mu * c.launch * c.m * G * cs_ * lf); // B13a: launch (pushing), drive stays for regen; B22: tyre load
       // a hybrid's motor works first, from its battery; the engine does the rest
       Fm = Math.min(Fd, FmMax); Fe = Fd - Fm;
     } else {
       const need = -Fneed;
-      const grip = c.mu * c.drive * c.m * G * cs_;
+      const grip = c.mu * c.drive * c.m * G * cs_ * lf; // B22: tyre load
       // a hybrid with its own battery regens through its motor, into that battery
       if (c.mot) { if (v > 1 && this.B < c.mot.B0) Freg = Math.min(need, this.motP * GRIP.regenPower / Math.max(v, 2), grip); }
       else if (c.regen > 0 && v > 1 && this.E < c.E0) Freg = Math.min(need, c.Pmax * GRIP.regenPower / Math.max(v, 2), grip);
