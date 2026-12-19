@@ -17,6 +17,12 @@ One file for what isn't code: what's waiting on the author, what's next, the dec
    - **cheap and fast:** a quick time trial under a price cap;
    - **cheap and efficient:** low Wh/km under a price cap;
    - **most expensive luxury car:** a high price plus top comfort.
+   More, agreed 2026-12-19:
+   - **featherweight:** under 900 kg and it still finishes;
+   - **mountain goat:** a fast time with the least hill energy;
+   - **daily driver:** good comfort, efficiency and price all at once;
+   - **glass cannon:** fastest time trial with an F on safety;
+   - **brick that flies:** a boxy body with a fast time anyway.
    Badges can mix two or three measures (price, time, Wh/km, comfort, grip), not only one benchmark each.
 6. **Features a–e from the first spec:**
    - a "what if" panel with power curves;
