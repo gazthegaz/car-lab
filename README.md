@@ -38,7 +38,7 @@ run the same car again.
 | --- | --- |
 | `src/tuning.js` | Every tunable number |
 | `src/body.js` | Turns a drawn outline into length, height, area and Cd; the hard points (`hardPoints`, `hardOf`: wheels, driver, engine, battery, tanks) and `snap`, which pushes the outline out to clear them |
-| `src/sim.js` | Track shape, `buildSpec` (runs the spec pieces, then totals), `loadGrip` (B22: tyres grip a little less per kilo when loaded; bends, braking, launches, regen and downforce use it) and the step-by-step physics (it also records a speed sample every 10 m in `trace`) |
+| `src/sim.js` | Track shape, `buildSpec` (runs the spec pieces, then totals), `loadGrip` and `downGrip` (B22: tyres grip a little less per kilo when loaded; bends, braking, launches, regen and downforce use them) and the step-by-step physics (it also records a speed sample every 10 m in `trace`) |
 | `src/spec/body.js` | Spec piece: Cd, frontal area, frame and panel materials |
 | `src/spec/wheels.js` | Spec piece: wheels and tyres (tyre size, rims, compounds, spinning mass, spin limit, wear) |
 | `src/groups/wheels.js` | Option groups for the Wheels & tyres page (`GROUPS`, the Customise pickers) |

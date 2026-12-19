@@ -63,7 +63,7 @@ const RULES = {
   safety(c, { cruise, trial }, { ends }) {
     const warn = [];
     if (c.aTip < GRADES.tipRatio * c.aLat) warn.push('it tips easily (at ' + gs(c.aTip) + ')');
-    if (c.bdec < GRADES.weakBrakes) warn.push('weak brakes (' + c.bdec.toFixed(1) + ' m/s\u00b2)');
+    if (c.bdec < GRADES.weakBrakes) warn.push((c.bdec < c.B.dec ? 'weak stops: the tyres can\u2019t hold more (' : 'weak brakes (') + c.bdec.toFixed(1) + ' m/s\u00b2)'); // B22: say when the tyres, not the brakes, are the limit
     if (trial.maxT > GRADES.hotBrakesC) warn.push('the brakes faded (' + num(trial.maxT) + ' \u00b0C)');
     if (cruise.slides + trial.slides > 0) warn.push('it slid wide');
     const bad = ends.find(o => BAD_END.includes(o.kind));

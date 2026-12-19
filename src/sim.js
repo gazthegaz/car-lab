@@ -30,6 +30,11 @@ export function loadGrip(m, extraN = 0) {
   return Math.min(CORNER.maxLoadBonus, Math.pow(CORNER.refTireLoad / perTyre, CORNER.loadSens));
 }
 
+/* B22: how many times more corner grip the tyres have with Fdf newtons of downforce on a car of m kg (1 = none).
+   Worked out fresh from m every time, so a copy of the car with a new mass (the What if sweeps) can't go stale.
+   Never below 1: pressing the tyres down never takes grip away. */
+export const downGrip = (m, Fdf) => Fdf > 0 ? Math.max(1, (1 + Fdf / (m * G)) * loadGrip(m, Fdf) / loadGrip(m)) : 1;
+
 /* Sideways grip limit, m/s². mu: tyre grip, m: car mass (kg), hcg: centre of mass height (m),
    k: suspension weight-transfer factor (see SUSP). track: left-to-right wheel distance (m, B13a's chassis). */
 export function cornerGrip({ mu, m, hcg, k, track = CORNER.trackWidth }) {
@@ -54,10 +59,10 @@ export function cornerSpeed(c, radius, drv = DEFAULT_DRIVER) {
   const q = q0 * Math.min(c.aLat, c.aTip), D = 0.5 * RHO * (c.ClA || 0) / (c.m * G);
   const v2max = q / Math.max(1 - q * D, AERO_FIT.cornerFloor);
   if (!D) return Math.sqrt(v2max);
-  const lf = c.loadF ?? loadGrip(c.m);
   // the bend speed² the driver would aim for if the downforce were worth what it is at speed² v2
-  const aim = v2 => { const s = D * v2; return q0 * Math.min(c.aLat * (1 + s) * loadGrip(c.m, s * c.m * G) / lf, c.aTip * (1 + s)); };
+  const aim = v2 => { const s = D * v2; return q0 * Math.min(c.aLat * downGrip(c.m, s * c.m * G), c.aTip * (1 + s)); };
   if (aim(v2max) >= v2max) return Math.sqrt(v2max);
+  if (!(aim(q) >= q)) return Math.sqrt(q); // can't happen (downGrip is never below 1), but never trust a halving without a start
   let lo = q, hi = v2max; // aim(lo) >= lo, aim(hi) < hi
   for (let i = 0; i < AERO_FIT.cornerSteps; i++) { const mid = 0.5 * (lo + hi); if (aim(mid) >= mid) lo = mid; else hi = mid; }
   return Math.sqrt(lo);
@@ -136,6 +141,7 @@ export class Sim {
     this.scrub = 0; this.corner = -1; this.alat = 0; this.gripUse = 0; this.maxUse = 0; this.slides = 0; this.sliding = false; this.trial = !isFinite(vt); this.finishT = null; this.tipUse = 0; this.maxTip = 0; this.lastCorner = -1;
     this.slideAt = -1; // B13a: the first corner where the tyres slid
     this.cornerV = TRACK.corners.map(() => Infinity);
+    this.aimV = new Map(); // B22: the driver's target speed for each bend radius (m/s), worked out once: the car and the driver don't change during a drive
     this.trace = []; // speed samples for the trace, one every TRACE_EVERY_M metres: { v (m/s), mode }
     // a hybrid's battery (J), the work the engine and the motor did at the wheels (J), and when the battery ran flat
     this.B = c.mot ? c.mot.B0 : 0; this.We = 0; this.Wm = 0; this.flats = 0; this.flatX = null; this.wasFlat = false; this.t100 = null;
@@ -165,8 +171,8 @@ export class Sim {
     const low = !!c.airLow && v > c.airLow.at;
     const Cd = c.Cd + (open ? c.act.dCd : 0) + (low ? c.airLow.dCd : 0), dCdAero = (c.dCdAero || 0) + (open ? c.act.dCd : 0);
     const Fdf = 0.5 * RHO * (c.ClA || 0) * (open ? c.act.keep : 1) * v * v, share = Fdf / (c.m * G), lf = c.loadF ?? 1;
-    // B22: downforce loads the tyres further, so each newton of it adds a little less grip. Tipping is geometry: full share.
-    const aLatV = c.aLat * (1 + share) * (Fdf > 0 ? loadGrip(c.m, Fdf) / lf : 1), aTipV = c.aTip * (1 + share);
+    // B22: downforce loads the tyres further, so each newton of it adds a little less grip (downGrip). Tipping is geometry: full share.
+    const aLatV = c.aLat * downGrip(c.m, Fdf), aTipV = c.aTip * (1 + share);
     const Fdrag = 0.5 * RHO * Cd * c.A * v * v, Froll = v > 0.02 ? c.Crr * (c.m * G * cs_ + Fdf) : 0, Fgrade = c.m * G * sn;
     // cornering: sideways push needed, and tyre scrub it costs
     const alat = ci >= 0 ? v * v / TRACK.corners[ci].radius : 0, use = alat / aLatV;
@@ -184,7 +190,9 @@ export class Sim {
     if (dist < DRIVER.stopZone) vt = 0;
     for (const k of TRACK.corners) { // slow down in time for each corner ahead
       if (this.x >= k.at + k.len) continue;
-      const vk = cornerSpeed(c, k.radius, drv), d = k.at - this.x + late;
+      let vk = this.aimV.get(k.radius);
+      if (vk === undefined) { vk = cornerSpeed(c, k.radius, drv); this.aimV.set(k.radius, vk); }
+      const d = k.at - this.x + late;
       vt = Math.min(vt, d <= 0 ? vk : Math.sqrt(vk * vk + 2 * aStop * Math.max(d - CORNER.cornerMargin, 0)));
     }
     let aCmd = clamp(DRIVER.gain * (vt - v), -c.bdec * DRIVER.brakeUse, this.trial ? DRIVER.trialAccel : DRIVER.maxAccel);

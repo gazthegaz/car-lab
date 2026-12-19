@@ -69,3 +69,10 @@ test('a heavy truck gets the loaded-tyres note; a light carbon teardrop gets the
   assert.ok(notes(light.out, light.spec, drv).some(n => /^Your car is light, so each tyre carries only a little\./.test(n)));
   assert.ok(!notes(drive().out, makeSpec(), drv).some(n => /each tyre carries/.test(n)), 'the default car gets neither');
 });
+
+test('a big-wing car with 300 kg added the What if way (mass only) does not slide on the cruise', () => {
+  const c = buildSpec(stateFor({ wing: 'bigwing', tire: 'grip' }));
+  const heavier = { ...c, m: c.m + 300, mi: c.mi + 300 }; // what src/whatif.js's Mass sweep drives: loadF, bdec and aLat kept from the light car
+  const { out } = drive({}, { spec: heavier });
+  assert.equal(out.slides, 0);
+});
