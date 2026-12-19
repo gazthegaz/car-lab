@@ -73,8 +73,8 @@ export function hardPoints(lay, picks) {
     box('battery', 'the ' + kWh + ' kWh battery', 'Your ' + kWh + ' kWh battery', 'battery ' + kWh + ' kWh', H.slabEnd, wb - H.slabEnd, floor, floor + h);
   }
   const hx = lay.driver.x, hy = H.hip + raise;
-  box('head', 'the driver\u2019s head', 'The driver\u2019s head', 'driver', hx - H.headBack, hx, hy, hy + H.head);
-  box('legs', 'the driver\u2019s legs', 'The driver\u2019s legs', null, hx, hx + H.legs, hy, H.knee + raise);
+  box('head', 'the driver\u2019s head', 'The driver\u2019s head', null, hx - H.headBack, hx, hy, hy + H.head);
+  box('legs', 'the driver\u2019s legs', 'The driver\u2019s legs', 'driver', hx, hx + H.legs, hy, H.knee + raise);
   if (p.type === 'ice' || p.type === 'hybrid') {
     const name = p.L.toFixed(1) + ' L ' + LAYOUT[p.layout].n, eh = engineHeight(p), cy = CORNER.powertrainHeight + LAYOUT[p.layout].dh;
     box('engine', 'the ' + name, 'Your ' + name, name, lay.engine.back, lay.engine.front, cy - eh / 2, cy + eh / 2);
@@ -226,15 +226,19 @@ export function snap(stroke, hard) {
   return { px: out, moved };
 }
 
-/* which part of the car a spot is: x in m from the rear axle */
-const region = (x, wb) => x > wb - 0.3 ? 'bonnet' : x < 0.3 ? 'tail' : 'roof';
+/* which part of the car a move is: the roof over the head, the bonnet (or the back) over an engine, else by where it is (x in m from the rear axle) */
+function where(b, wb) {
+  if (b.kind !== 'up') return b.kind === 'down' ? 'floor' : b.kind;
+  if (b.id === 'head') return 'roof';
+  if (b.id === 'engine') return b.x > wb / 2 ? 'bonnet' : 'back';
+  return b.x > wb - 0.3 ? 'bonnet' : b.x < 0.3 ? 'tail' : 'roof';
+}
 
 /* the sentence for the biggest move. kg: the extra panel mass (only after a parts change) */
 export function moveText(moved, wb, kg) {
   if (!moved.length) return '';
-  const b = moved.reduce((a, q) => q.cm > a.cm ? q : a);
-  const where = b.kind === 'down' ? 'floor' : b.kind === 'nose' ? 'nose' : b.kind === 'tail' ? 'tail' : region(b.x, wb);
-  const verb = b.kind === 'down' ? 'was pushed down' : b.kind === 'up' && where === 'roof' ? 'was pushed up' : 'grew';
-  if (kg !== undefined) return b.your + ' didn\u2019t fit, so the ' + where + ' ' + verb + ' ' + b.cm + ' cm' + (kg > 0 ? ', +' + kg + ' kg.' : '.');
-  return 'The ' + where + ' ' + verb + ' ' + b.cm + ' cm to fit ' + b.part + '.';
+  const b = moved.reduce((a, q) => q.cm > a.cm ? q : a), w = where(b, wb);
+  const verb = w === 'floor' ? 'was pushed down' : w === 'roof' ? 'was pushed up' : 'grew';
+  if (kg !== undefined) return b.your + ' didn\u2019t fit, so the ' + w + ' ' + verb + ' ' + b.cm + ' cm' + (kg > 0 ? ', +' + kg + ' kg.' : '.');
+  return 'The ' + w + ' ' + verb + ' ' + b.cm + ' cm to fit ' + b.part + '.';
 }

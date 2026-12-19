@@ -91,11 +91,16 @@ function drawGhosts(x, hard) {
   }
   x.setLineDash([]); x.globalAlpha = 1; x.font = (11 / scale) + 'px Barlow,sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle';
   x.lineWidth = 3 / scale; x.strokeStyle = cssv('--cv'); x.fillStyle = cssv('--muted');
+  const used = [], lh = 13 / scale; // label boxes already drawn, and a label's height in stage px
   for (const s of hard.shapes) { // label each shape directly; too small on screen (under 40 px wide), no label
     if (!s.label) continue;
     const w = s.kind === 'box' ? s.x1 - s.x0 : 2 * s.R; if (w * 100 * scale < 40) continue;
-    const lx = s.kind === 'box' ? X((s.x0 + s.x1) / 2) : X(s.cx), ly = s.kind === 'box' ? Y((s.y0 + s.y1) / 2) : Y(s.cy);
-    x.strokeText(s.label, lx, ly); x.fillText(s.label, lx, ly);
+    const lx = s.kind === 'box' ? X((s.x0 + s.x1) / 2) : X(s.cx), tw = x.measureText(s.label).width / 2;
+    let ly = s.kind === 'box' ? Y((s.y0 + s.y1) / 2) : Y(s.cy);
+    const hits = y => used.some(u => Math.abs(u[0] - lx) < u[2] + tw && Math.abs(u[1] - y) < lh);
+    if (hits(ly)) ly = (s.kind === 'box' ? Y(s.y1) : Y(s.cy + s.R)) - lh / 2; // another label is there: sit on top of the shape
+    if (hits(ly)) continue;
+    used.push([lx, ly, tw]); x.strokeText(s.label, lx, ly); x.fillText(s.label, lx, ly);
   }
   x.restore();
 }
@@ -105,8 +110,11 @@ function drawGlow(x) {
   if (!glow) return;
   const age = (performance.now() - glow.t) / 1000 / HARD.glowS;
   if (age >= 1) { glow = null; return; }
-  x.save(); x.strokeStyle = cssv('--accent'); x.lineWidth = 5; x.lineCap = 'round'; x.lineJoin = 'round'; x.globalAlpha = reduced() ? 1 : 1 - age;
-  for (const l of glow.lines) { x.beginPath(); l.forEach(([px, py], i) => i ? x.lineTo(px, py) : x.moveTo(px, py)); x.stroke(); }
+  x.save(); x.lineCap = 'round'; x.lineJoin = 'round'; x.globalAlpha = reduced() ? 1 : 1 - age;
+  for (const [col, w] of [[cssv('--cv'), 9], [cssv('--accent'), 5]]) { // a pale halo first, so it shows on a body painted the accent colour
+    x.strokeStyle = col; x.lineWidth = w;
+    for (const l of glow.lines) { x.beginPath(); l.forEach(([px, py], i) => i ? x.lineTo(px, py) : x.moveTo(px, py)); x.stroke(); }
+  }
   x.restore();
 }
 
