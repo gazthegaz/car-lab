@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| Status | in review (brief/B07-esc-cage-comfort) |
+| Status | done 2026-12-19, merged 8c3e3f2 |
 | Depends on | B01b (spec pieces), B02a (`GROUPS`), B04 (wheels and tyres) |
 | Check | npm test, Verify in the browser, **full review** (stability control adds a braking force in `Sim.step`) |
 
