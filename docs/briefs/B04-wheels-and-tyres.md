@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| Status | ready |
+| Status | in progress (brief/B04-wheels-and-tyres) |
 | Depends on | B01b (the code split: `src/spec/wheels.js`, note rules in `src/report.js`), B02a (`GROUPS`) |
 | Check | npm test, Verify in the browser, **full review** (spinning mass and a per-car spin limit change `Sim.step`) |
 
