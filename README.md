@@ -23,7 +23,7 @@ npm test
 
 Uses Node's built-in test runner (Node 20 or newer). The tests check the physics core:
 the energy books balance, shape changes drag, regen works on the downhill,
-heavier cars heat their brakes more, cornering grip responds to weight, height and suspension, turbos lag, a hybrid's battery can run flat, the quick picks keep their old numbers, and the default car stops before the wall.
+heavier cars heat their brakes more, cornering grip responds to weight, height and suspension, turbos lag, a hybrid's battery can run flat, the quick picks keep their old numbers, wings add grip in fast bends but cost drag, and the default car stops before the wall.
 
 ## Tweak it
 
@@ -45,15 +45,20 @@ run the same car again.
 | `src/spec/power.js` | Spec piece: the power system, plus the composer that turns part picks (engine, motor, battery, fuel cell) into numbers |
 | `src/spec/driver.js` | Spec piece: the driver's mass and seat height |
 | `src/spec/suspension.js` | Spec piece: suspension |
-| `src/spec/aero.js` | Spec piece: aero options (empty for now) |
+| `src/spec/aero.js` | Spec piece: rear wing and aero add-ons (Cd change, downforce area ClA, the DRS flap) |
+| `src/pages.js` | The parts pages as data: `PAGES` (the nav), `GROUPS`, `getPath`/`setPath`, delta labels and `groupHtml`. Pure: no DOM |
+| `src/groups/<page>.js` | One file per page (body, materials, power, suspension, wheels, brakes, aero, driver), each exporting that page's option groups (`GROUPS`) |
+| `src/groups/index.js` | Collects every page file's groups into one list |
 | `src/sketch.js` | Drawing the body |
 | `src/tunnel.js` | Wind tunnel smoke |
 | `src/drive.js` | Test drive scene and track strip |
-| `src/bin.js` | Parts bin and spec sheet |
+| `src/bin.js` | Builds each page from its groups, `refreshSpec()`, B01's power Customise panel and `PRICE_ROWS` |
+| `src/summary.js` | The car summary on every page: picture, five stats with a change flash, the full spec sheet; a bottom bar on a phone |
 | `src/hud.js` | The HUD during a drive |
-| `src/report.js` | The report: verdict, result grid, energy flow and test driver notes |
+| `src/report.js` | The report: verdict, report card, result grid, energy flow and test driver notes |
+| `src/grades.js` | The A to F report card: two hidden standard tests (90 km/h cruise, time trial), seven grades and a personality name. Pure: no DOM |
 | `src/log.js` | The run log |
-| `src/main.js` | Startup, tabs and the frame loop |
+| `src/main.js` | Startup, the page nav (with the back button), Back/Next and the frame loop |
 
 `test/fixtures/spec-before-split.json` holds `buildSpec` numbers for 14 builds from before the split.
 If a test says one changed, your brief changed an old car's numbers: make sure it meant to.
@@ -71,5 +76,8 @@ Add to a list; don't edit a long function. The first comment line of every file 
   `out` is `Sim.out`, `spec` is `buildSpec`'s result, `drv` is `{ boldness, skill }` (0.6 to 1.3, 0 to 1). Return `null` to stay quiet. Place it where it should read in the list.
 - **A result-grid stat** is one function in `STATS` (`src/report.js`): `(out, spec, ctx) → { label, value, unit } | null`.
   `ctx` is `{ best }` (best trial time, s, or `null`). `value` is already formatted text.
+- **An option group** is one entry in `GROUPS` in `src/groups/<page>.js` (the shape is in `src/pages.js`): `page`, `n`, `key` (a `st` path, dots allowed), and a `table`, a `slider` or `multi`.
+  Optional: `depth: 'custom'` (inside the page's Customise), `look: 'seg'`, `show(st)`, `only(entry, st)`, `off(entry, st)`, `pick(st, k)`, `delta: ['m', 'cost', …]`, `label`, `out(c, st)`.
+  A page with no groups and no view is hidden from the nav. A new option in an existing table needs no UI code.
 - **New numbers** go in `src/tuning.js`, in real units with a kid comment: a new table per option area (like `SUSP`), note thresholds in `NOTES`, sim limits in `SIM`.
   Add new tables at the end of the file, so parallel briefs don't collide.
