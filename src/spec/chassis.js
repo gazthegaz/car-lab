@@ -75,7 +75,7 @@ export function chassisTotals(c) {
   const ex = Math.max(0, Math.abs(c.wf - 0.5) - CHASSIS.balanceBand), nose = c.wf > 0.5;
   c.balanceEx = ex;
   c.balance = ex === 0 ? 'balanced' : nose ? 'nose-heavy' : 'tail-heavy';
-  c.spinAt = CORNER.spinAt + (nose ? 1 : -1) * CHASSIS.spinPerEx * ex + CHASSIS.wb[c.chassis.wb].spin;
+  c.spinAt = (c.spinAt ?? CORNER.spinAt) + (nose ? 1 : -1) * CHASSIS.spinPerEx * ex + CHASSIS.wb[c.chassis.wb].spin;
   c.slideScrub = CORNER.slideScrub * (nose ? 1 + CHASSIS.scrubPerEx * ex : Math.max(CHASSIS.minScrubMul, 1 - CHASSIS.scrubPerEx * ex));
   // speeding up shifts weight onto the back wheels: good for rear drive, bad for front drive
   const M = MOUNT[c.mount], shift = c.mu * c.hcg / wb;

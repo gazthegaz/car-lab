@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { drive, makeSpec, relErr } from './helpers.js';
-import { TRACK, PRESETS, SYS, TIRE, SUSP, G } from '../src/tuning.js';
+import { TRACK, PRESETS, SYS, SUSP, G } from '../src/tuning.js';
 import { cornerGrip, cornerSpeed } from '../src/sim.js';
 
 const grip = opts => makeSpec(opts).aLat;
@@ -51,8 +51,11 @@ test('the battery sits low: the electric car has the lowest centre of mass', () 
   for (const sys of Object.keys(SYS).filter(s => s !== 'ev')) assert.ok(ev < makeSpec({ sys }).hcg, sys);
 });
 
+// the Tyres quick picks: semi-slicks and slicks really do pass 1.3 g
+const QUICK_TIRES = ['hard', 'std', 'grip'];
+
 test('grip numbers are in a believable range for road cars (0.4 to 1.3 g)', () => {
-  for (const body of Object.keys(PRESETS)) for (const tire of Object.keys(TIRE)) for (const susp of Object.keys(SUSP)) {
+  for (const body of Object.keys(PRESETS)) for (const tire of QUICK_TIRES) for (const susp of Object.keys(SUSP)) {
     const g = grip({ body, tire, susp }) / G;
     assert.ok(g > 0.4 && g < 1.3, `${body}/${tire}/${susp}: ${g} g`);
   }
