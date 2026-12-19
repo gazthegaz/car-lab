@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| Status | ready (start after B02a (parts pages) is merged) |
+| Status | in progress (brief/B02b-customise-as-data) |
 | Depends on | B01 (the engine builder), B02a (parts pages) |
 | Check | npm test, Verify in the browser. No physics change, so no full review |
 
