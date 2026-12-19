@@ -11,7 +11,8 @@ export const RHO = 1.2;     // air density, kg/m³ (sea level, about 20 °C)
 export const KWH = 3.6e6;   // joules in one kilowatt-hour (fixed, don't change)
 
 /* ---------- The test track ----------
-   Flat start, a smooth hill up, a flat top, a smooth hill down, then a wall. */
+   Flat start, a smooth hill up, a flat top, a smooth hill down, then a wall.
+   Ten corners on the way, like a (much simpler) racing circuit. */
 export const TRACK = {
   length: 3600,       // m, distance from start to the wall
   finish: 3200,       // m, time trial finish line (the rest is run-off to stop before the wall)
@@ -19,13 +20,20 @@ export const TRACK = {
   climbStart: 700,    // m, where the climb begins
   descentStart: 2000, // m, where the way down begins
   rampLength: 800,    // m, how long each slope is (steepest part is 1.5 × height / ramp)
-  /* Corners: stretches of road that curve. at = where it starts (m), len = how long (m),
+  /* Corners: stretches of road that curve. n = name, at = where it starts (m), len = how long (m),
      radius = how tight (m, smaller is tighter), dir = which way it turns.
-     Keep them on flat parts of the track. */
+     Turn angle = len / radius (in radians; 3.14 is a U-turn). Leave a few metres between corners. */
   corners: [
-    { at: 250, len: 150, radius: 80, dir: 'right' },  // sweeper before the hill
-    { at: 1600, len: 200, radius: 40, dir: 'left' },  // tight bend on the hilltop
-    { at: 2900, len: 150, radius: 120, dir: 'right' } // fast curve after the descent
+    { n: 'Turn 1', at: 420, len: 70, radius: 35, dir: 'right' },      // hard braking after the start straight
+    { n: 'Esses (left)', at: 600, len: 70, radius: 90, dir: 'left' },  // quick left...
+    { n: 'Esses (right)', at: 690, len: 70, radius: 90, dir: 'right' },// ...then right
+    { n: 'Climbing sweeper', at: 1000, len: 160, radius: 150, dir: 'right' },
+    { n: 'Chicane (left)', at: 1560, len: 35, radius: 30, dir: 'left' },
+    { n: 'Chicane (right)', at: 1605, len: 35, radius: 30, dir: 'right' },
+    { n: 'Hairpin', at: 1800, len: 85, radius: 28, dir: 'left' },      // the slowest corner on the track
+    { n: 'Downhill kink', at: 2350, len: 90, radius: 220, dir: 'right' },// flat out for most cars
+    { n: 'Valley bend', at: 2850, len: 110, radius: 60, dir: 'left' },
+    { n: 'Last corner', at: 3030, len: 75, radius: 70, dir: 'right' }, // onto the finish straight
   ],
 };
 export const STOP_X = TRACK.length;

@@ -126,12 +126,12 @@ export function drawDrive() {
   if (s && !s.done && s.corner < 0 && next >= 0) {
     const k = TRACK.corners[next];
     x.fillStyle = cssv('--warn');
-    x.fillText('bend ' + (next + 1) + ' ahead in ' + Math.round(k.at - px) + ' m: ' + k.radius + ' m radius, turning ' + k.dir + '. Driver aims for ' + Math.round(cornerSpeed(c, k.radius, s.drv) * 3.6) + ' km/h', 14, 44);
+    x.fillText(k.n + ' ahead in ' + Math.round(k.at - px) + ' m: ' + k.radius + ' m radius, turning ' + k.dir + '. Driver aims for ' + Math.round(cornerSpeed(c, k.radius, s.drv) * 3.6) + ' km/h', 14, 44);
   }
   if (s && !s.done && s.corner >= 0) {
     const k = TRACK.corners[s.corner];
     x.fillStyle = s.gripUse > 0.9 ? cssv('--warn') : cssv('--accent');
-    x.fillText('bend ' + (s.corner + 1) + ' (' + k.radius + ' m, ' + k.dir + '): ' + (s.alat / G).toFixed(2) + ' g sideways', 14, 44);
+    x.fillText(k.n + ' (' + k.radius + ' m, ' + k.dir + '): ' + (s.alat / G).toFixed(2) + ' g sideways', 14, 44);
   }
   // overview
   const o = xo; o.fillStyle = cssv('--cv'); o.fillRect(0, 0, 760, 76);
@@ -140,7 +140,7 @@ export function drawDrive() {
   o.fillStyle = cssv('--cv-grid'); o.fill(); o.strokeStyle = cssv('--cv-ink'); o.lineWidth = 2; o.beginPath(); for (let d = 0; d <= STOP_X; d += 30)d ? o.lineTo(sx(d), sy(trackH(d))) : o.moveTo(sx(d), sy(trackH(d))); o.stroke();
   TRACK.corners.forEach((k, i) => { // bends: shaded band with the radius
     o.fillStyle = cssv('--accent'); o.globalAlpha = .18; o.fillRect(sx(k.at), 4, sx(k.at + k.len) - sx(k.at), 66); o.globalAlpha = 1;
-    o.font = '600 11px Barlow,sans-serif'; o.textAlign = 'center'; o.fillText('bend ' + (i + 1) + ' \u00b7 R' + k.radius, sx(k.at + k.len / 2), 14); o.textAlign = 'left';
+    o.font = '600 11px Barlow,sans-serif'; o.textAlign = 'center'; o.fillText(String(i + 1), sx(k.at + k.len / 2), 14); o.textAlign = 'left';
   });
   o.fillStyle = cssv('--warn'); o.fillRect(sx(STOP_X) - 3, 18, 6, 52);
   if (st.mode === 'trial') { // checkered finish line

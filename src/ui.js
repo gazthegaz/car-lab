@@ -29,6 +29,9 @@ export function updateHud() {
   $('#hTm').textContent = s ? fmt(s.finishT ?? s.t, 1) : '0.0';
 }
 
+/* 'the Hairpin', but just 'Turn 1' */
+const theCorner = i => i < 0 ? 'a bend' : (/^Turn /.test(TRACK.corners[i].n) ? '' : 'the ') + TRACK.corners[i].n;
+
 export const boldWord = b => b < 0.75 ? 'Timid' : b < 0.95 ? 'Careful' : b <= 1.0 ? 'Bold' : 'Reckless';
 export const skillWord = k => k < 0.3 ? 'Learner' : k < 0.7 ? 'Average' : k < 0.95 ? 'Good' : 'Pro';
 
@@ -44,9 +47,9 @@ function notes(o, c, drv) {
   if (c.eff < 0.4) L.push('Only about ' + fmt(c.eff * 100) + '% of the fuel energy reaches the wheels. The rest leaves as heat from the engine.');
   else L.push('About ' + fmt(c.eff * 100) + '% of the stored energy reaches the wheels. Most of the losses are in the air, the tires and the brakes.');
   const cv = o.cornerV.map(v => fmt(v * 3.6)), tight = TRACK.corners.reduce((a, k, i) => k.radius < TRACK.corners[a].radius ? i : a, 0);
-  if (o.kind === 'stopped') L.push('Corners: you took the ' + TRACK.corners.length + ' bends at ' + cv.join(', ') + ' km/h. The tightest bend (' + TRACK.corners[tight].radius + ' m) needs the most grip, so the driver slows right down for it.');
+  if (o.kind === 'stopped') { const fast = o.cornerV.indexOf(Math.max(...o.cornerV)); L.push('Corners: ' + TRACK.corners.length + ' of them. The slowest was ' + theCorner(tight) + ' (' + TRACK.corners[tight].radius + ' m radius) at ' + cv[tight] + ' km/h. The fastest was ' + theCorner(fast) + ' at ' + cv[fast] + ' km/h. Tighter corners need more grip, so the driver slows right down for them.'); }
   if (o.trial && o.kind === 'stopped') L.push('Time trial: flat out on the straights (top speed ' + fmt(o.top * 3.6) + ' km/h), braking hard for every bend. Then ' + fmt(Math.max(o.left, 0)) + ' m to spare at the wall. Going fast costs energy: ' + fmt(o.whkm) + ' Wh per km.');
-  const bend = 'bend ' + (o.corner + 1);
+  const bend = theCorner(o.corner);
   if (o.kind === 'rolled') L.push('Top heavy! The centre of mass is ' + c.hcg.toFixed(2) + ' m up, but the wheels are only ' + CORNER.trackWidth + ' m apart. In ' + bend + ' the sideways push got bigger than the car could take without lifting its inside wheels (it tips at ' + (c.aTip / G).toFixed(2) + ' g). Try a lower body, stiffer suspension, or a calmer driver.');
   else if (o.kind === 'spun') L.push('The driver asked the tyres for about ' + fmt(o.maxUse * 100) + ' % of their grip in ' + bend + '. Past ' + fmt(CORNER.spinAt * 100) + ' % the car cannot hold its line and spins off. A calmer or more skilled driver would slow down more before the bend.');
   else if (o.slides > 0) L.push('The tyres ran out of sideways grip and the car slid wide ' + o.slides + (o.slides > 1 ? ' times.' : ' time.') + ' Sliding scrubs off speed and wastes energy.');
@@ -74,7 +77,7 @@ export function logRun(s) {
   const head = {
     stopped: o.trial ? 'Time trial: ' + fmt(o.finishT, 1) + ' s' + (newBest && prevBest !== null ? ', a new best!' : '') : 'Stopped ' + fmt(Math.max(o.left, 0)) + ' m before the wall', crash: 'Hit the wall at ' + fmt(o.vImpact * 3.6) + ' km/h',
     empty: 'Ran out of energy after ' + fmt(o.dist) + ' m', stuck: 'Could not get up the hill (' + fmt(o.dist) + ' m)', slow: 'Took too long',
-    rolled: 'Rolled over in bend ' + (o.corner + 1) + ' at ' + fmt(o.vImpact * 3.6) + ' km/h', spun: 'Spun off in bend ' + (o.corner + 1) + ' at ' + fmt(o.vImpact * 3.6) + ' km/h'
+    rolled: 'Rolled over in ' + theCorner(o.corner) + ' at ' + fmt(o.vImpact * 3.6) + ' km/h', spun: 'Spun off in ' + theCorner(o.corner) + ' at ' + fmt(o.vImpact * 3.6) + ' km/h'
   }[o.kind];
   const tot = Math.max(o.net, 1), row = (n, v, col) => '<div>' + n + '</div><div class="track"><i style="width:' + clamp(v / tot * 100, 0, 100) + '%;background:' + col + '"></i></div><div class="v">' + fmt(v / 3600, 1) + ' Wh</div>';
   const good = o.kind === 'stopped';

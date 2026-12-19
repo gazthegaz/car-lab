@@ -97,11 +97,12 @@ test('a slippery shape uses less energy per km than a brick', () => {
   assert.ok(tear.whkm < brick.whkm, `teardrop ${tear.whkm} vs brick ${brick.whkm} Wh/km`);
 });
 
-test('the driver holds the cruise speed on the flat', () => {
+test('the driver reaches the cruise speed and never goes faster', () => {
   for (const vc of [50, 90, 130]) {
-    let vAt600 = null;
-    drive({ vc }, { onStep(s) { if (vAt600 === null && s.x >= 600) vAt600 = s.v; } });
-    assert.ok(Math.abs(vAt600 * 3.6 - vc) < 2, `${vc} km/h target, got ${vAt600 * 3.6}`);
+    let vAt250 = null;
+    const { out } = drive({ vc }, { onStep(s) { if (vAt250 === null && s.x >= 250) vAt250 = s.v; } });
+    assert.ok(out.top * 3.6 < vc + 1, `${vc} km/h target, top ${out.top * 3.6}`);
+    if (vc <= 90) assert.ok(Math.abs(vAt250 * 3.6 - vc) < 2, `${vc} km/h target, got ${vAt250 * 3.6} on the start straight`);
   }
 });
 
