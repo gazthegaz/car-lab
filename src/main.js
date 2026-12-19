@@ -7,7 +7,9 @@ import { st, app, spec, driver } from './state.js';
 import { drawSketch, say } from './sketch.js';
 import { drawTunnel } from './tunnel.js';
 import { drawDrive } from './drive.js';
-import { buildBin, setBody, resetSim, updateHud, logRun, refreshSpec } from './ui.js';
+import { buildBin, setBody, refreshSpec } from './bin.js';
+import { updateHud, resetSim } from './hud.js';
+import { logRun } from './log.js';
 
 function showTab(t) {
   st.tab = t;
