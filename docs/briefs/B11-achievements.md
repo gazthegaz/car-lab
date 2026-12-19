@@ -95,3 +95,18 @@ The author (2026-12-19): badges on the front page for benchmarks like efficiency
 - **Do badges need the driver at defaults?** Default: no. Driver sliders count (Speed demon and Glass cannon need a bold driver), because driving is part of the challenge.
 - **Shelf on the Body page or in the summary?** Default: the Body page, as the author asked for the front page. The summary stays focused on the car's numbers.
 - **Will B01 make badges too easy?** Quick picks keep their numbers, so every condition above still holds. B01 makes the speed badges easier with big engines; recheck Quick lap and Speed demon when it merges and tighten them in `BADGES` if a one-click preset earns them.
+
+### Implementer's choices (2026-12-19)
+
+- **Rechecked on today's `main`** (after B01, B02a, B03, B04, B05, B07, B10). Every build in the table still earns its badge, except:
+  - **Quick lap is now 100 s, not 105 s.** Slick tyres alone on the default car do 100.9 s, and semi-slicks alone 104.2 s, so one click earned it. Earned by: Wedge, slick tyres: 99.1 s.
+  - **Roly-poly:** the old build (truck, gasoline, grippy, large wheels, boldness 100 %) no longer rolls. Earned by: Truck, slick tyres, boldness 100 % (it rolls in both hidden tests).
+  - **Luxury liner at $150k** (the author's choice). Earned by: Truck, Hybrid with a 6.5 L V8 (sport tune, 8-speed automatic), 100 kW motor, 5 kWh battery, comfort springs: $157k, Comfort A. A V12 the same way: $249k. An engine-only car can never get Comfort A (at most 7 of the 8 points: no quiet bonus), and a carbon body is too light for the "heavy car floats" point, so a carbon V8 hybrid gets Comfort B. Electric also works: truck, all carbon, twin motors, solid-state 100 %, comfort springs, AC, sound deadening, active wing and all four aero add-ons (about $152k).
+  - Small drift only: Cheap and fast 104.8 s, $26.8k; Featherweight 805 kg; Speed demon 96.1 s; Long hauler 402 km; Eco star 140 Wh/km.
+  - No single quick pick (body, power, size, wheels, tyres, brakes, springs, frame, panels, wing, an engine preset, or the driver sliders) earns any badge.
+- **Which test earned it:** each badge that comes from one hidden test has `test: 'trial'` or `'cruise'` in `BADGES`, and the banner says "on the time trial" or "on the 90 km/h cruise".
+- **The car line** uses the pressed "Start from" chip for the body ("Your own shape" if drawn), the power system's name and the price.
+- **Where the code went:** the shelf and banner are their own module, `src/shelf.js`; `src/log.js` (there is no `ui.js` now) gets one line, and B02a's `showPage` one line (`shelfOpened()` when the Body page opens).
+- **The banner** sits at the top of the report, above the verdict and the card.
+- **Not-yet-earned chips** are disabled-looking buttons with their hint in the chip; tapping one does nothing. On a desktop the shelf wraps (3 rows above the sketch); on a phone it is one sideways-scrolling row.
+- **An extra test** for the Luxury liner build, because the author set its price.

@@ -22,7 +22,7 @@ npm test
 ```
 
 Uses Node's built-in test runner (Node 20 or newer). The tests check the physics core:
-the energy books balance, shape changes drag, regen works on the downhill,
+the energy books balance, shape changes drag, badges are earnable (and the default car earns none), regen works on the downhill,
 heavier cars heat their brakes more, cornering grip responds to weight, height and suspension, turbos lag, a hybrid's battery can run flat, the quick picks keep their old numbers, wings add grip in fast bends but cost drag, and the default car stops before the wall.
 
 ## Tweak it
@@ -63,7 +63,9 @@ run the same car again.
 | `src/hud.js` | The HUD during a drive |
 | `src/report.js` | The report: verdict, report card, result grid, energy flow and test driver notes |
 | `src/grades.js` | The A to F report card: two hidden standard tests (90 km/h cruise, time trial), seven grades and a personality name. Pure: no DOM |
-| `src/log.js` | The run log |
+| `src/log.js` | The run log (and, after each run, any new badges) |
+| `src/badges.js` | Badges: `checkBadges(r)`, `newBadges`, and the small try/catch `loadBadges`/`saveBadges` (localStorage `carlab.badges.v1`). The badges themselves are `BADGES` in `src/tuning.js` |
+| `src/shelf.js` | The trophy shelf on the Body page (`#shelf`) and the "New badge!" banner in the report |
 | `src/main.js` | Startup, the page nav (with the back button), Back/Next and the frame loop |
 
 `test/fixtures/spec-before-split.json` holds `buildSpec` numbers for 14 builds from before the split.

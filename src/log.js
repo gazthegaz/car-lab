@@ -1,8 +1,9 @@
-// The run log: logRun(sim) is the Sim's onFinish. It grades the build (the report card), adds a row, keeps the best trial time, then shows the report.
+// The run log: logRun(sim) is the Sim's onFinish. It grades the build (the report card), adds a row, keeps the best trial time, then shows the report and any new badges.
 import { $, fmt } from './dom.js';
 import { st } from './state.js';
 import { VERDICT, money, skillWord, showReport, cardHtml } from './report.js';
 import { reportCard } from './grades.js';
+import { awardBadges } from './shelf.js'; // B11 badges
 
 export function logRun(s) {
   const o = s.out, c = s.c;
@@ -15,4 +16,5 @@ export function logRun(s) {
   if (newBest) st.best = o.finishT;
   showReport(s, { best: st.best, newBest, prevBest });
   $('#result .grid')?.insertAdjacentHTML('beforebegin', cardHtml(o.card));
+  $('#result .res')?.insertAdjacentHTML('afterbegin', awardBadges(s)); // B11: "New badge!" above the card
 }
