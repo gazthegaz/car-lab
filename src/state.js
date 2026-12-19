@@ -11,3 +11,5 @@ export const spec = () => buildSpec(st);
 export const driver = () => ({ boldness: st.bold / 100, skill: st.skill / 100 });
 // B07 extras, all off: stability control, roll cage ([] or ['on']) and comfort extras (a list of COMFORT keys)
 Object.assign(st, { esc: [], cage: [], comfort: [] });
+// B06 brakes: cooling ducts off ([] or ['ducts'])
+Object.assign(st, { brakeX: [] });

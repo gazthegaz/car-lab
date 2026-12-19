@@ -1,6 +1,7 @@
 // The report after a drive: verdict, head, result grid (STATS: stat makers), energy bars (this run and the last, one scale) and test driver notes (NOTE_RULES: (out, spec, drv) → string | null).
 import { G, TRACK, CORNER, GRIP, MASS, ASPIRATION, LAYOUT, NOTES, ASPECT, WHEEL_NOTES, SUSP_NOTES, SUSP_TYPE, CAGE, ENERGY_BARS } from './tuning.js';
 import { RHO, AERO_FIT } from './tuning.js'; // B05 aero
+import { BRAKE, BRAKE_HEAT } from './tuning.js'; // B06 brakes
 import { clamp } from './util.js';
 import { $, fmt } from './dom.js';
 
@@ -43,8 +44,12 @@ export const NOTE_RULES = [
       : 'The aero parts saved ' + fmt(-wh) + ' Wh of air drag on this drive.';
   },
   (o, c) => c.act ? 'DRS: the active wing lay flat for ' + fmt(o.drsT) + ' s of the ' + fmt(o.t) + ' s drive, on the straights. It stood up again for every bend and every time the driver braked.' : null,
-  (o, c) => o.maxT > NOTES.brakeHotC ? 'The brakes got scorching hot on the way down (peak ' + fmt(o.maxT) + ' \u00b0C) and started to fade. Try disc brakes, a lighter car, or regenerative braking.'
+  // B06: the fade note waits longer for brakes that start to fade later (carbon-ceramic)
+  (o, c) => o.maxT > NOTES.brakeHotC + ((c.B.fadeStart ?? BRAKE_HEAT.fadeStart) - BRAKE_HEAT.fadeStart) ? 'The brakes got scorching hot on the way down (peak ' + fmt(o.maxT) + ' \u00b0C) and started to fade. Try disc brakes, a lighter car, or regenerative braking.'
     : o.heat > o.drag * NOTES.brakeHeatShare && c.regen === 0 ? 'A lot of energy was thrown away as brake heat. A system that can regenerate would save some of it.' : null,
+  // B06: big brakes are only as good as the tyres; brakes too big for the rim fell back to Disc
+  (o, c) => c.B.dec > BRAKE.disc.dec && c.bdec < c.B.dec ? 'Your brakes could stop at ' + g(c.B.dec) + ', but your tyres can only stop at ' + g(c.bdec) + '. Try stickier tyres to use them.' : null,
+  (o, c) => c.brakeSnap ? BRAKE[c.brakeSnap].n + ' brakes need ' + BRAKE[c.brakeSnap].minRim + '-inch wheels or bigger, so this car used Disc brakes instead.' : null,
   (o, c) => c.regen > 0 && o.regen > 0 ? 'Regenerative braking put back ' + fmt(o.regen / 3600, 0) + ' Wh on the downhill and the stops.' : null,
   (o, c) => c.frame === 'carbon' || c.panels === 'carbon' ? 'Carbon fibre saved ' + fmt(MASS.frame + MASS.bodyPerArea * c.area - c.frameM - c.panelM) + ' kg over an all-steel body, but the frame and panels cost ' + money(c.costParts.frame + c.costParts.panels) + '. Lighter cars climb, stop and turn with less energy.' : null,
   // the power system: turbo lag, the hybrid battery, all-wheel drive, thirsty engines
@@ -73,6 +78,8 @@ export const NOTE_RULES = [
   // B07: stability control and the roll cage
   (o, c) => c.esc && o.escT > 0 ? 'Stability control stepped in for ' + fmt(o.escT, 1) + ' s: when the car started to slide it cut the power and braked single wheels to bring it back. Safer, but slower. That is why racing drivers switch it off.'
     : c.esc && o.kind === 'stopped' ? 'Stability control was ready, but the car never slid, so it never had to step in.' : null,
+  // B06: big brakes let the driver brake later, so a top-heavy car can arrive at the bend too fast
+  (o, c) => o.kind === 'rolled' && c.B.dec > BRAKE.disc.dec ? 'The big brakes let the driver brake later and harder, so the car arrived at ' + theCorner(o.corner) + ' a little too fast. A top-heavy car punishes late braking. A calmer driver, or a lower car, would make it.' : null,
   (o, c) => c.cage && o.kind === 'rolled' ? 'The roll cage kept the driver safe when the car went over. It did its job, but its ' + fmt(CAGE.mass) + ' kg sit high up, which makes the car tip a little sooner.' : null,
   // suspension: a lift kit that tipped it over
   (o, c) => o.kind === 'rolled' && c.drop < 0 ? 'The ' + fmt(-c.drop * 100) + ' cm lift raised the body, the engine and the driver, so all that weight sat higher (centre of mass ' + c.hcg.toFixed(2) + ' m) and the car tipped at just ' + g(c.aTip) + '. Put it back to standard height, or lower it, and it tips later.' : null,
