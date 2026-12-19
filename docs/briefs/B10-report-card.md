@@ -58,7 +58,7 @@ The result report is a wall of numbers. Kids understand grades. After each run t
    - Efficiency: "Efficiency C: 264 Wh per km at 90 km/h. A family EV uses about 160; a petrol car burns about 600 in fuel."
    - Range: "Range C: about 243 km on a full load. 250 km gets a B."
    - Safety: "Safety A: stops hard, stays flat, brakes stay cool." Otherwise list the warnings: "Safety C: weak brakes (6.5 m/s²) and it slid wide."
-   - Comfort: "Comfort B: Sport springs (2 stars) and a quiet motor."
+   - Comfort: "Comfort B: Sport suspension (3 of 5 stars) and a quiet motor."
    - Cost: "Cost B: $30,900. A family car costs about $30,000."
    Comparison numbers (160, 600, 30,000) live in `GRADES.compare`.
 7. **Where kids see it:** a card at the top of `#result`, above the stat grid. A big overall letter, the personality name and hint, then seven rows (name, letter chip, line). Letter colours: A/B green, C neutral, D/F orange (reuse the `ok`/`bad` colours). The run log gets a **Grade** column with the overall letter.
