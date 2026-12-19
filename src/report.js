@@ -83,6 +83,9 @@ export const NOTE_RULES = [
   (o, c) => c.motorP && c.Pmax / 1000 < c.motorP - NOTES.battShortKW ? 'The battery can only give ' + fmt(c.Pmax / 1000) + ' kW, so the ' + fmt(c.motorP) + ' kW motor never gets its full power. A bigger battery or a different chemistry would help.' : null,
   (o, c) => isEngine(c.picks) && c.picks.L >= NOTES.bigEngineL ? 'Big engine, big thirst: the ' + c.picks.L.toFixed(1) + ' L ' + LAYOUT[c.picks.layout].n + ' turns only ' + fmt(c.eff * 100) + ' % of its fuel into push when cruising, and this drive used ' + fmt(o.whkm) + ' Wh per km. It also weighs ' + fmt(c.pt) + ' kg with its gearbox.' : null,
   (o, c) => c.picks.tune === 'race' ? 'Race tune: huge power, but race engines waste more fuel and cost ' + money(c.powerCosts[0][1]) + '.' : null,
+  // B22: tyre load (how hard each tyre is pressed down)
+  (o, c) => c.loadF <= NOTES.loadHeavy ? 'Your car is heavy, so each tyre carries a lot. Tyres grip a little less per kilo when they\u2019re loaded, so a heavy car corners, brakes and launches a bit softer: about ' + fmt((1 - c.loadF) * 100) + ' % less grip per kilo than a ' + fmt(CORNER.refTireLoad * 4) + ' kg car on the same tyres.'
+    : c.loadF >= NOTES.loadLight ? 'Your car is light, so each tyre carries only a little. Lightly loaded tyres grip a bit more per kilo, so it corners, brakes and launches about ' + fmt((c.loadF - 1) * 100) + ' % harder than a ' + fmt(CORNER.refTireLoad * 4) + ' kg car on the same tyres.' : null,
   (o, c) => c.m > NOTES.heavyKg ? 'Heavy car (' + fmt(c.m) + ' kg). Climbing and stopping both cost more with extra mass.' : null,
   (o, c) => c.eff < NOTES.lowEff ? 'Only about ' + fmt(c.eff * 100) + '% of the fuel energy reaches the wheels. The rest leaves as heat from the engine.'
     : 'About ' + fmt(c.eff * 100) + '% of the stored energy reaches the wheels. Most of the losses are in the air, the tires and the brakes.',

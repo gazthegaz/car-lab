@@ -11,6 +11,10 @@ export const brakeWontFit = (B, rim) => rim < B.minRim ? 'Needs ' + B.minRim + '
 /* cooling ducts are on: state.ducts (true) or 'ducts' in state.brakeX (the parts page's on/off list) */
 export const ductsOn = state => isOn(state.ducts) || (Array.isArray(state.brakeX) && state.brakeX.includes('ducts'));
 
+/* B22: the strongest stop, m/s²: the brakes' own limit or the tyres' grip, whichever is lower.
+   The tyres' side uses the tyre load factor c.loadF (1 until buildSpec knows the mass). */
+export const brakeDec = c => Math.min(c.B.dec, c.mu * G * GRIP.brakeLimit * (c.loadF ?? 1));
+
 /* Reads state.brake, state.ducts and state.brakeX. The strongest stop is the brakes' own limit or the tyres' grip, whichever is lower.
    Brakes too big for the rim (the kid shrank the wheels afterwards) fall back to Disc; brakeSnap says which brake was dropped. */
 export function apply(state, c) {
@@ -20,7 +24,8 @@ export function apply(state, c) {
   const ducts = ductsOn(state), base = BRAKE[key];
   // ducts blow more air over the brakes: the cooling that grows with speed goes up
   const B = ducts ? { ...base, k1: base.k1 * BRAKE_DUCTS.k1Mul } : base;
-  Object.assign(c, { B, brakeKey: key, ducts, bdec: Math.min(B.dec, c.mu * G * GRIP.brakeLimit) });
+  Object.assign(c, { B, brakeKey: key, ducts });
+  c.bdec = brakeDec(c); // buildSpec works it out again once the mass (and so the tyre load) is known
   if (B.mass) {
     // bigger or lighter discs than normal: they sit at the wheel centres and spin with the wheels
     c.massItems.push({ n: 'brakes', kg: B.mass, h: c.r });

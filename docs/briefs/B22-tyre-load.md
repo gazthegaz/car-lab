@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| Status | ready |
+| Status | in review |
 | Depends | everything merged (B01 to B21) |
 | Owns | `src/sim.js` (grip paths), `src/spec/brakes.js` (`bdec`), `CORNER` load numbers in `src/tuning.js`, `test/load.test.js` (new) |
 
@@ -56,3 +56,9 @@ Kids should feel that "light is fast" holds in braking zones and on launches too
 
 - Should wider tyres soften the effect (a bigger contact patch)? Default: no, not in this brief; mention whether it would be easy.
 - Exponent: keep `loadSens` 0.2 (real road tyres are about 0.1 to 0.2). Default: keep it.
+
+**Implementer's choices (B22):**
+- Wider tyres: not done (default). It would be easy: `loadGrip` could take the tyre width and scale `refTireLoad` by it, one line plus one tuning number.
+- `loadSens` stays 0.2 and `refTireLoad` stays 350 kg: the default car moved only +0.12 s (115.09 to 115.21 s).
+- The driver's corner speed with a wing (`cornerSpeed`) now uses the same load factor (found by halving, 40 steps), so the driver doesn't aim for downforce grip the tyres no longer give. Without a wing it's the same sum as before.
+- The author's-cars acceptance line assumed the gap grows. In the rebuild where the heavy hybrid is the faster car the gap shrinks; where the light car is faster it grows. Both are in the hand-back.

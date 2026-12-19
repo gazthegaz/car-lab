@@ -58,9 +58,9 @@ export const CORNER = {
   bodyCg: 0.3,           // the body's own mass sits this share of its height above the bottom
   powertrainHeight: 0.45,// m, height of the engine or motor's centre
   seatHeight: 0.55,      // m, height of the driver's centre
-  refTireLoad: 350,      // kg on each tyre where grip is "normal"
-  loadSens: 0.2,         // how fast grip per kg drops as tyres are loaded more (0 = never)
-  maxLoadBonus: 1.05,    // light cars can gain at most this much grip
+  refTireLoad: 350,      // kg on each tyre where grip is "normal" (a 1,400 kg car)
+  loadSens: 0.2,         // how fast grip per kg drops as tyres are loaded more (0 = never). B22: in bends, braking, launches, regen and downforce
+  maxLoadBonus: 1.12,    // B22: a very light car's tyres aren't working hard, so they grip a bit more per kilo, up to 12 % more
   cornerMargin: 5,       // m, driver aims to be at corner speed this far before the bend
   scrub: 0.04,           // at the limit, this share of the sideways force is lost as tyre scrub
   slideScrub: 2,         // when sliding, how hard the extra sideways force scrubs speed
@@ -385,6 +385,8 @@ export const NOTES = {
   brakeHotC: 420,      // °C, brakes hotter than this at their peak get the "scorching hot" note
   brakeHeatShare: 0.6, // brake heat bigger than this share of the air's energy counts as "a lot thrown away"
   heavyKg: 1900,       // kg, cars heavier than this get the "heavy car" note
+  loadHeavy: 0.97,     // B22: tyres this loaded (3 % or more grip lost per kilo, about 1,620 kg and up) get the "loaded tyres" note
+  loadLight: 1.05,     // B22: tyres this lightly loaded (5 % or more grip gained per kilo, about 1,100 kg and under) get the "light tyres" note
   lowEff: 0.4,         // below this share of energy reaching the wheels, blame the engine's heat
   timid: 0.75,         // boldness below this (75 % of the limit) is a timid driver
   learner: 0.3,        // skill below this (30 %) is a learner driver
@@ -626,6 +628,7 @@ export const AERO_FIT = {
   specKmh: 150,      // km/h, the spec sheet says how hard the parts push down at this speed
   noteKg: 10,        // kg, the report mentions downforce only if it was worth at least this much at the fastest bend
   cornerFloor: 0.2,  // the driver's corner-speed sum never lets downforce more than about double the speed (keeps the maths safe)
+  cornerSteps: 40,   // B22: with downforce, the driver finds the corner speed by halving the guess this many times (more = more exact)
 };
 /* ---------- Stability control (ESC) ----------
    While the car slides (asking the tyres for more grip than they have), ESC cuts the power

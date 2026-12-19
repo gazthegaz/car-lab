@@ -29,9 +29,10 @@ test('cooling ducts lower the peak temperature and raise Cd', () => {
   assert.ok(on.spec.Cd > off.spec.Cd);
 });
 
-test('big vented discs: tyre-limited on Standard tyres (same stop as Disc, and a note says so), stronger on Semi-slicks', () => {
+test('big vented discs: tyre-limited on Standard tyres (about the same stop as Disc, and a note says so), stronger on Semi-slicks', () => {
   const disc = spec({ wheel: 'l' }), big = spec({ wheel: 'l', brake: 'big' }), semi = spec({ wheel: 'l', brake: 'big', tire: 'semi' });
-  assert.equal(big.bdec, disc.bdec);
+  // B22 (tyre load): the tyres set the stop, and the heavier discs load them a touch more, so a hair less than Disc
+  assert.ok(big.bdec < big.B.dec && big.bdec <= disc.bdec && disc.bdec - big.bdec < 0.05, big.bdec + ' vs ' + disc.bdec);
   assert.ok(semi.bdec > big.bdec);
   assert.ok(notes(drive({ wheel: 'l' }, { spec: big }).out, big, {}).some(n => /tyres can only stop/.test(n)));
 });
