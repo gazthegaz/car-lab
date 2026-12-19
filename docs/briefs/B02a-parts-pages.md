@@ -157,6 +157,10 @@ The page lives on the **group, not the table entry**. One table can feed two gro
 6. Narrow the window to 375 px. The tab strip scrolls, and the bottom bar shows the five numbers. Tap it, and the full spec sheet opens. Close it. The phone or browser back button returns to the previous page.
 7. The console has no errors.
 
+## Author's choices (2026-12-19)
+
+Ten tabs, as listed. Wind tunnel stays page 9. The delta labels show on every option button.
+
 ## Questions
 
 - **Ten tabs is a lot. Group them more?** Default: no. One numbered strip with Build and Test labels, plus Next buttons, teaches the order and keeps everything one tap away.

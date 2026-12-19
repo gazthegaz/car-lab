@@ -13,11 +13,12 @@ One file for what isn't code: what's waiting on the author, what's next, the dec
 2. **Suspension parts:** springs, dampers, anti-roll bars.
 3. **Wheels, tyres, brakes, aero:** widths, semi-slicks, ceramic brakes, spoilers.
 4. **A–F report card:** six sub-grades (Speed, Handling, Efficiency, Range, Safety, Comfort) plus Cost, and a personality name ("supercar", "Prius type").
-5. **Features a–e from the first spec:**
+5. **Achievements** (the author, 2026-12-19): badges on the front page for benchmarks such as efficiency, time trial times, comfort and more. They tie into the report card and challenge mode. A designer sets the targets from real run numbers, and they're saved with localStorage.
+6. **Features a–e from the first spec:**
    - a "what if" panel with power curves;
    - compare two builds;
    - localStorage;
-   - challenge mode;
+   - challenge mode (may fold into achievements);
    - mobile polish under 500 px.
 
 The design proposal for items 1–3, with tables and formulas, is in `docs/proposals/config-design.md`. Prototype code is in `docs/proposals/engine-proto/`.

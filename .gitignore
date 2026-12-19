@@ -2,3 +2,4 @@
 node_modules/
 # claude.ai loader page saved from the browser, not app source
 Car Lab.html
+.claude/worktrees/
