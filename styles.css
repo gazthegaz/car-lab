@@ -206,3 +206,6 @@ td.empty{color:var(--muted);white-space:normal}
 .chip-grade.big{width:56px;height:56px;font-size:40px;border-radius:12px}
 .chip-grade.gA,.chip-grade.gB{background:var(--good)} .chip-grade.gD,.chip-grade.gF{background:var(--warn)}
 .grade{font-weight:700} .grade.gA,.grade.gB{color:var(--good)} .grade.gD,.grade.gF{color:var(--warn)}
+/* B02b: the "Custom" tag on a quick pick whose Customise parts differ from its bundle */
+.opt .tag{display:inline-block;margin-left:6px;padding:0 6px;border-radius:999px;background:var(--accent);color:var(--accent-ink);font-size:11px;font-style:normal;font-weight:600;letter-spacing:.03em;vertical-align:2px}
+.seg .opt .tag{margin-left:3px;padding:0 4px;font-size:10px}
