@@ -10,14 +10,27 @@ One file for what isn't code: what's waiting on the author, what's next, the dec
 ## Next, in order
 
 1. **B01 (the engine builder):** `docs/briefs/B01-engine-builder.md`.
+   Then **B01b (split the code for parallel work)**: spec pieces per area and the UI split, so the next wave can run at once.
+   Next wave, in parallel: B02a (the parts pages), the options briefs (B03 and up) and B10 (the report card); then B11 (achievements).
 2. **Suspension parts:** springs, dampers, anti-roll bars.
 3. **Wheels, tyres, brakes, aero:** widths, semi-slicks, ceramic brakes, spoilers.
 4. **A–F report card:** six sub-grades (Speed, Handling, Efficiency, Range, Safety, Comfort) plus Cost, and a personality name ("supercar", "Prius type").
-5. **Features a–e from the first spec:**
+5. **Achievements** (the author, 2026-12-19): badges on the front page for benchmarks such as efficiency, time trial times, comfort and more. They tie into the report card and challenge mode. A designer sets the targets from real run numbers, and they're saved with localStorage. Combo ideas from the author (2026-12-19):
+   - **cheap and fast:** a quick time trial under a price cap;
+   - **cheap and efficient:** low Wh/km under a price cap;
+   - **most expensive luxury car:** a high price plus top comfort.
+   More, agreed 2026-12-19:
+   - **featherweight:** under 900 kg and it still finishes;
+   - **mountain goat:** a fast time with the least hill energy;
+   - **daily driver:** good comfort, efficiency and price all at once;
+   - **glass cannon:** fastest time trial with an F on safety;
+   - **brick that flies:** a boxy body with a fast time anyway.
+   Badges can mix two or three measures (price, time, Wh/km, comfort, grip), not only one benchmark each.
+6. **Features a–e from the first spec:**
    - a "what if" panel with power curves;
    - compare two builds;
    - localStorage;
-   - challenge mode;
+   - challenge mode (may fold into achievements);
    - mobile polish under 500 px.
 
 The design proposal for items 1–3, with tables and formulas, is in `docs/proposals/config-design.md`. Prototype code is in `docs/proposals/engine-proto/`.
