@@ -158,20 +158,21 @@ export const SYS = {
 };
 
 /* ---------- Engine presets (inside "Customise") ----------
-   Each is just a bundle of the parts below. sys = which quick pick it lives under. */
+   Each is just a bundle of the parts below. sys = which quick pick it lives under.
+   mount: where the engine sits, like the real car (MOUNT, B13a); a position the kid picks on the Body page wins. */
 export const POWER_PRESETS = {
   eco3: { n: 'Eco 3-cylinder', sys: 'gas', hint: 'A tiny engine with a small turbo. Thrifty, cheap and slow.',
-    power: { type: 'ice', fuel: 'gasoline', L: 1.0, layout: 'i3', asp: 'turboS', tune: 'road', gearbox: 'manual5' } },
+    power: { type: 'ice', fuel: 'gasoline', L: 1.0, layout: 'i3', asp: 'turboS', tune: 'road', gearbox: 'manual5' , mount: 'frontF' } },
   v8: { n: 'Big V8 (no turbo)', sys: 'gas', hint: 'A 6.5 litre muscle-car V8. Huge power, huge thirst, big rumble.',
-    power: { type: 'ice', fuel: 'gasoline', L: 6.5, layout: 'v8', asp: 'na', tune: 'sport', gearbox: 'auto8' } },
+    power: { type: 'ice', fuel: 'gasoline', L: 6.5, layout: 'v8', asp: 'na', tune: 'sport', gearbox: 'auto8' , mount: 'frontR' } },
   tti6: { n: 'Twin-turbo inline 6', sys: 'gas', hint: 'A smooth 3 litre six with two turbos, like a German sports car.',
-    power: { type: 'ice', fuel: 'gasoline', L: 3.0, layout: 'i6', asp: 'twin', tune: 'sport', gearbox: 'dct7' } },
+    power: { type: 'ice', fuel: 'gasoline', L: 3.0, layout: 'i6', asp: 'twin', tune: 'sport', gearbox: 'dct7' , mount: 'frontR' } },
   diesel4: { n: 'Diesel 4', sys: 'gas', hint: 'A 2 litre diesel: strong push low down and very thrifty.',
-    power: { type: 'ice', fuel: 'diesel', L: 2.0, layout: 'i4', asp: 'turboS', tune: 'road', gearbox: 'auto8' } },
+    power: { type: 'ice', fuel: 'diesel', L: 2.0, layout: 'i4', asp: 'turboS', tune: 'road', gearbox: 'auto8' , mount: 'frontF' } },
   f1_2014: { n: 'F1 2014-style hybrid', sys: 'hyb', hint: 'F1 from 2014 to 2025: a 1.6 L V6 turbo race engine does most of the work, with a 120 kW motor.',
-    power: { type: 'hybrid', fuel: 'gasoline', L: 1.6, layout: 'v6', asp: 'turboL', tune: 'race', gearbox: 'dct7', motorKW: 120, battKWh: 1.1 } },
+    power: { type: 'hybrid', fuel: 'gasoline', L: 1.6, layout: 'v6', asp: 'turboL', tune: 'race', gearbox: 'dct7', motorKW: 120, battKWh: 1.1 , mount: 'mid' } },
   f1_2026: { n: 'F1 2026-style hybrid', sys: 'hyb', hint: 'The 2026 F1 rules: less fuel, a smaller turbo, and a 350 kW motor, so about half the power is electric.',
-    power: { type: 'hybrid', fuel: 'gasoline', L: 1.6, layout: 'v6', asp: 'turboS', tune: 'race', gearbox: 'dct7', motorKW: 350, battKWh: 1.1 } },
+    power: { type: 'hybrid', fuel: 'gasoline', L: 1.6, layout: 'v6', asp: 'turboS', tune: 'race', gearbox: 'dct7', motorKW: 350, battKWh: 1.1 , mount: 'mid' } },
 };
 
 /* ==================== Power system parts ==================== */

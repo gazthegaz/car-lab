@@ -14,8 +14,9 @@ export function mountFits(key, picks) {
   return picks.type !== 'ev' || !!M.awd === awd;
 }
 
-/* the power system's own position: front engine with front drive, or a motor at the back (twin motors: one at each end) */
+/* the power system's own position: an engine preset's mount, else front engine with front drive, or a motor at the back (twin motors: one at each end) */
 export function defaultMount(picks) {
+  if (picks.mount && mountFits(picks.mount, picks)) return picks.mount; // an engine preset's own position (POWER_PRESETS)
   if (picks.type === 'ice' || picks.type === 'hybrid') return 'frontF';
   return mountFits('motorAWD', picks) ? 'motorAWD' : 'motorR';
 }

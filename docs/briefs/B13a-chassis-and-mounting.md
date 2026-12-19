@@ -133,7 +133,7 @@ From `drive` and `makeSpec` on the B01 branch, with the formulas above. 6.5 L NA
 
 - **Seat size, for the "driver pushed by the engine" rule:** the seat reaches 0.45 m behind the hip (a reclined back) and 0.25 m ahead of it, clearing the engine by 0.1 m. 0.45 m is what makes a 6.5 L V12 mid-engine too long for Short while a 6.5 L V8 still fits (`CHASSIS.seatBack`).
 - **Engine box length** follows B13b's formula, gearbox included for lengthways engines (V8 0.97 m, V12 1.10 m). The whole powertrain mass (with a hybrid's motor and battery) sits at the box centre.
-- **Power presets (V8, twin-turbo 6, diesel 4, both F1 hybrids, own-battery hybrid) default to front engine, front drive**, like the gas quick pick, so their grip and 0–100 move (fixture updated). Proposal: give presets their own mount (V8 → front-RWD, F1 → mid).
+- **Engine presets carry their own position (author's choice):** `mount` in `POWER_PRESETS`: Big V8 and twin-turbo 6 front-RWD, both F1 hybrids mid, Eco 3 and Diesel 4 front-FWD. A position the kid picks on the Body page still wins (`bin.js`, which applies presets, wasn't edited; B02b can clear `st.chassis.mount` when a preset is picked).
 - **Front engine, rear drive comes out 59 % front, not the prototype's 56 %** (0–100 6.36 s, not 6.02 s), using the rule as written (front edge 0.15 m ahead of the front axle, gearbox behind).
 - **The truck preset picks Long; every other preset picks Medium** (`PRESETS.*.wb`).
 - **A mount that doesn't fit the power system is ignored, not erased:** the spec falls back to the default (`mountKey`), but `st.chassis.mount` keeps the old pick until the kid chooses again.
