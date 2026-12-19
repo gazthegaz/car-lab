@@ -1,6 +1,6 @@
 // Physics core: track, car spec and the time-stepped simulation.
 // Pure: no DOM, safe to test in Node.
-import { COST, G, RHO, KWH, STOP_X, TRACK, GRIP, BRAKE_HEAT, DRIVER, CORNER, EV, HYBRID, SIM, UNSPRUNG, RIDE_STARS } from './tuning.js';
+import { COST, G, RHO, KWH, STOP_X, TRACK, GRIP, BRAKE_HEAT, DRIVER, CORNER, EV, HYBRID, SIM, TYRE, UNSPRUNG, RIDE_STARS } from './tuning.js';
 import { AERO_FIT } from './tuning.js'; // B05 aero
 import * as body from './spec/body.js';
 import * as power from './spec/power.js';
@@ -52,13 +52,17 @@ const PIECES = [body, wheels, brakes, power, driver, suspension, aero];
 /* state: {info, sys, power, size, wheel, tire, brake, susp, frame, panels}. power: null = the quick pick's parts.
    Runs the pieces, then works out the totals: m, hcg, aLat, aTip, ride, cost and t100. */
 export function buildSpec(state) {
-  const c = { massItems: [], costParts: { car: COST.base } };
+  // spinExtra: kg spinning in the wheels beyond a normal wheel's. spinAdd: changes to the spin limit. rideP: bumpiness points.
+  const c = { massItems: [], costParts: { car: COST.base }, spinExtra: 0, spinAdd: 0, rideP: 0 };
   for (const piece of PIECES) piece.apply(state, c);
   // ride height: everything sitting on the springs moves down by drop (m); wheels and what hangs with them stay put
   if (c.drop) for (const it of c.massItems) if (!UNSPRUNG.includes(it.n)) it.h -= c.drop;
   // ride comfort: 5 stars, minus 2 for each bumpiness point (1 to 5 stars)
   c.ride = clamp(Math.round(RIDE_STARS.max - RIDE_STARS.perPoint * (c.rideP ?? 0)), 1, RIDE_STARS.max);
   c.m = c.massItems.reduce((x, it) => x + it.kg, 0);
+  // B04: spinning mass. mi is the mass the car feels when speeding up or braking: spinning wheels count extra.
+  c.mi = c.m + TYRE.spin * c.spinExtra;
+  c.spinAt = CORNER.spinAt + c.spinAdd; // B04: ask the tyres for more than this share of their grip and the car spins
   // centre of mass height: each part's mass times its height, averaged
   c.hcg = c.massItems.reduce((x, it) => x + it.kg * it.h, 0) / c.m;
   c.aLat = cornerGrip(c); c.aTip = tipLimit(c);
@@ -91,7 +95,7 @@ export function zeroTo100(c, dt = SIM.t100Step) {
   let v = 0, t = 0;
   while (v < 100 / 3.6) {
     const Fd = Math.min(pushAt(c, v), c.mu * c.drive * c.m * G);
-    const a = (Fd - 0.5 * RHO * c.Cd * c.A * v * v - c.Crr * c.m * G) / c.m;
+    const a = (Fd - 0.5 * RHO * c.Cd * c.A * v * v - c.Crr * c.m * G) / (c.mi ?? c.m); // B04: spinning mass
     if (a <= 0 || t > SIM.t100Cap) return Infinity;
     v += a * dt; t += dt;
   }
@@ -153,7 +157,7 @@ export class Sim {
     let aCmd = clamp(DRIVER.gain * (vt - v), -c.bdec * DRIVER.brakeUse, this.trial ? DRIVER.trialAccel : DRIVER.maxAccel);
     const aReq = v * v / (2 * Math.max(dist + late - DRIVER.panicMargin, 0.5));
     if (v > 0.5 && aReq > DRIVER.panicAt * bnow) aCmd = -Math.min(c.bdec * DRIVER.brakeUse, aReq * DRIVER.panicGain + DRIVER.panicExtra);
-    let Fneed = c.m * aCmd + Fdrag + Froll + Fscrub + Fgrade;
+    let Fneed = c.mi * aCmd + Fdrag + Froll + Fscrub + Fgrade; // B04: mi, spinning wheels need extra push to speed up
     // accessories run first: from the fuel tank (or main battery), then from a hybrid's own battery
     const accJ = c.acc * dt, accFuel = Math.min(accJ, Math.max(this.E, 0)), accBatt = c.mot ? Math.min(accJ - accFuel, Math.max(this.B, 0)) : 0;
     const Eleft = this.E - accFuel, Bleft = this.B - accBatt;
@@ -174,7 +178,7 @@ export class Sim {
       Ffric = Math.min(need - Freg, c.bdec * c.m * this.fade);
     }
     const move = F => { // new speed and average speed this step for a drive push F
-      const vn = Math.max(0, v + (F - Fdrag - Froll - Fscrub - Fgrade - Freg - Ffric) / c.m * dt);
+      const vn = Math.max(0, v + (F - Fdrag - Froll - Fscrub - Fgrade - Freg - Ffric) / c.mi * dt); // B04: mi
       return [vn, 0.5 * (v + vn)];
     };
     let [vn, vm] = move(Fd);
@@ -203,7 +207,8 @@ export class Sim {
     if (ci >= 0) { this.cornerV[ci] = Math.min(this.cornerV[ci], vn); this.lastCorner = ci; }
     // tyres can only push sideways as hard as their grip allows; past the tip limit the car rolls
     this.tipUse = Math.min(alat, aLatV) / aTipV;
-    this.drs = open; if (open) this.drsT += dt; this.dfMax = Math.max(this.dfMax, Fdf); // B05 aero this.maxTip = Math.max(this.maxTip, this.tipUse);
+    this.drs = open; if (open) this.drsT += dt; this.dfMax = Math.max(this.dfMax, Fdf); // B05 aero
+    this.maxTip = Math.max(this.maxTip, this.tipUse);
     const Qh = Ffric * vm * dt; this.heat += Qh;
     const rm = Freg * vm * dt; this.regenMech += rm; const rg = rm * c.regen; this.regenGain += rg;
     if (c.mot) {
@@ -217,7 +222,7 @@ export class Sim {
     this.mode = Freg > 50 ? 'regen' : (Ffric > 50 ? 'brake' : (Fd > 50 ? 'drive' : 'coast'));
     // end checks
     if (this.tipUse > 1) { this.finish('rolled', vn); return; }
-    if (use > CORNER.spinAt) { this.finish('spun', vn); return; }
+    if (use > c.spinAt) { this.finish('spun', vn); return; } // B04: per-car spin limit
     if (this.x >= STOP_X) { this.x = STOP_X; this.finish(vn > 0.8 ? 'crash' : 'stopped', vn); return; }
     if (this.t > 20 && vn < 0.1 && this.x > STOP_X - 40) { this.finish('stopped', 0); return; }
     if (this.E <= SIM.storeEmpty && (!c.mot || this.B <= SIM.storeEmpty) && vn < 0.1) { this.slow += dt; if (this.slow > 2) { this.finish('empty', 0); return; } }
@@ -233,7 +238,7 @@ export class Sim {
     this.out = {
       kind, vImpact, t: this.t, dist, avg: this.t > 0 ? dist / this.t : 0, top: this.top, net, whkm: dist > 50 ? net / 3600 / (dist / 1000) : 0,
       range: net > 0 ? c.E0 / net * dist / 1000 : 0, drag: this.drag, roll: this.roll, scrub: this.scrub, heat: this.heat, loss, regen: this.regenGain, maxT: this.maxT, left: STOP_X - dist,
-      trial: this.trial, finishT: this.finishT, fillCost: fuel / KWH * c.price + batt / KWH * EV.price, fuel, batt, flats: this.flats, flatX: this.flatX, t100: this.t100, lowT: this.lowT, maxUse: this.maxUse, maxTip: this.maxTip, slides: this.slides, corner: this.lastCorner, cornerV: this.cornerV.map(v => isFinite(v) ? v : 0),
+      trial: this.trial, finishT: this.finishT, fillCost: fuel / KWH * c.price + batt / KWH * EV.price, fuel, batt, flats: this.flats, flatX: this.flatX, tyreWear: c.tyre.cost * dist / (c.tyre.life * 1000) /* B04: $ of rubber worn off */, t100: this.t100, lowT: this.lowT, maxUse: this.maxUse, maxTip: this.maxTip, slides: this.slides, corner: this.lastCorner, cornerV: this.cornerV.map(v => isFinite(v) ? v : 0),
       dfMax: this.dfMax, drsT: this.drsT, dragAero: this.dragAero // B05 aero
     };
     if (this.onFinish) this.onFinish(this);
