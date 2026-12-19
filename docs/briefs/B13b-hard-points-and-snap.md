@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| Status | ready (start after B13a (chassis and engine position) and B02a (the parts pages) are merged) |
+| Status | in progress (brief/B13b-hard-points-and-snap) |
 | Depends on | B13a: `layout(state)` and the chassis picks. B02a: the Body page that holds the sketch canvas |
 | Check | npm test, Verify in the browser at 1280 px and 375 px. No physics change beyond the body outline, so no full review |
 
