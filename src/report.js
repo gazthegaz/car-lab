@@ -1,6 +1,7 @@
-// The report after a drive: verdict, head, result grid (STATS: stat makers), energy flow and test driver notes (NOTE_RULES: (out, spec, drv) → string | null).
-import { G, TRACK, CORNER, GRIP, MASS, ASPIRATION, LAYOUT, NOTES, ASPECT, WHEEL_NOTES, SUSP_NOTES, SUSP_TYPE, CAGE } from './tuning.js';
+// The report after a drive: verdict, head, result grid (STATS: stat makers), energy bars (this run and the last, one scale) and test driver notes (NOTE_RULES: (out, spec, drv) → string | null).
+import { G, TRACK, CORNER, GRIP, MASS, ASPIRATION, LAYOUT, NOTES, ASPECT, WHEEL_NOTES, SUSP_NOTES, SUSP_TYPE, CAGE, ENERGY_BARS } from './tuning.js';
 import { RHO, AERO_FIT } from './tuning.js'; // B05 aero
+import { BRAKE, BRAKE_HEAT } from './tuning.js'; // B06 brakes
 import { clamp } from './util.js';
 import { $, fmt } from './dom.js';
 
@@ -43,8 +44,12 @@ export const NOTE_RULES = [
       : 'The aero parts saved ' + fmt(-wh) + ' Wh of air drag on this drive.';
   },
   (o, c) => c.act ? 'DRS: the active wing lay flat for ' + fmt(o.drsT) + ' s of the ' + fmt(o.t) + ' s drive, on the straights. It stood up again for every bend and every time the driver braked.' : null,
-  (o, c) => o.maxT > NOTES.brakeHotC ? 'The brakes got scorching hot on the way down (peak ' + fmt(o.maxT) + ' \u00b0C) and started to fade. Try disc brakes, a lighter car, or regenerative braking.'
+  // B06: the fade note waits longer for brakes that start to fade later (carbon-ceramic)
+  (o, c) => o.maxT > NOTES.brakeHotC + ((c.B.fadeStart ?? BRAKE_HEAT.fadeStart) - BRAKE_HEAT.fadeStart) ? 'The brakes got scorching hot on the way down (peak ' + fmt(o.maxT) + ' \u00b0C) and started to fade. Try disc brakes, a lighter car, or regenerative braking.'
     : o.heat > o.drag * NOTES.brakeHeatShare && c.regen === 0 ? 'A lot of energy was thrown away as brake heat. A system that can regenerate would save some of it.' : null,
+  // B06: big brakes are only as good as the tyres; brakes too big for the rim fell back to Disc
+  (o, c) => c.B.dec > BRAKE.disc.dec && c.bdec < c.B.dec ? 'Your brakes could stop at ' + g(c.B.dec) + ', but your tyres can only stop at ' + g(c.bdec) + '. Try stickier tyres to use them.' : null,
+  (o, c) => c.brakeSnap ? BRAKE[c.brakeSnap].n + ' brakes need ' + BRAKE[c.brakeSnap].minRim + '-inch wheels or bigger, so this car used Disc brakes instead.' : null,
   (o, c) => c.regen > 0 && o.regen > 0 ? 'Regenerative braking put back ' + fmt(o.regen / 3600, 0) + ' Wh on the downhill and the stops.' : null,
   (o, c) => c.frame === 'carbon' || c.panels === 'carbon' ? 'Carbon fibre saved ' + fmt(MASS.frame + MASS.bodyPerArea * c.area - c.frameM - c.panelM) + ' kg over an all-steel body, but the frame and panels cost ' + money(c.costParts.frame + c.costParts.panels) + '. Lighter cars climb, stop and turn with less energy.' : null,
   // the power system: turbo lag, the hybrid battery, all-wheel drive, thirsty engines
@@ -73,6 +78,8 @@ export const NOTE_RULES = [
   // B07: stability control and the roll cage
   (o, c) => c.esc && o.escT > 0 ? 'Stability control stepped in for ' + fmt(o.escT, 1) + ' s: when the car started to slide it cut the power and braked single wheels to bring it back. Safer, but slower. That is why racing drivers switch it off.'
     : c.esc && o.kind === 'stopped' ? 'Stability control was ready, but the car never slid, so it never had to step in.' : null,
+  // B06: big brakes let the driver brake later, so a top-heavy car can arrive at the bend too fast
+  (o, c) => o.kind === 'rolled' && c.B.dec > BRAKE.disc.dec ? 'The big brakes let the driver brake later and harder, so the car arrived at ' + theCorner(o.corner) + ' a little too fast. A top-heavy car punishes late braking. A calmer driver, or a lower car, would make it.' : null,
   (o, c) => c.cage && o.kind === 'rolled' ? 'The roll cage kept the driver safe when the car went over. It did its job, but its ' + fmt(CAGE.mass) + ' kg sit high up, which makes the car tip a little sooner.' : null,
   // suspension: a lift kit that tipped it over
   (o, c) => o.kind === 'rolled' && c.drop < 0 ? 'The ' + fmt(-c.drop * 100) + ' cm lift raised the body, the engine and the driver, so all that weight sat higher (centre of mass ' + c.hcg.toFixed(2) + ' m) and the car tipped at just ' + g(c.aTip) + '. Put it back to standard height, or lower it, and it tips later.' : null,
@@ -127,8 +134,78 @@ export const STATS = [
   },
 ];
 
-/* where the energy went: [label, key in out, bar colour] */
-const FLOW = [['Pushing through air', 'drag', '#3b8fc4'], ['Rolling the tires', 'roll', '#8a97a3'], ['Tires scrubbing in corners', 'scrub', '#9b6fc0'], ['Brake heat', 'heat', '#d9552b'], ['Lost in the engine or motor', 'loss', '#c9a227']];
+/* Where the energy went: one stacked bar per run (this run and the one before), on one shared Wh scale.
+   Each slice: [short name, key in out, colour variable]. The engine-or-motor slice is named for the car. */
+const SLICES = [['air', 'drag', '--e-air'], ['rolling', 'roll', '--e-roll'], ['scrub', 'scrub', '--e-scrub'], ['brake heat', 'heat', '--e-heat'], [null, 'loss', '--e-loss']];
+const LOSS_NAME = { ice: 'engine', hybrid: 'engine', ev: 'motor', h2: 'fuel cell' };
+const lossNames = new WeakMap(); // out → what its engine-or-motor slice is called (the old run's car may differ)
+const sliceName = (o, n) => n ?? lossNames.get(o) ?? 'engine or motor';
+const used = o => SLICES.reduce((a, [, k]) => a + Math.max(o[k], 0), 0);
+
+function energyBars(o, prev, prevN) {
+  const runs = [[o, 'this run'], ...(prev ? [[prev, 'run ' + prevN]] : [])], most = Math.max(...runs.map(([r]) => used(r)), 1);
+  const bar = ([r, label]) => '<div class="erun"><small>' + label + '</small><div class="ebar" style="width:calc((100% - 6.5em) * ' + (used(r) / most).toFixed(4) + ')">' +
+    SLICES.map(([n, k, col]) => r[k] > 0 ? '<i style="flex-grow:' + r[k] + ';background:var(' + col + ')" data-label="' + sliceName(r, n) + ' ' + fmt(r[k] / 3600) + '"><span>' + sliceName(r, n) + ' ' + fmt(r[k] / 3600) + '</span></i>' : '').join('') +
+    '</div><b>' + fmt(used(r) / 3600) + ' Wh</b>' + (r.regen > 0 ? '<em>+' + fmt(r.regen / 3600) + ' Wh back from regen</em>' : '') + '<div class="eunder"></div></div>';
+  let grew = null; // the slice that grew most, if it more than doubled
+  if (prev) for (const [n, k] of SLICES) {
+    const was = prev[k] / 3600, now = o[k] / 3600, x = now / was;
+    if (was >= 1 && x > ENERGY_BARS.growth && (!grew || x > grew.x)) grew = { n: sliceName(o, n), x };
+  }
+  const why = grew ? (o.trial && !prev.trial ? ' when flat out' : ' since run ' + prevN) : '';
+  return '<div class="ebars">' + runs.map(bar).join('') + '</div>' +
+    (grew ? '<p class="note">' + grew.n[0].toUpperCase() + grew.n.slice(1) + ' \u00d7' + fmt(grew.x, grew.x < 3 ? 1 : 0) + why + '.</p>' : '');
+}
+
+/* white or dark text, whichever stands out more on this slice's colour ('rgb(r, g, b)') */
+const lum = c => { const [r, g, b] = c.match(/[\d.]+/g).map(n => { n /= 255; return n <= 0.04045 ? n / 12.92 : ((n + 0.055) / 1.055) ** 2.4; }); return 0.2126 * r + 0.7152 * g + 0.0722 * b; };
+const textOn = bg => { const L = lum(bg); return (1.05) / (L + 0.05) >= (L + 0.05) / (lum('rgb(20,33,43)') + 0.05) ? '#fff' : '#14212b'; };
+
+/* Slices too thin for their name get it underneath, on a short line, in their colour. Needs the page laid out. */
+export function fitEnergyLabels(root = document) {
+  for (const run of root.querySelectorAll('.erun')) {
+    const under = run.querySelector('.eunder'); under.innerHTML = '';
+    const left = run.querySelector('.ebar').getBoundingClientRect().left, room = run.getBoundingClientRect().width, thin = [];
+    for (const i of run.querySelectorAll('.ebar i')) {
+      i.classList.remove('thin');
+      const r = i.getBoundingClientRect(), fits = r.width >= Math.max(ENERGY_BARS.insidePx, i.firstChild.scrollWidth + 8);
+      i.classList.toggle('thin', !fits); i.style.color = textOn(getComputedStyle(i).backgroundColor);
+      if (!fits) thin.push({ i, mid: r.left - left + r.width / 2 });
+    }
+    // Each label hangs on a leader from its slice: right of the leader or left of it, on line 0, 1, 2...
+    // Labels may not overlap on a line, and no leader may cross a label. Search for the fewest lines that works.
+    const tags = thin.map(({ i, mid }) => {
+      const tag = document.createElement('span'); tag.textContent = i.dataset.label; tag.style.color = i.style.background; under.appendChild(tag);
+      return { tag, mid, w: tag.getBoundingClientRect().width };
+    });
+    const ok = (p, q) => !(p.L === q.L && p.a < q.b + 6 && p.b > q.a - 6) && !(q.L > p.L && q.mid > p.a - 3 && q.mid < p.b + 3) && !(p.L > q.L && p.mid > q.a - 3 && p.mid < q.b + 3);
+    const spots = t => [mid => mid + 4, mid => mid - 4 - t.w].map(f => f(t.mid)).filter(a => a >= 0 && a + t.w <= room);
+    const fit = (k, lines, placed) => {
+      if (k === tags.length) return placed;
+      const t = tags[k];
+      for (let L = 0; L < lines; L++) for (const a of spots(t)) {
+        const p = { a, b: a + t.w, L, mid: t.mid };
+        if (placed.every(q => ok(p, q))) { const got = fit(k + 1, lines, [...placed, p]); if (got) return got; }
+      }
+      return null;
+    };
+    let placed = null;
+    for (let lines = 1; !placed && lines <= tags.length; lines++) placed = fit(0, lines, []);
+    placed = placed || tags.map((t, L) => ({ a: Math.max(0, Math.min(t.mid + 4, room - t.w)), L, mid: t.mid })); // no tidy fit: one per line
+    placed.forEach((p, k) => {
+      const tag = tags[k].tag;
+      tag.style.left = p.a + 'px'; tag.style.top = (4 + p.L * 15) + 'px';
+      tag.style.setProperty('--x', (p.mid - p.a) + 'px'); tag.style.setProperty('--h', (4 + p.L * 15 + 7) + 'px');
+    });
+    const lanes = placed.length ? Math.max(...placed.map(p => p.L)) + 1 : 0;
+    under.style.height = (lanes ? 4 + lanes * 15 + 4 : 0) + 'px';
+  }
+}
+let fitting = false;
+const watchFit = () => { // fit again when the page changes width or the theme flips (the text colour depends on it)
+  if (fitting) return; fitting = true;
+  addEventListener('resize', () => fitEnergyLabels()); matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => fitEnergyLabels());
+};
 
 /* the headline: how the drive ended */
 function head(o, newBest, prevBest) {
@@ -140,14 +217,15 @@ function head(o, newBest, prevBest) {
 }
 
 /* draws the report for a finished sim. best: best trial time so far (s, or null); newBest, prevBest: did this run beat prevBest? */
-export function showReport(s, { best, newBest, prevBest }) {
-  const o = s.out, c = s.c, tot = Math.max(o.net, 1);
+export function showReport(s, { best, newBest, prevBest, prev = null, prevN = 0 }) {
+  const o = s.out, c = s.c;
+  lossNames.set(o, LOSS_NAME[c.picks.type] ?? 'engine or motor');
   const stat = x => '<div class="stat"><small>' + x.label + '</small><strong>' + x.value + '</strong> <em>' + x.unit + '</em></div>';
-  const row = ([n, k, col]) => '<div>' + n + '</div><div class="track"><i style="width:' + clamp(o[k] / tot * 100, 0, 100) + '%;background:' + col + '"></i></div><div class="v">' + fmt(o[k] / 3600, 1) + ' Wh</div>';
   $('#result').innerHTML = '<div class="res"><h3 class="' + (o.kind === 'stopped' ? 'ok' : 'bad') + '">' + head(o, newBest, prevBest) + '</h3>' +
     '<div class="grid">' + STATS.map(m => m(o, c, { best })).filter(x => x).map(stat).join('') + '</div>' +
-    '<h3 style="font-size:20px;margin-bottom:2px">Where the energy went</h3><div class="flow">' + FLOW.map(row).join('') +
-    '</div><h3 style="font-size:20px;margin-bottom:2px">Test driver notes</h3><ul>' + notes(o, c, s.drv).map(n => '<li>' + n + '</li>').join('') + '</ul></div>';
+    '<h3 style="font-size:20px;margin-bottom:2px">Where the energy went</h3>' + energyBars(o, prev, prevN) +
+    '<h3 style="font-size:20px;margin-bottom:2px">Test driver notes</h3><ul>' + notes(o, c, s.drv).map(n => '<li>' + n + '</li>').join('') + '</ul></div>';
+  fitEnergyLabels($('#result')); watchFit();
 }
 
 /* The A to F report card (from grades.js reportCard): big overall letter, the car's personality, then one row per grade. */

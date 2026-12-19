@@ -1,9 +1,10 @@
-// Test drive view: side scene plus the track overview strip.
+// Test drive view: side scene plus the track overview strip (its x scale, sx, is shared with the speed trace in trace.js).
 import { STOP_X, TRACK, G, CORNER } from './tuning.js';
 import { trackH, trackGrade, headingAt, cornerSpeed } from './sim.js';
 import { $, cssv, hi } from './dom.js';
 import { st, app, spec } from './state.js';
 import { drawWheel } from './draw.js';
+import { X0, sx } from './trace.js';
 
 const xd = hi($('#cd'), 760, 300), xo = hi($('#co'), 760, 76);
 
@@ -151,7 +152,7 @@ export function drawDrive() {
   }
   // overview
   const o = xo; o.fillStyle = cssv('--cv'); o.fillRect(0, 0, 760, 76);
-  const X0 = 24, X1 = 736, sx = d => X0 + d / STOP_X * (X1 - X0), sy = h => 62 - h * 0.7;
+  const sy = h => 62 - h * 0.7; // sx: shared with the speed trace below
   o.beginPath(); o.moveTo(sx(0), 70); for (let d = 0; d <= STOP_X; d += 30)o.lineTo(sx(d), sy(trackH(d))); o.lineTo(sx(STOP_X), 70); o.closePath();
   o.fillStyle = cssv('--cv-grid'); o.fill(); o.strokeStyle = cssv('--cv-ink'); o.lineWidth = 2; o.beginPath(); for (let d = 0; d <= STOP_X; d += 30)d ? o.lineTo(sx(d), sy(trackH(d))) : o.moveTo(sx(d), sy(trackH(d))); o.stroke();
   TRACK.corners.forEach((k, i) => { // bends: shaded band with the radius

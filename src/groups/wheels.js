@@ -1,6 +1,7 @@
 // Option groups for the Wheels & tyres page (B04): GROUPS in B02a's shape (docs/briefs/B02a-parts-pages.md). Pure: no DOM.
 import { WHEEL, TIRE, RIM_SIZE, RIM_MAT, TYRE_WIDTHS, ASPECT, TYRE } from '../tuning.js';
 import { wheelOf, wontFit as tooBig, radius } from '../spec/wheels.js';
+import { fitBrakes } from './brakes.js';
 
 /* Small tables for the Customise buttons, built from tuning.js so the renderer gets n and hint.
    v: the number itself (table keys are strings). */
@@ -10,13 +11,14 @@ export const WIDTH_MM = Object.fromEntries(TYRE_WIDTHS.map(w => [w, { n: String(
 export const ASPECT_PCT = Object.fromEntries(Object.entries(ASPECT).map(([k, a]) => [k, { n: k + ' %', v: +k, hint: a.hint }]));
 
 /* the quick pick: back to a plain wheel with alloy rims */
-export function pickWheelQuick(st, k) { st.wheel = k; st.wheelC = null; }
+export function pickWheelQuick(st, k) { st.wheel = k; st.wheelC = null; fitBrakes(st); }
 
 /* a Customise part: copy the quick pick into st.wheelC first, then change one field */
 const pickWheelPart = field => (st, k) => {
   const { rim, width, aspect, mat } = wheelOf(st);
   st.wheelC = { rim, width, aspect, mat };
   st.wheelC[field] = field === 'mat' ? k : Number(k);
+  fitBrakes(st); // smaller rims: brakes that no longer fit go back to Disc (B06)
 };
 
 /* grey out sizes that make the wheel too small or too big for the wheel arch */

@@ -346,11 +346,18 @@ export const MATERIAL = {
 /* Wheels and tyres (WHEEL, TIRE and their parts) are at the end of this file. */
 
 /* ---------- Brakes ----------
-   dec  strongest stop, m/s² (also limited by tyre grip)
-   C    heat capacity, J per °C (bigger = heats up slower)
-   k0   cooling while parked, per second
-   k1   extra cooling per m/s of speed (air flowing over them) */
-export const BRAKE = { drum: { n: 'Drum', dec: 6.5, C: 2200, k0: 0.010, k1: 0.0006, cost: 600 }, disc: { n: 'Disc', dec: 9.5, C: 4200, k0: 0.014, k1: 0.0010, cost: 1200 } }; // cost: all four, $
+   dec   strongest stop, m/s² (also limited by tyre grip: 0.95 × mu × g)
+   C     heat capacity, J per °C (bigger = heats up slower)
+   k0    cooling while parked, per second;  k1  extra cooling per m/s of speed (air flowing over them)
+   mass  kg compared with normal discs, all four (they spin with the wheels);  minRim  smallest rim they fit inside, inches
+   fadeStart  °C where this brake starts to fade (if missing: BRAKE_HEAT.fadeStart, 300)
+   cost: all four, $ */
+export const BRAKE = {
+  drum:    { n: 'Drum', dec: 6.5, C: 2200, k0: 0.010, k1: 0.0006, mass: 0, minRim: 13, cost: 600, hint: 'Old-style brakes hidden inside a drum. Cheap, but they trap the heat.' },
+  disc:    { n: 'Disc', dec: 9.5, C: 4200, k0: 0.014, k1: 0.0010, mass: 0, minRim: 14, cost: 1200, hint: 'Pads squeeze a spinning disc. Like ABS: the computer never lets the wheels lock.' },
+  big:     { n: 'Big vented discs', dec: 11, C: 6500, k0: 0.016, k1: 0.0014, mass: 12, minRim: 18, cost: 2800, hint: 'Thick discs with air channels inside. Soak up lots of heat. Heavier.' },
+  ceramic: { n: 'Carbon-ceramic', dec: 12, C: 4000, k0: 0.020, k1: 0.0016, mass: -14, minRim: 19, fadeStart: 650, cost: 11000, hint: 'Supercar brakes: light, and they work even glowing hot.' },
+};
 
 /* ---------- Preset bodies ----------  outline points [x, y] in metres, nose on the right */
 export const PRESETS = {
@@ -637,3 +644,18 @@ export const COMFORT = {
 /* ---------- Where the extras sit ----------
    hShare: the ESC box, the AC and the mats sit this share of the way up the body (0.5 = halfway). */
 export const EXTRAS = { hShare: 0.5 };
+
+/* ---------- The speed trace and the energy bars (the report's pictures) ---------- */
+export const TRACE_EVERY_M = 10; // m, the speed trace writes down the car's speed once every 10 metres
+export const TRACE = {
+  topKmh: 170,  // km/h, the speed trace is this tall unless a car goes faster
+};
+export const ENERGY_BARS = {
+  growth: 2,    // when a part of the energy bar grew more than 2 times since the last run, say which one grew most
+  insidePx: 70, // px, a slice of the bar this wide (or wider) has its name inside; thinner slices get it underneath
+};
+
+/* ---------- Brake cooling ducts (B06) ----------
+   k1Mul: the cooling from moving air (BRAKE k1) is multiplied by this.
+   dCd: extra drag (added to Cd). cost in $. */
+export const BRAKE_DUCTS = { n: 'Cooling ducts', k1Mul: 1.6, dCd: 0.004, cost: 400, hint: 'Pipes that blow cold air onto the brakes. A little extra drag.' };
