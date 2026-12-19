@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| Status | ready (start after B01 (the engine builder) is merged) |
+| Status | in progress (brief/B02a-parts-pages) |
 | Depends on | B01 (the engine builder): its `st.power`, `c.t100` and Customise expander |
 | Check | npm test, Verify in the browser at 1280 px and 375 px. No physics change, so no full review |
 | Followed by | B02b (Customise as data): moves B01's expander into the data-driven groups |
