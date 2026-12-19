@@ -6,6 +6,7 @@ import { st } from './state.js';
 import { VERDICT, money, skillWord, showReport, cardHtml } from './report.js';
 import { reportCard } from './grades.js';
 import { awardBadges } from './shelf.js'; // B11 badges
+import { challengeResult } from './challengeview.js'; // B17 challenges
 import { LOG } from './tuning.js';
 import { mountWhatIf } from './whatif.js'; // B14 what-if
 
@@ -38,6 +39,7 @@ export function logRun(s) {
   mountWhatIf(s); // B14 what-if
   $('#result .grid')?.insertAdjacentHTML('beforebegin', cardHtml(o.card));
   $('#result .res')?.insertAdjacentHTML('afterbegin', awardBadges(s)); // B11: "New badge!" above the card
+  $('#result .res')?.insertAdjacentHTML('afterbegin', challengeResult(s)); // B17 challenges: the result card at the top, above the badges
 }
 
 /* the best (lowest) number in a column goes green; only that one */
