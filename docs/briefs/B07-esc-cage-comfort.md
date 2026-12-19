@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| Status | ready (after B04 (wheels and tyres), which adds the per-car `spinAt`) |
+| Status | in progress (brief/B07-esc-cage-comfort) |
 | Depends on | B01b (spec pieces), B02a (`GROUPS`), B04 (wheels and tyres) |
 | Check | npm test, Verify in the browser, **full review** (stability control adds a braking force in `Sim.step`) |
 
