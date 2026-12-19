@@ -411,3 +411,39 @@ canvas.draw:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
 .chrules .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
 @media (max-width:939px),(pointer:coarse){.chbanner .linkbtn{min-height:44px}}
 @media (max-width:499px){.chlist{grid-template-columns:minmax(0,1fr)}}
+
+
+/* ---------- B15 compare: the Pin buttons and the Compare page ---------- */
+.res{position:relative}
+.res .pinrep{float:right;margin:0 0 6px 10px;padding:6px 12px;font-size:14px}
+.res .pinrep[aria-pressed="true"],#log .pin[aria-pressed="true"]{border-color:var(--accent);color:var(--accent);font-weight:700}
+#log .pin{padding:3px 10px;font-size:13px}
+#page-compare h3{font-size:20px;margin:16px 0 6px}
+.cmpbar{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+.cmpbar select{font:inherit;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:var(--panel);color:var(--ink);max-width:100%}
+.cmpbar .btn{padding:8px 14px}
+.cmpbar .btn:disabled{opacity:.45;cursor:not-allowed}
+.cmpchg{color:var(--warn)}
+.cmppics{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:8px 0}
+.cmppic{margin:0;padding:8px;border:1px solid var(--line);border-radius:10px;background:var(--bg);display:flex;flex-direction:column;align-items:center;gap:6px;min-width:0}
+.cmppic figcaption{align-self:stretch;overflow-wrap:anywhere}
+.cmppic canvas{border:0;background:none;width:100%;max-width:220px}
+.cmppic .btn{padding:6px 12px;font-size:14px}
+.cmptab tbody th{font-size:14px;text-transform:none;letter-spacing:0;color:inherit;font-weight:inherit}
+.cmptab tr.same{color:var(--muted)}
+.cmptab tr.chg{color:var(--ink);font-weight:600}
+.cmptab .up{color:var(--good)} .cmptab .down{color:var(--warn)}
+.cmptab small.dx{display:none;font-size:12px}
+.cmpcards{display:grid;grid-template-columns:auto auto 1fr;gap:4px 8px;align-items:center;font-size:14px}
+.cmpcards .cmph{font-size:12px;color:var(--muted);text-align:center}
+.cmpcards i.up{color:var(--good);font-style:normal} .cmpcards i.down{color:var(--warn);font-style:normal}
+.cmpseg{max-width:360px;margin-bottom:8px}
+.cmpseg .opt{flex:1 1 0}
+#ccmp{width:100%}
+@media (max-width:939px),(pointer:coarse){.cmpbar select{min-height:44px}}
+@media (max-width:600px){
+  .cmppics{grid-template-columns:minmax(0,1fr)}
+  .cmptab th,.cmptab td{padding:6px 4px;white-space:normal}
+  .cmptab .cx{display:none}
+  .cmptab small.dx{display:block}
+}

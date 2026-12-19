@@ -983,3 +983,8 @@ export const CHALLENGES = [
     stars: [GRADES.overall[1], 2.55, 2.7], // average grade points for 1, 2 and 3 stars (A = 4 … F = 0; a B needs 2.4)
     hint: 'The card has seven grades. Which ones can an engine car still lift without costing much?' },
 ];
+
+/* ---------- B15 compare: two builds side by side ---------- */
+export const COMPARE = {
+  picW: 220, picH: 80, // px, the picture of car A and car B on the Compare page
+};

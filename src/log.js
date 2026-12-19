@@ -8,6 +8,7 @@ import { reportCard } from './grades.js';
 import { awardBadges } from './shelf.js'; // B11 badges
 import { challengeResult } from './challengeview.js'; // B17 challenges
 import { LOG } from './tuning.js';
+import { keepBuild, pinCell, pinButton, syncPins } from './compare.js'; // B15 compare
 import { mountWhatIf } from './whatif.js'; // B14 what-if
 
 /* the change since the last run, small, green when better (lower), orange when worse. Nothing if it rounds to zero. */
@@ -20,6 +21,7 @@ const delta = (now, was, d) => {
 export function logRun(s) {
   const o = s.out, c = s.c;
   o.card = reportCard(c, st.sys, s.drv, o); // the A to F card, kept on the log entry (st.log)
+  o.build = keepBuild(c, st); // B15 compare: the car itself, so any row can be pinned later
   // the inputs this row shows, as shown (so "changed" means a change you can see)
   o.row = { sys: c.name, Cd: c.Cd.toFixed(2), m: fmt(c.m) + ' kg', cost: money(c.cost), mode: o.trial ? 'Time trial' : fmt(s.vt * 3.6) + ' km/h', drv: fmt(s.drv.boldness * 100) + '% \u00b7 ' + skillWord(s.drv.skill),
     whkm: o.dist >= LOG.minWhkmM ? Math.round(o.whkm) : null, time: o.trial && o.kind === 'stopped' ? Number(o.finishT.toFixed(1)) : null };
@@ -30,7 +32,7 @@ export function logRun(s) {
   const tr = document.createElement('tr');
   tr.innerHTML = '<td>' + (st.log.length + 1) + '</td>' + input('sys') + input('Cd') + input('m') + input('cost') + input('mode') +
     '<td data-whkm="' + (o.row.whkm ?? '') + '">' + (o.row.whkm === null ? '\u2013' : fmt(o.row.whkm) + delta(o.row.whkm, same?.whkm, 0)) + '</td><td>' + fmt(o.maxT) + ' \u00b0C</td>' + input('drv') +
-    '<td data-time="' + (o.row.time ?? '') + '">' + (o.row.time === null ? VERDICT[o.kind] : fmt(o.row.time, 1) + ' s' + delta(o.row.time, same?.time, 1)) + '</td><td class="grade g' + o.card.overall + '">' + o.card.overall + '</td>';
+    '<td data-time="' + (o.row.time ?? '') + '">' + (o.row.time === null ? VERDICT[o.kind] : fmt(o.row.time, 1) + ' s' + delta(o.row.time, same?.time, 1)) + '</td><td class="grade g' + o.card.overall + '">' + o.card.overall + '</td>' + pinCell(st.log.length + 1); // B15 compare: the Pin cell
   $('#log').prepend(tr); st.log.push(o);
   markBest('whkm'); markBest('time');
   const prevBest = st.best, newBest = o.trial && o.kind === 'stopped' && (prevBest === null || o.finishT < prevBest);
@@ -40,6 +42,7 @@ export function logRun(s) {
   $('#result .grid')?.insertAdjacentHTML('beforebegin', cardHtml(o.card));
   $('#result .res')?.insertAdjacentHTML('afterbegin', awardBadges(s)); // B11: "New badge!" above the card
   $('#result .res')?.insertAdjacentHTML('afterbegin', challengeResult(s)); // B17 challenges: the result card at the top, above the badges
+  $('#result .res')?.insertAdjacentHTML('afterbegin', pinButton(st.log.length)); syncPins(); // B15 compare: 📌 Pin for compare, top right
 }
 
 /* the best (lowest) number in a column goes green; only that one */
