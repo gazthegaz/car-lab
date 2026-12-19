@@ -1,5 +1,5 @@
-// The report after a drive: verdict, head, result grid (STATS: stat makers), energy flow and test driver notes (NOTE_RULES: (out, spec, drv) → string | null).
-import { G, TRACK, CORNER, GRIP, MASS, ASPIRATION, LAYOUT, NOTES } from './tuning.js';
+// The report after a drive: verdict, head, result grid (STATS: stat makers), energy bars (this run and the last, one scale) and test driver notes (NOTE_RULES: (out, spec, drv) → string | null).
+import { G, TRACK, CORNER, GRIP, MASS, ASPIRATION, LAYOUT, NOTES, ENERGY_BARS } from './tuning.js';
 import { clamp } from './util.js';
 import { $, fmt } from './dom.js';
 
@@ -86,8 +86,56 @@ export const STATS = [
   },
 ];
 
-/* where the energy went: [label, key in out, bar colour] */
-const FLOW = [['Pushing through air', 'drag', '#3b8fc4'], ['Rolling the tires', 'roll', '#8a97a3'], ['Tires scrubbing in corners', 'scrub', '#9b6fc0'], ['Brake heat', 'heat', '#d9552b'], ['Lost in the engine or motor', 'loss', '#c9a227']];
+/* Where the energy went: one stacked bar per run (this run and the one before), on one shared Wh scale.
+   Each slice: [short name, key in out, colour variable]. The engine-or-motor slice is named for the car. */
+const SLICES = [['air', 'drag', '--e-air'], ['rolling', 'roll', '--e-roll'], ['scrub', 'scrub', '--e-scrub'], ['brake heat', 'heat', '--e-heat'], [null, 'loss', '--e-loss']];
+const LOSS_NAME = { ice: 'engine', hybrid: 'engine', ev: 'motor', h2: 'fuel cell' };
+const lossNames = new WeakMap(); // out → what its engine-or-motor slice is called (the old run's car may differ)
+const sliceName = (o, n) => n ?? lossNames.get(o) ?? 'engine or motor';
+const used = o => SLICES.reduce((a, [, k]) => a + Math.max(o[k], 0), 0);
+
+function energyBars(o, prev, prevN) {
+  const runs = [[o, 'this run'], ...(prev ? [[prev, 'run ' + prevN]] : [])], most = Math.max(...runs.map(([r]) => used(r)), 1);
+  const bar = ([r, label]) => '<div class="erun"><small>' + label + '</small><div class="erow"><div class="ebar" style="width:calc((100% - 6.5em) * ' + (used(r) / most).toFixed(4) + ')">' +
+    SLICES.map(([n, k, col]) => r[k] > 0 ? '<i style="flex-grow:' + r[k] + ';background:var(' + col + ')" data-label="' + sliceName(r, n) + ' ' + fmt(r[k] / 3600) + '"><span>' + sliceName(r, n) + ' ' + fmt(r[k] / 3600) + '</span></i>' : '').join('') +
+    '</div><b>' + fmt(used(r) / 3600) + ' Wh</b>' + (r.regen > 0 ? '<em>+' + fmt(r.regen / 3600) + ' Wh back from regen</em>' : '') + '</div><div class="eunder"></div></div>';
+  let grew = null; // the slice that grew most, if it more than doubled
+  if (prev) for (const [n, k] of SLICES) {
+    const was = prev[k] / 3600, now = o[k] / 3600, x = now / was;
+    if (was >= 1 && x > ENERGY_BARS.growth && (!grew || x > grew.x)) grew = { n: sliceName(o, n), x };
+  }
+  const why = grew ? (o.trial && !prev.trial ? ' when flat out' : ' since run ' + prevN) : '';
+  return '<div class="ebars">' + runs.map(bar).join('') + '</div>' +
+    (grew ? '<p class="note">' + grew.n[0].toUpperCase() + grew.n.slice(1) + ' \u00d7' + fmt(grew.x, grew.x < 3 ? 1 : 0) + why + '.</p>' : '');
+}
+
+/* white or dark text, whichever stands out more on this slice's colour ('rgb(r, g, b)') */
+const lum = c => { const [r, g, b] = c.match(/[\d.]+/g).map(n => { n /= 255; return n <= 0.04045 ? n / 12.92 : ((n + 0.055) / 1.055) ** 2.4; }); return 0.2126 * r + 0.7152 * g + 0.0722 * b; };
+const textOn = bg => { const L = lum(bg); return (1.05) / (L + 0.05) >= (L + 0.05) / (lum('rgb(20,33,43)') + 0.05) ? '#fff' : '#14212b'; };
+
+/* Slices too thin for their name get it underneath, on a short line, in their colour. Needs the page laid out. */
+export function fitEnergyLabels(root = document) {
+  for (const run of root.querySelectorAll('.erun')) {
+    const under = run.querySelector('.eunder'), lanes = []; under.innerHTML = '';
+    const left = run.querySelector('.ebar').getBoundingClientRect().left, room = run.getBoundingClientRect().width;
+    for (const i of run.querySelectorAll('.ebar i')) {
+      i.classList.remove('thin');
+      const r = i.getBoundingClientRect(), fits = r.width >= Math.max(ENERGY_BARS.insidePx, i.firstChild.scrollWidth + 8);
+      i.classList.toggle('thin', !fits); i.style.color = textOn(getComputedStyle(i).backgroundColor);
+      if (fits) continue;
+      const mid = r.left - left + r.width / 2, tag = document.createElement('span');
+      tag.textContent = i.dataset.label; tag.style.color = i.style.background; under.appendChild(tag);
+      const w = tag.getBoundingClientRect().width + 4, flip = mid + w > room; // runs off the right: put it left of the line
+      const a = flip ? mid - w : mid, lane = lanes.findIndex(end => a > end + 4);
+      const L = lane < 0 ? lanes.length : lane; lanes[L] = a + w;
+      tag.style.left = (flip ? a : mid + 4) + 'px'; tag.style.top = (4 + L * 15) + 'px'; tag.style.setProperty('--x', (mid - (flip ? a : mid + 4)) + 'px');
+      tag.style.setProperty('--h', (4 + L * 15 + 7) + 'px');
+    }
+    under.style.height = (lanes.length ? 4 + lanes.length * 15 + 4 : 0) + 'px';
+  }
+}
+let fitting = false;
+const watchFit = () => { if (fitting) return; fitting = true; addEventListener('resize', () => fitEnergyLabels()); };
 
 /* the headline: how the drive ended */
 function head(o, newBest, prevBest) {
@@ -99,12 +147,13 @@ function head(o, newBest, prevBest) {
 }
 
 /* draws the report for a finished sim. best: best trial time so far (s, or null); newBest, prevBest: did this run beat prevBest? */
-export function showReport(s, { best, newBest, prevBest }) {
-  const o = s.out, c = s.c, tot = Math.max(o.net, 1);
+export function showReport(s, { best, newBest, prevBest, prev = null, prevN = 0 }) {
+  const o = s.out, c = s.c;
+  lossNames.set(o, LOSS_NAME[c.picks.type] ?? 'engine or motor');
   const stat = x => '<div class="stat"><small>' + x.label + '</small><strong>' + x.value + '</strong> <em>' + x.unit + '</em></div>';
-  const row = ([n, k, col]) => '<div>' + n + '</div><div class="track"><i style="width:' + clamp(o[k] / tot * 100, 0, 100) + '%;background:' + col + '"></i></div><div class="v">' + fmt(o[k] / 3600, 1) + ' Wh</div>';
   $('#result').innerHTML = '<div class="res"><h3 class="' + (o.kind === 'stopped' ? 'ok' : 'bad') + '">' + head(o, newBest, prevBest) + '</h3>' +
     '<div class="grid">' + STATS.map(m => m(o, c, { best })).filter(x => x).map(stat).join('') + '</div>' +
-    '<h3 style="font-size:20px;margin-bottom:2px">Where the energy went</h3><div class="flow">' + FLOW.map(row).join('') +
-    '</div><h3 style="font-size:20px;margin-bottom:2px">Test driver notes</h3><ul>' + notes(o, c, s.drv).map(n => '<li>' + n + '</li>').join('') + '</ul></div>';
+    '<h3 style="font-size:20px;margin-bottom:2px">Where the energy went</h3>' + energyBars(o, prev, prevN) +
+    '<h3 style="font-size:20px;margin-bottom:2px">Test driver notes</h3><ul>' + notes(o, c, s.drv).map(n => '<li>' + n + '</li>').join('') + '</ul></div>';
+  fitEnergyLabels($('#result')); watchFit();
 }

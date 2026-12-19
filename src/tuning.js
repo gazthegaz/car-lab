@@ -402,3 +402,13 @@ export const NOTES = {
   battShortKW: 0.5,    // kW, if the battery gives the motor this much less than it could use, say so
   bigEngineL: 4,       // litres, engines this big or bigger get the "big thirst" note
 };
+
+/* ---------- The speed trace and the energy bars (the report's pictures) ---------- */
+export const TRACE_EVERY_M = 10; // m, the speed trace writes down the car's speed once every 10 metres
+export const TRACE = {
+  topKmh: 170,  // km/h, the speed trace is this tall unless a car goes faster
+};
+export const ENERGY_BARS = {
+  growth: 2,    // when a part of the energy bar grew more than 2 times since the last run, say which one grew most
+  insidePx: 70, // px, a slice of the bar this wide (or wider) has its name inside; thinner slices get it underneath
+};

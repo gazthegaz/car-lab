@@ -2,11 +2,12 @@
 import { PRESETS, COLORS } from './tuning.js';
 import { presetPx } from './body.js';
 import { Sim } from './sim.js';
-import { $, $$ } from './dom.js';
+import { $, $$, hi } from './dom.js';
 import { st, app, spec, driver } from './state.js';
 import { drawSketch, say } from './sketch.js';
 import { drawTunnel } from './tunnel.js';
 import { drawDrive } from './drive.js';
+import { drawTrace, pickGhosts } from './trace.js';
 import { buildBin, setBody, refreshSpec } from './bin.js';
 import { updateHud, resetSim } from './hud.js';
 import { logRun } from './log.js';
@@ -43,6 +44,7 @@ $('#run').addEventListener('click', () => {
 $('#stop').addEventListener('click', resetSim);
 
 /* ---------- main loop ---------- */
+const xtr = hi($('#ctr'), 760, 150); // the speed trace under the track strip
 let acc = 0, lastT = performance.now();
 function frame(now) {
   const dt = Math.min(0.05, (now - lastT) / 1000); lastT = now; app.idleWheel += dt * 0.8;
@@ -55,7 +57,7 @@ function frame(now) {
   }
   if (st.tab === 'sketch') drawSketch();
   else if (st.tab === 'tunnel') drawTunnel(dt);
-  else drawDrive();
+  else { drawDrive(); const g = pickGhosts(app.sim, st.log, st.mode); drawTrace(xtr, app.sim, g.ghost, g.best); }
   requestAnimationFrame(frame);
 }
 buildBin();
