@@ -3,7 +3,8 @@ import assert from 'node:assert/strict';
 import { drive, makeSpec, relErr } from './helpers.js';
 import { SUSP, SUSP_TYPE } from '../src/tuning.js';
 import { suspension, bundle } from '../src/spec/suspension.js';
-import { Sim } from '../src/sim.js';
+import { Sim, buildSpec } from '../src/sim.js';
+import { analyze, presetPx } from '../src/body.js';
 import { notes } from '../src/report.js';
 
 /* a Customise build, starting from a quick pick's parts */
@@ -75,4 +76,14 @@ test('energy books balance for the air car and a slammed car', () => {
     const drivetrain = W * (1 / spec.eff - 1) + spec.acc * out.t + (sim.regenMech - out.regen);
     assert.ok(relErr(out.loss, drivetrain) < 1e-4, `loss ${out.loss} vs drivetrain ${drivetrain}`);
   }
+});
+
+test('air suspension with an active wing (B05 aero): both drag changes are booked, the books balance', () => {
+  const c = buildSpec({ info: analyze(presetPx('sedan')), sys: 'ev', size: 80, wheel: 'm', tire: 'std', brake: 'disc', susp: 'sport', frame: 'steel', panels: 'steel', power: null,
+    suspC: { ...bundle('sport'), type: 'air' }, wing: 'active', aero: [] });
+  const { out, sim, spec, W } = drive({ trial: true }, { spec: c });
+  assert.ok(out.lowT > 0);
+  assert.ok(relErr(out.net, out.drag + out.roll + out.scrub + out.heat + out.loss) < 1e-9);
+  const drivetrain = W * (1 / spec.eff - 1) + spec.acc * out.t + (sim.regenMech - out.regen);
+  assert.ok(relErr(out.loss, drivetrain) < 1e-4, `loss ${out.loss} vs drivetrain ${drivetrain}`);
 });

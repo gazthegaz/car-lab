@@ -1,5 +1,6 @@
 // The report after a drive: verdict, head, result grid (STATS: stat makers), energy flow and test driver notes (NOTE_RULES: (out, spec, drv) → string | null).
 import { G, TRACK, CORNER, GRIP, MASS, ASPIRATION, LAYOUT, NOTES, SUSP_NOTES, SUSP_TYPE } from './tuning.js';
+import { RHO, AERO_FIT } from './tuning.js'; // B05 aero
 import { clamp } from './util.js';
 import { $, fmt } from './dom.js';
 
@@ -26,6 +27,18 @@ export const NOTE_RULES = [
   (o, c) => c.Cd > NOTES.dragHigh ? 'It feels like towing a parachute. The air piles up on the front and leaves a messy wake behind (Cd ' + c.Cd.toFixed(2) + ').'
     : c.Cd < NOTES.dragLow ? 'Very slippery shape. The air slides around it and closes up smoothly behind (Cd ' + c.Cd.toFixed(2) + ').'
     : 'Average shape for the air (Cd ' + c.Cd.toFixed(2) + '). A rounder nose and a tapered tail would cut the drag.',
+  // B05 aero: downforce at the fastest bend, the aero parts' drag bill, and how long DRS was open
+  (o, c) => {
+    if (!c.ClA) return null;
+    const i = o.cornerV.indexOf(Math.max(...o.cornerV)), v = o.cornerV[i], kg = 0.5 * RHO * c.ClA * v * v / G;
+    return v > 0 && kg >= AERO_FIT.noteKg ? 'Downforce: in ' + theCorner(i) + ' (' + fmt(v * 3.6) + ' km/h) the air pushed the car down like ' + fmt(kg) + ' kg sitting on it, for extra grip. Downforce grows with speed: at half the speed it is only a quarter.' : null;
+  },
+  (o, c) => {
+    const wh = (o.dragAero || 0) / 3600;
+    return !c.dCdAero && !c.act || Math.abs(wh) < 1 ? null : wh > 0 ? 'The wing and aero parts cost ' + fmt(wh) + ' Wh of extra air drag on this drive.'
+      : 'The aero parts saved ' + fmt(-wh) + ' Wh of air drag on this drive.';
+  },
+  (o, c) => c.act ? 'DRS: the active wing lay flat for ' + fmt(o.drsT) + ' s of the ' + fmt(o.t) + ' s drive, on the straights. It stood up again for every bend and every time the driver braked.' : null,
   (o, c) => o.maxT > NOTES.brakeHotC ? 'The brakes got scorching hot on the way down (peak ' + fmt(o.maxT) + ' \u00b0C) and started to fade. Try disc brakes, a lighter car, or regenerative braking.'
     : o.heat > o.drag * NOTES.brakeHeatShare && c.regen === 0 ? 'A lot of energy was thrown away as brake heat. A system that can regenerate would save some of it.' : null,
   (o, c) => c.regen > 0 && o.regen > 0 ? 'Regenerative braking put back ' + fmt(o.regen / 3600, 0) + ' Wh on the downhill and the stops.' : null,

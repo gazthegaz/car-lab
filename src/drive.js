@@ -27,6 +27,20 @@ function drawRearView(x, s, c, a) {
   x.fillText(rolled ? 'tipped over!' : 'rear view', X + W / 2, Y + 13); x.textAlign = 'left';
 }
 
+/* B05 aero: a rear wing on two struts over the tail (wings with real downforce only). The active wing lies flat when DRS is open. */
+function drawWing(x, a, c, s, Ox, bodyBottom, sc) {
+  if (!['wing', 'bigwing', 'active'].includes(c.wing)) return;
+  const tail = a.m.filter(([mx]) => mx < a.L * 0.2), top = Math.max(...tail.map(p => p[1]), 0.3);
+  const big = c.wing !== 'wing', w = (big ? 0.9 : 0.6) * sc, lift = (big ? 0.35 : 0.22) * sc;
+  const X = Ox + 0.12 * a.L * sc, Y = bodyBottom - top * sc - lift;
+  x.save();
+  x.fillStyle = '#1b2329';
+  x.fillRect(X + w * 0.25, Y, 3, lift); x.fillRect(X + w * 0.7, Y, 3, lift);  // struts
+  x.translate(X + w / 2, Y); x.rotate(s && s.drs ? 0 : -0.18);               // flap: tilted for downforce, flat for DRS
+  x.fillRect(-w / 2, -4, w, 6);
+  x.restore();
+}
+
 /* the course seen from above: walk along it, turning where the bends are */
 let plan = null;
 function coursePlan() {
@@ -109,6 +123,7 @@ export function drawDrive() {
   }
   x.beginPath(); a.m.forEach(([mx, my], i) => { const X = Ox + mx * sc, Y = bodyBottom - my * sc; i ? x.lineTo(X, Y) : x.moveTo(X, Y); }); x.closePath();
   x.fillStyle = st.color; x.fill(); x.lineWidth = 1.8; x.lineJoin = 'round'; x.strokeStyle = 'rgba(10,20,28,.8)'; x.stroke();
+  drawWing(x, a, c, s, Ox, bodyBottom, sc); // B05 aero
   const ang = s ? s.wheelAng : 0;
   for (const f of [0.22, 0.78]) drawWheel(x, Ox + f * a.L * sc, -c.r * sc, c.r * sc, ang);
   if (s && !s.done && s.gripUse > 0.97) { // tyres at the limit: smoke
@@ -120,6 +135,7 @@ export function drawDrive() {
   x.fillStyle = cssv('--cv-ink'); x.font = '600 14px Barlow,sans-serif';
   const label = { drive: 'power on', regen: 'regenerative braking', brake: 'friction brakes', coast: 'coasting' }[s ? s.mode : 'coast'];
   if (s && !s.done) x.fillText(label, 14, 24);
+  if (s && !s.done && s.drs) { x.fillStyle = cssv('--accent'); x.fillText('DRS open', 14 + x.measureText(label).width + 16, 24); x.fillStyle = cssv('--cv-ink'); } // B05 aero
   drawRearView(x, s, c, a);
   drawMap(x, px);
   const next = TRACK.corners.findIndex(k => k.at > px && k.at - px < 160);
