@@ -137,25 +137,178 @@ export const DRIVER = {
   reactSlow: 0.4,      // s, a skill-0 driver reacts this much later than a pro
 };
 
-/* ---------- Power systems ----------
-   P     motor/engine power, kW
-   F     max push force at low speed, N
-   pt    mass of engine, motor and gearbox, kg
-   cap   energy stored when the slider is at 100 %, kWh
-   mk    storage mass, kg per kWh (battery is heavy, fuel is light)
-   eff   share of stored energy that reaches the wheels (0 to 1)
-   regen share of braking energy put back into storage (0 to 1)
-   acc   accessories always on (lights, pumps, computers), kW
-   storeH height of the battery or tank's centre, m (batteries sit low in the floor)
-   cost       price of the engine or motor, gearbox and electronics, $
-   costPerKWh price of each kWh of storage (batteries are pricey, a fuel tank costs about the same whatever its size)
-   price      what a kWh of stored energy costs to fill up, $ (petrol about $1.10 a litre, power from the wall, hydrogen about $13 a kg) */
+/* ---------- Power systems: the four quick picks ----------
+   One click picks a whole power system. Each one is a bundle of the parts below
+   (see "Power system parts"), and gives exactly the numbers the game always had.
+   Open "Customise" in the parts bin to change the parts one by one. */
 export const SYS = {
-  gas: { name: 'Gasoline engine', hint: 'Fuel packs lots of energy per kilogram, but most of it leaves as heat.', P: 110, F: 4200, pt: 170, cap: 140, mk: 0.2, eff: 0.26, regen: 0, acc: 1.0, storeH: 0.45, col: '#c8440f', cost: 7600, costPerKWh: 0, price: 0.12 },
-  ev: { name: 'Battery electric', hint: 'A very efficient motor that can also run backwards to recharge. The battery is heavy.', P: 140, F: 6500, pt: 90, cap: 80, mk: 5.5, eff: 0.9, regen: 0.65, acc: 0.3, storeH: 0.3, col: '#0b7a9c', cost: 5000, costPerKWh: 130, price: 0.15 },
-  hyb: { name: 'Hybrid', hint: 'A smaller engine plus a motor. It recovers some braking energy.', P: 100, F: 5500, pt: 230, cap: 100, mk: 0.2, eff: 0.34, regen: 0.5, acc: 0.5, storeH: 0.4, col: '#8a6d00', cost: 12000, costPerKWh: 0, price: 0.12 },
-  h2: { name: 'Hydrogen fuel cell', hint: 'Hydrogen reacts to make electricity. The tank is strong and heavy.', P: 120, F: 5500, pt: 140, cap: 120, mk: 0.6, eff: 0.55, regen: 0.45, acc: 0.6, storeH: 0.5, col: '#6a4fb3', cost: 21000, costPerKWh: 30, price: 0.40 }
+  gas: { name: 'Gasoline engine', hint: 'Fuel packs lots of energy per kilogram, but most of it leaves as heat.', col: '#c8440f',
+    power: { type: 'ice', fuel: 'gasoline', L: 2.0, layout: 'i4', asp: 'na', tune: 'road', gearbox: 'manual5' } },
+  ev: { name: 'Battery electric', hint: 'A very efficient motor that can also run backwards to recharge. The battery is heavy.', col: '#0b7a9c',
+    power: { type: 'ev', motor: 'std', battery: 'nmc' } },
+  hyb: { name: 'Hybrid', hint: 'A smaller engine plus a motor. It recovers some braking energy.', col: '#8a6d00',
+    power: { type: 'hybrid', fuel: 'gasoline', L: 1.6, layout: 'i4', asp: 'na', tune: 'road', gearbox: 'ecvt', motorKW: 12, battKWh: 1.0, simple: true } },
+  h2: { name: 'Hydrogen fuel cell', hint: 'Hydrogen reacts to make electricity. The tank is strong and heavy.', col: '#6a4fb3',
+    power: { type: 'h2', stack: 'm', tank: 'b700' } },
 };
+
+/* ---------- Engine presets (inside "Customise") ----------
+   Each is just a bundle of the parts below. sys = which quick pick it lives under. */
+export const POWER_PRESETS = {
+  eco3: { n: 'Eco 3-cylinder', sys: 'gas', hint: 'A tiny engine with a small turbo. Thrifty, cheap and slow.',
+    power: { type: 'ice', fuel: 'gasoline', L: 1.0, layout: 'i3', asp: 'turboS', tune: 'road', gearbox: 'manual5' } },
+  v8: { n: 'Big V8 (no turbo)', sys: 'gas', hint: 'A 6.5 litre muscle-car V8. Huge power, huge thirst, big rumble.',
+    power: { type: 'ice', fuel: 'gasoline', L: 6.5, layout: 'v8', asp: 'na', tune: 'sport', gearbox: 'auto8' } },
+  tti6: { n: 'Twin-turbo inline 6', sys: 'gas', hint: 'A smooth 3 litre six with two turbos, like a German sports car.',
+    power: { type: 'ice', fuel: 'gasoline', L: 3.0, layout: 'i6', asp: 'twin', tune: 'sport', gearbox: 'dct7' } },
+  diesel4: { n: 'Diesel 4', sys: 'gas', hint: 'A 2 litre diesel: strong push low down and very thrifty.',
+    power: { type: 'ice', fuel: 'diesel', L: 2.0, layout: 'i4', asp: 'turboS', tune: 'road', gearbox: 'auto8' } },
+  f1_2014: { n: 'F1 2014-style hybrid', sys: 'hyb', hint: 'F1 from 2014 to 2025: a 1.6 L V6 turbo race engine does most of the work, with a 120 kW motor.',
+    power: { type: 'hybrid', fuel: 'gasoline', L: 1.6, layout: 'v6', asp: 'turboL', tune: 'race', gearbox: 'dct7', motorKW: 120, battKWh: 1.1 } },
+  f1_2026: { n: 'F1 2026-style hybrid', sys: 'hyb', hint: 'The 2026 F1 rules: less fuel, a smaller turbo, and a 350 kW motor, so about half the power is electric.',
+    power: { type: 'hybrid', fuel: 'gasoline', L: 1.6, layout: 'v6', asp: 'turboS', tune: 'race', gearbox: 'dct7', motorKW: 350, battKWh: 1.1 } },
+};
+
+/* ==================== Power system parts ==================== */
+
+/* ---------- Fuel-burning engines ----------
+   power (kW) = litres × kWPerL × fuel.powerMul × layout.powerMul × tune.revMul × boost
+     where boost = 1 + (aspiration.powerMul − 1) × tune.boostMul
+   push (N)   = F2L × (litres / refL) ^ forceExp × fuel.forceMul × gearbox.forceMul × (the same boost idea with forceMul)
+   mass (kg)  = (base + perL × litres + perCyl × cylinders) × fuel.massMul + layout.mass + aspiration.mass + gearbox.mass
+   efficiency = fuel.eff × (refL / litres) ^ sizePenalty × layout.effMul × aspiration.effMul × tune.effMul × gearbox.effMul
+   A big engine cruising gently is like a weightlifter carrying a lunchbox: it wastes effort. */
+export const ENGINE = {
+  sizes: [1.0, 1.6, 2.0, 3.0, 4.0, 5.0, 6.5], // litres you can pick
+  kWPerL: 55,        // kW per litre from a normal road engine with no turbo
+  F2L: 4200,         // N of push at the wheels in first gear from a 2.0 litre engine
+  forceExp: 0.7,     // push grows a bit slower than size (small engines get shorter gears)
+  refL: 2.0,         // litres, the size that gets fuel.eff exactly
+  sizePenalty: 0.12, // how much bigger engines waste at gentle cruising (0 = not at all)
+  base: 70,          // kg, pumps, starter and covers every engine has
+  perL: 30,          // kg per litre of engine
+  perCyl: 5,         // kg per cylinder (pistons, rods, valves)
+  costBase: 1500,    // $, every engine
+  costPerL: 1500,    // $ per litre
+  costPerCyl: 400,   // $ per cylinder
+  minLPerCyl: 0.25,  // litres per cylinder: smaller than this and the cylinders are too tiny to build
+  maxLPerCyl: 0.85,  // litres per cylinder: bigger than this and the pistons are too huge to spin fast
+  acc: 1.0,          // kW, water pump, fan, alternator
+  mk: 0.2,           // kg per kWh: fuel is light
+  storeH: 0.45,      // m, height of the fuel tank's centre
+  tankCost: 300,     // $, a fuel tank (about the same whatever its size)
+};
+
+/* Cylinders and layout. count = cylinders, mass = extra kg for this shape of block,
+   dh = how much higher (+) or lower (−) the engine sits, m. Lower helps cornering.
+   ride = smoothness added to the ride comfort stars. sound = what it sounds like. */
+export const LAYOUT = {
+  i3: { n: 'Inline 3', count: 3, powerMul: 0.95, effMul: 1.02, mass: 0, dh: 0, ride: -0.6, cost: 0, sound: 'a buzzy thrum', hint: 'Three in a row. Light and thrifty, but it shakes a bit.' },
+  i4: { n: 'Inline 4', count: 4, powerMul: 1.0, effMul: 1.0, mass: 0, dh: 0, ride: 0, cost: 0, sound: 'a busy hum', hint: 'Four in a row: the everyday engine.' },
+  i6: { n: 'Inline 6', count: 6, powerMul: 1.04, effMul: 0.98, mass: 15, dh: 0.04, ride: 0.5, cost: 1500, sound: 'a silky hum', hint: 'Six in a row. Long and tall, but the smoothest engine there is.' },
+  v6: { n: 'V6', count: 6, powerMul: 1.04, effMul: 0.97, mass: 10, dh: -0.02, ride: 0, cost: 1500, sound: 'a throaty growl', hint: 'Two rows of three in a V. Short and wide, sits a bit lower.' },
+  v8: { n: 'V8', count: 8, powerMul: 1.06, effMul: 0.95, mass: 20, dh: -0.02, ride: 0.2, cost: 3000, sound: 'a big rumble', hint: 'Two rows of four. The classic muscle-car rumble.' },
+  v10: { n: 'V10', count: 10, powerMul: 1.08, effMul: 0.93, mass: 30, dh: -0.03, ride: 0, cost: 6000, sound: 'a high howl', hint: 'Two rows of five. Revs high and howls. Thirsty.' },
+  v12: { n: 'V12', count: 12, powerMul: 1.1, effMul: 0.92, mass: 40, dh: -0.03, ride: 0.5, cost: 10000, sound: 'a silky scream', hint: 'Twelve cylinders: super smooth, super thirsty, super expensive.' },
+  f4: { n: 'Flat 4', count: 4, powerMul: 1.0, effMul: 0.99, mass: 10, dh: -0.12, ride: -0.1, cost: 1000, sound: 'an off-beat burble', hint: 'A "boxer": the pistons punch sideways. Sits very low in the car.' },
+  f6: { n: 'Flat 6', count: 6, powerMul: 1.04, effMul: 0.97, mass: 20, dh: -0.12, ride: 0.3, cost: 3000, sound: 'a flat-six wail', hint: 'Six boxer cylinders: low, smooth and sporty.' },
+};
+
+/* Fuel. eff = share of the fuel's energy that reaches the wheels from a 2 litre engine.
+   cap = kWh of fuel with the storage slider at 100 % (about 15 litres). price = $ per kWh of fuel. */
+export const FUEL = {
+  gasoline: { n: 'Petrol', powerMul: 1.0, forceMul: 1.0, massMul: 1.0, eff: 0.26, cost: 0, cap: 140, price: 0.12, hint: 'Revs high and makes power. About $1.10 a litre.' },
+  diesel: { n: 'Diesel', powerMul: 0.75, forceMul: 1.25, massMul: 1.2, eff: 0.32, cost: 2500, cap: 155, price: 0.11, hint: 'Lots of low-down push and thrifty, but heavy and slow to rev.' },
+};
+
+/* Aspiration: how air gets into the engine. More air means more fuel can burn, so more power.
+   A turbo is spun by the exhaust, so it needs speed before it wakes up: below boostV (m/s of road speed)
+   you only get the no-turbo engine, rising to full boost at boostV. That is turbo lag. */
+export const ASPIRATION = {
+  na: { n: 'Normal', powerMul: 1.0, forceMul: 1.0, effMul: 1.0, boostV: 0, mass: 0, cost: 0, hint: 'Breathes on its own. Simple, and the power comes instantly.' },
+  turboS: { n: 'Small turbo', powerMul: 1.35, forceMul: 1.15, effMul: 1.05, boostV: 8, mass: 10, cost: 1200, hint: 'The exhaust spins a fan that blows in more air. Wakes up by about 30 km/h.' },
+  turboL: { n: 'Big turbo', powerMul: 1.7, forceMul: 1.35, effMul: 1.03, boostV: 20, mass: 14, cost: 2000, hint: 'Huge power, but it hardly helps until about 70 km/h (turbo lag).' },
+  twin: { n: 'Twin turbo', powerMul: 1.6, forceMul: 1.3, effMul: 1.03, boostV: 10, mass: 22, cost: 4500, hint: 'Two smaller turbos: nearly the big turbo\u2019s power with much less lag. Pricier and heavier.' },
+  super: { n: 'Supercharger', powerMul: 1.4, forceMul: 1.3, effMul: 0.93, boostV: 0, mass: 18, cost: 2500, hint: 'A belt-driven blower: instant boost, but it steals some of the engine\u2019s own work.' },
+};
+
+/* Tune: how hard the engine is built to work.
+   revMul = more revs, more power. boostMul = how much harder the turbo or blower blows.
+   costMul multiplies the whole engine's price: race engines are hand-built from exotic metals. */
+export const TUNE = {
+  road: { n: 'Road', revMul: 1.0, boostMul: 1.0, effMul: 1.0, costMul: 1, hint: 'Built to last for years and sip fuel.' },
+  sport: { n: 'Sport', revMul: 1.15, boostMul: 1.4, effMul: 0.96, costMul: 7, hint: 'Revs higher and boosts harder. More power, a bit thirstier, much pricier.' },
+  race: { n: 'Race', revMul: 2.6, boostMul: 1.93, effMul: 0.85, costMul: 120, hint: 'A screaming race engine: revs about 2½ times higher and boosts much harder. Huge power, thirsty, and costs more than a house.' },
+};
+
+/* Gearbox. shifts = gear changes on the way to 100 km/h, shiftTime = seconds lost in each change. */
+export const GEARBOX = {
+  manual5: { n: '5-speed manual', mass: 20, forceMul: 1.0, effMul: 1.0, shifts: 2, shiftTime: 0.35, cost: 1200, hint: 'Light, cheap and efficient. Changing gear by hand is slow.' },
+  auto8: { n: '8-speed automatic', mass: 45, forceMul: 1.1, effMul: 0.97, shifts: 3, shiftTime: 0.2, cost: 3000, hint: 'A short first gear for a strong start. Heavy, and its oil pump costs a little energy.' },
+  dct7: { n: '7-speed twin-clutch', mass: 35, forceMul: 1.05, effMul: 0.99, shifts: 3, shiftTime: 0.03, cost: 4500, hint: 'Two clutches take turns, so it shifts in a blink. Expensive.' },
+  ecvt: { n: 'e-CVT (hybrids only)', mass: 15, forceMul: 1.0, effMul: 1.0, shifts: 0, shiftTime: 0, cost: 2000, hybridOnly: true, hint: 'No gears at all: the motor and engine share the work smoothly.' },
+};
+
+/* Hybrid: an engine (all the parts above) plus an electric motor and its own battery.
+   The motor uses the battery first, up to its power. The engine does the rest. Braking charges the battery.
+   An empty battery means the engine works alone until braking puts some charge back.
+   The fuel tank is the storage slider. */
+export const HYBRID = {
+  motorMin: 10, motorMax: 400,   // kW, the motor power slider
+  battMin: 0.5, battMax: 20,     // kWh, the battery size slider
+  motorF: 550.6,                 // N of push per √kW: a 100 kW motor pushes about 5,500 N
+  motorMass: 8, motorMassPerKW: 0.2, // kg, plus kg per kW
+  motorCost: 500, motorCostPerKW: 40, // $, plus $ per kW
+  motorEff: 0.9,                 // share of the battery's energy that reaches the wheels
+  regen: 0.6,                    // share of the braking the motor catches that ends up in the battery
+  battMk: 30,                    // kg per kWh: small hybrid batteries are built to give power fast, so they're heavy for their size
+  battCost: 800,                 // $ per kWh
+  extraMass: 36.6,               // kg, inverter, wiring and cooling
+  extraCost: 2420,               // $, inverter, wiring and cooling
+  acc: 0.5,                      // kW, pumps and computers
+  tankMul: 100 / 140,            // the tank is smaller than a plain engine car's
+  storeH: 0.4,                   // m, height of the fuel tank's centre
+  /* The one-click Hybrid quick pick is the simple kind: the car's computer shares the work, and the
+     game counts the fuel and the small battery as one tank. Its efficiency is the engine's times this. */
+  simpleEffMul: 1.27314, simpleRegen: 0.5,
+};
+
+/* ---------- Electric ----------
+   power = the smaller of motor.P and kWh stored × battery.cRate (a small battery can't give power fast enough).
+   efficiency = motor.eff × battery.effMul.
+   drive = share of tyre grip the driven wheels can use (0.6 for two driven wheels, 0.95 for all four). */
+export const MOTOR = {
+  compact: { n: 'Compact motor', P: 70, F: 3500, mass: 55, eff: 0.91, regen: 0.6, drive: 0.6, cost: 3200, hint: 'Small and efficient. Fine for town.' },
+  std: { n: 'Standard motor', P: 140, F: 6500, mass: 90, eff: 0.9, regen: 0.65, drive: 0.6, cost: 5000, hint: 'A strong push from a standstill.' },
+  perf: { n: 'Performance motor', P: 220, F: 8500, mass: 115, eff: 0.88, regen: 0.65, drive: 0.6, cost: 8000, hint: 'Huge power. Wastes a little more when cruising.' },
+  dual: { n: 'Twin motors (AWD)', P: 300, F: 11000, mass: 160, eff: 0.87, regen: 0.7, drive: 0.95, cost: 13000, hint: 'One motor on each axle: all four tyres push, so it launches hardest.' },
+};
+/* Battery chemistry. mk = kg per kWh for the whole pack, cRate = kW it can give for each kWh stored,
+   costPerKWh = $ per kWh. */
+export const BATTERY = {
+  lead: { n: 'Lead-acid', mk: 28, effMul: 0.85, cRate: 1.5, regenMul: 0.6, costPerKWh: 150, hint: 'Like a starter battery. Very heavy: that is why early electric cars were slow.' },
+  sodium: { n: 'Sodium-ion', mk: 8, effMul: 0.98, cRate: 4, regenMul: 1, costPerKWh: 75, hint: 'Made with salt instead of lithium. Cheap, but heavier.' },
+  lfp: { n: 'LFP (lithium iron)', mk: 7, effMul: 1.0, cRate: 5, regenMul: 1, costPerKWh: 95, hint: 'Tough, safe and long-lasting. A bit heavy.' },
+  nmc: { n: 'NMC (lithium)', mk: 5.5, effMul: 1.0, cRate: 7, regenMul: 1, costPerKWh: 130, hint: 'Packs lots of energy into each kilogram.' },
+  solid: { n: 'Solid-state', mk: 3.6, effMul: 1.01, cRate: 8, regenMul: 1, costPerKWh: 350, hint: 'Light and powerful. Still being invented, so very expensive.' },
+};
+export const EV = { cap: 80, acc: 0.3, storeH: 0.3, price: 0.15 }; // kWh at 100 % on the slider; kW of accessories; battery height (m, low in the floor); $ per kWh from the wall
+
+/* ---------- Hydrogen ---------- */
+export const FC_STACK = {
+  s: { n: '80 kW stack', P: 80, mass: 55, eff: 0.57, cost: 14000, hint: 'A small stack. It works hard but stays efficient.' },
+  m: { n: '120 kW stack', P: 120, mass: 75, eff: 0.55, cost: 18000, hint: 'The usual size.' },
+  l: { n: '160 kW stack', P: 160, mass: 100, eff: 0.53, cost: 24000, hint: 'More power, a little less efficient.' },
+};
+/* mk = kg per kWh of hydrogen (mostly the tank), storeH = tank height, m */
+export const H2_TANK = {
+  b350: { n: '350 bar tanks', mk: 0.9, storeH: 0.55, costPerKWh: 18, hint: 'Cheaper, but bulky and heavier.' },
+  b700: { n: '700 bar tanks', mk: 0.6, storeH: 0.5, costPerKWh: 30, hint: 'Squeezed twice as hard: lighter and smaller, but pricier.' },
+};
+/* F = push (N), mass = motor and buffer battery (kg), cap = kWh at 100 % on the slider,
+   price = $ per kWh of hydrogen (about $13 a kg) */
+export const FC = { F: 5500, mass: 65, regen: 0.45, acc: 0.6, cap: 120, motorCost: 3000, price: 0.40 };
+
 
 /* ---------- What every car costs before you pick parts ----------
    Seats, glass, lights, wiring, paint, and putting it all together. */

@@ -6,7 +6,7 @@ export const DT = 0.02; // same fixed step the app uses
 
 export function makeSpec(opts = {}) {
   const o = { ...DEFAULTS, ...opts };
-  return buildSpec({ info: analyze(presetPx(o.body)), sys: o.sys, size: o.size, wheel: o.wheel, tire: o.tire, brake: o.brake, susp: o.susp, frame: o.frame, panels: o.panels });
+  return buildSpec({ info: analyze(presetPx(o.body)), sys: o.sys, size: o.size, wheel: o.wheel, tire: o.tire, brake: o.brake, susp: o.susp, frame: o.frame, panels: o.panels, power: o.power ?? null });
 }
 
 /* Runs a full test drive. `onStep(sim)` is called after every step.
