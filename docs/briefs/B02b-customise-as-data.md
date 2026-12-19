@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| Status | in review (brief/B02b-customise-as-data) |
+| Status | done 2026-12-19, merged c11a6fa |
 | Depends on | B01 (the engine builder), B02a (parts pages) |
 | Check | npm test, Verify in the browser. No physics change, so no full review |
 
