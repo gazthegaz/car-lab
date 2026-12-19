@@ -710,7 +710,7 @@ export const ENERGY_BARS = {
 export const REF = {
   evWhkm: [150, 200],     // Wh per km, the range real family electric cars use on a normal road
   petrolWhkm: [600, 800], // Wh per km, the fuel real petrol family cars burn on a normal road
-  scaleWhkm: 2500,        // Wh per km, the efficiency scale runs from 0 to here...
+  scaleWhkm: 1200,        // Wh per km, the efficiency scale runs from 0 to here...
   scaleRoom: 1.1,         // ...or to 1.1 times your car's number, if your car uses more than that
 };
 export const LOG = {
