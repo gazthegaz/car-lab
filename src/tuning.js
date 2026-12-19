@@ -657,6 +657,19 @@ export const ENERGY_BARS = {
   insidePx: 70, // px, a slice of the bar this wide (or wider) has its name inside; thinner slices get it underneath
 };
 
+/* ---------- Real cars to compare with (the report's efficiency scale) ----------
+   A real family EV on a normal road uses about 160 Wh per km; a petrol car at 7 L per 100 km burns about 620.
+   Our course is hilly with ten corners, so every car uses more here. */
+export const REF = {
+  evWhkm: [150, 200],     // Wh per km, the range real family electric cars use on a normal road
+  petrolWhkm: [600, 800], // Wh per km, the fuel real petrol family cars burn on a normal road
+  scaleWhkm: 2500,        // Wh per km, the efficiency scale runs from 0 to here...
+  scaleRoom: 1.1,         // ...or to 1.1 times your car's number, if your car uses more than that
+};
+export const LOG = {
+  minWhkmM: 1000, // m, a drive shorter than 1 km is too short for a fair Wh per km, so the run log shows a dash
+};
+
 /* ---------- Brake cooling ducts (B06) ----------
    k1Mul: the cooling from moving air (BRAKE k1) is multiplied by this.
    dCd: extra drag (added to Cd). cost in $. */

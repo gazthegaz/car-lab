@@ -38,8 +38,8 @@ export function buildSummary() {
         '<div class="row" style="margin-top:6px"><span><b>Price</b></span><output id="sPrice" style="font-weight:700"></output></div>' +
         '<div id="sCostRows"></div>' +
         '<div class="row" style="margin-top:6px"><span>Power to hold <b id="sV"></b> on flat road</span><output id="sP"></output></div>' +
-        '<div class="split"><i id="sAir" style="background:#3b8fc4"></i><i id="sRoll" style="background:#8a97a3"></i></div>' +
-        '<div class="legend"><span><b style="background:#3b8fc4"></b>air</span><span><b style="background:#8a97a3"></b>tyres</span></div>' +
+        '<div class="split"><i id="sAir" style="background:var(--e-air)"></i><i id="sRoll" style="background:var(--e-roll)"></i></div>' +
+        '<div class="legend"><span><b style="background:var(--e-air)"></b>air</span><span><b style="background:var(--e-roll)"></b>tyres</span></div>' +
       '</details>' +
       '<a class="btn go" href="#drive">Test drive \u2192</a>' +
     '</div>';
