@@ -830,3 +830,14 @@ export const HARD = {
   /* Engine block height = factor × s (s grows with the size of each cylinder, see CHASSIS.eng) */
   engH: { i: 0.65, v: 0.55, f: 0.40 }, // inline engines are tall; flat ones lie down
 };
+
+/* ---------- Horsepower and torque (for showing only; the physics uses kW and N) ----------
+   Car magazines in the US quote power in horsepower and twist in pound-feet, so we show both. */
+export const UNITS = {
+  hpPerKW: 1.341,     // 1 kW is about 1.34 horsepower
+  lbftPerNm: 0.7376,  // 1 newton-metre of twist is about 0.74 pound-feet
+};
+export const TORQUE = {
+  NmPerL: 100,        // N·m of twist per litre from a normal engine with no turbo (a 2.0 L makes about 200)
+  motorNmPerKW: 2,    // N·m per kW for an electric motor: they twist hard from a standstill
+};

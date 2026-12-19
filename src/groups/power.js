@@ -2,7 +2,7 @@
 // The quick picks (power system, storage size), then Customise: presets and B01's engine, motor, battery and fuel cell parts. Pure: no DOM.
 import { SYS, POWER_PRESETS, ENGINE, LAYOUT, FUEL, ASPIRATION, TUNE, GEARBOX, HYBRID, MOTOR, BATTERY, FC_STACK, H2_TANK } from '../tuning.js';
 import { powerPicks, layoutFits, snapLayout } from '../spec/power.js';
-import { fmt } from '../dom.js';
+import { fmt, kwHp, nmLbft } from '../dom.js';
 import { money } from '../report.js';
 
 /* which kind of power system the car has now */
@@ -52,7 +52,7 @@ const knob = (n, f, min, max, step, unit, d, more = {}) => ({ page: 'power', dep
 
 /* the one-line summary at the bottom of Customise */
 export function powerLine(c) {
-  const p = c.picks, bits = [fmt(c.Pmax / 1000) + ' kW', fmt(c.Fmax) + ' N push', fmt(c.pt) + ' kg', fmt(c.eff * 100) + ' % efficient', money(c.costParts.power)];
+  const p = c.picks, bits = [kwHp(c.Pmax), nmLbft(c.torque), fmt(c.Fmax) + ' N push', fmt(c.pt) + ' kg', fmt(c.eff * 100) + ' % efficient', money(c.costParts.power)];
   if (p.type === 'ice' || p.type === 'hybrid') bits.push('sounds like ' + LAYOUT[p.layout].sound);
   return bits.join(' \u00b7 ');
 }

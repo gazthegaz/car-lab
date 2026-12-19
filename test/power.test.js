@@ -179,3 +179,10 @@ test('F1-style presets: about their real engine and motor powers', () => {
   assert.ok(Math.abs(engKW(e26) - 400) < 30, `2026 engine ${engKW(e26)} kW`);
   assert.equal(e14.mot.P, 120000); assert.equal(e26.mot.P, 350000);
 });
+
+test('the big V8 shows about 580 hp and 480 lb·ft', async () => {
+  const { powerUnit } = await import('../src/spec/power.js');
+  const { POWER_PRESETS, UNITS } = await import('../src/tuning.js');
+  const u = powerUnit(POWER_PRESETS.v8.power, 100);
+  assert.ok(Math.abs(u.P * UNITS.hpPerKW - 584) < 5 && Math.abs(u.T * UNITS.lbftPerNm - 479) < 5);
+});

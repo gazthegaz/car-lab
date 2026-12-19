@@ -1,6 +1,6 @@
 // The car summary on every page: buildSummary() draws it once, refreshSummary(c) fills it (picture, five stats with a change flash, the full spec sheet). Wide: a right column. Narrow: a bottom bar that opens as a sheet.
 import { G, RHO, MATERIAL, SUMMARY } from './tuning.js';
-import { $, $$, fmt, hi } from './dom.js';
+import { $, $$, fmt, hi, kwHp, nmLbft } from './dom.js';
 import { st } from './state.js';
 import { drawCar } from './draw.js';
 import { money, priceWord } from './report.js';
@@ -88,7 +88,7 @@ export function refreshSummary(c) {
   drawSummaryCar();
   // the full spec sheet
   const v = st.vc / 3.6, pa = 0.5 * RHO * c.Cd * c.A * v * v * v, pr = c.Crr * c.m * G * v, tot = pa + pr;
-  $('#sPw').textContent = fmt(c.Pmax / 1000) + ' kW' + (c.mot ? ' (engine ' + fmt((c.Pmax - c.mot.P) / 1000) + ' + motor ' + fmt(c.mot.P / 1000) + ')' : '');
+  $('#sPw').textContent = kwHp(c.Pmax) + (c.mot ? ' (engine ' + fmt((c.Pmax - c.mot.P) / 1000) + ' + motor ' + fmt(c.mot.P / 1000) + ' kW)' : '') + ' \u00b7 ' + nmLbft(c.torque);
   $('#sA').textContent = c.A.toFixed(1) + ' m\u00b2';
   const topHeavy = c.aTip < c.aLat;
   $('#sT').textContent = (c.aTip / G).toFixed(2) + ' g' + (topHeavy ? ' \u2014 before it slides!' : '');

@@ -1,6 +1,6 @@
 // Spec piece: apply(state, spec) adds the power system (picks, push, efficiency, storage), its two mass items and costParts.power. Pure: no DOM.
 // Also the composer that turns power-system part picks into the numbers the physics needs.
-import { SYS, ENGINE, LAYOUT, FUEL, ASPIRATION, TUNE, GEARBOX, HYBRID, MOTOR, BATTERY, EV, FC_STACK, H2_TANK, FC, GRIP, KWH, CORNER } from '../tuning.js';
+import { SYS, ENGINE, LAYOUT, FUEL, ASPIRATION, TUNE, GEARBOX, HYBRID, MOTOR, BATTERY, EV, FC_STACK, H2_TANK, FC, GRIP, KWH, CORNER, TORQUE } from '../tuning.js';
 
 /* the picks to use: the kid's custom picks, or the quick pick's bundle */
 export const powerPicks = state => state.power ?? SYS[state.sys].power;
@@ -28,6 +28,7 @@ export function engine(p) {
   const cost = (ENGINE.costBase + ENGINE.costPerL * L + ENGINE.costPerCyl * ly.count + ly.cost + fu.cost + as.cost) * tu.costMul;
   return {
     P: Pna * boostP, F: Fna * boostF, Plow: Pna, Flow: Fna, boostV: as.boostV,
+    T: L * TORQUE.NmPerL * fu.forceMul * boostF, // N·m, the engine's twist (shown only)
     pt: block + as.mass + gb.mass, dh: ly.dh,
     eff: fu.eff * Math.pow(ENGINE.refL / L, ENGINE.sizePenalty) * ly.effMul * as.effMul * tu.effMul * gb.effMul,
     shifts: gb.shifts, shiftTime: gb.shiftTime, ride: ly.ride, price: fu.price,
@@ -49,7 +50,7 @@ export function powerUnit(p, size) {
     if (p.type === 'ice') return { ...u, capKWh: u.cap * size / 100 };
     const mo = hybridMotor(p.motorKW), cap = FUEL[p.fuel].cap * HYBRID.tankMul;
     const h = {
-      ...u, P: e.P + mo.P, F: e.F + mo.F, Plow: e.Plow + mo.P, Flow: e.Flow + mo.F,
+      ...u, P: e.P + mo.P, F: e.F + mo.F, T: e.T + mo.P * TORQUE.motorNmPerKW, Plow: e.Plow + mo.P, Flow: e.Flow + mo.F,
       pt: e.pt + mo.mass + HYBRID.battMk * p.battKWh + HYBRID.extraMass, acc: HYBRID.acc, cap, capKWh: cap * size / 100, storeH: HYBRID.storeH,
       costs: [...e.costs, ['Electric motor (' + Math.round(p.motorKW) + ' kW)', mo.cost], ['Hybrid battery (' + p.battKWh.toFixed(1) + ' kWh)', HYBRID.battCost * p.battKWh], ['Inverter and wiring', HYBRID.extraCost]],
     };
@@ -60,14 +61,14 @@ export function powerUnit(p, size) {
   if (p.type === 'ev') {
     const mo = MOTOR[p.motor], b = BATTERY[p.battery], capKWh = EV.cap * size / 100, P = Math.min(mo.P, capKWh * b.cRate);
     return {
-      ...one, P, F: mo.F, Plow: P, Flow: mo.F, pt: mo.mass, eff: mo.eff * b.effMul, regen: mo.regen * b.regenMul, acc: EV.acc,
+      ...one, P, F: mo.F, T: mo.P * TORQUE.motorNmPerKW, Plow: P, Flow: mo.F, pt: mo.mass, eff: mo.eff * b.effMul, regen: mo.regen * b.regenMul, acc: EV.acc,
       cap: EV.cap, capKWh, mk: b.mk, storeH: EV.storeH, drive: mo.drive, price: EV.price, motorP: mo.P,
       costs: [[mo.n, mo.cost], [b.n + ' battery (' + Math.round(capKWh) + ' kWh)', b.costPerKWh * capKWh]],
     };
   }
   const s = FC_STACK[p.stack], tk = H2_TANK[p.tank], capKWh = FC.cap * size / 100;
   return {
-    ...one, P: s.P, F: FC.F, Plow: s.P, Flow: FC.F, pt: s.mass + FC.mass, eff: s.eff, regen: FC.regen, acc: FC.acc,
+    ...one, P: s.P, F: FC.F, T: s.P * TORQUE.motorNmPerKW, Plow: s.P, Flow: FC.F, pt: s.mass + FC.mass, eff: s.eff, regen: FC.regen, acc: FC.acc,
     cap: FC.cap, capKWh, mk: tk.mk, storeH: tk.storeH, price: FC.price,
     costs: [['Fuel cell (' + s.n + ')', s.cost], ['Motor', FC.motorCost], ['Hydrogen tanks', tk.costPerKWh * capKWh]],
   };
@@ -90,7 +91,7 @@ export function apply(state, c) {
   const picks = powerPicks(state), pu = powerUnit(picks, state.size), capKWh = pu.capKWh, storeM = capKWh * pu.mk;
   Object.assign(c, {
     picks, name: powerName(state), S: { ...SYS[state.sys], storeH: pu.storeH }, capKWh, E0: capKWh * KWH,
-    Pmax: pu.P * 1000, Fmax: pu.F, Plow: pu.Plow * 1000, Flow: pu.Flow, boostV: pu.boostV, drive: pu.drive,
+    Pmax: pu.P * 1000, Fmax: pu.F, torque: pu.T /* N·m, shown on the spec sheet only */, Plow: pu.Plow * 1000, Flow: pu.Flow, boostV: pu.boostV, drive: pu.drive,
     mot: pu.mot && { P: pu.mot.P * 1000, F: pu.mot.F, eff: pu.mot.eff, kWh: pu.mot.kWh, B0: pu.mot.kWh * KWH },
     eff: pu.eff, regen: pu.regen, acc: pu.acc * 1000, storeM, storeH: pu.storeH, pt: pu.pt,
     powerCosts: pu.costs, price: pu.price, shifts: pu.shifts, shiftTime: pu.shiftTime, motorP: pu.motorP,
