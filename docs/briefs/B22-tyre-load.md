@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| Status | in review |
+| Status | done 2026-12-19, merged 903bbb1 |
 | Depends | everything merged (B01 to B21) |
 | Owns | `src/sim.js` (grip paths), `src/spec/brakes.js` (`bdec`), `CORNER` load numbers in `src/tuning.js`, `test/load.test.js` (new) |
 
