@@ -1,5 +1,6 @@
 // HUD, results report, run log, parts bin and spec sheet.
-import { G, RHO, SYS, WHEEL, TIRE, BRAKE, SUSP, TRACK, CORNER, MATERIAL, MASS } from './tuning.js';
+import { G, RHO, SYS, WHEEL, TIRE, BRAKE, SUSP, TRACK, CORNER, MATERIAL, MASS, GRIP, POWER_PRESETS, ENGINE, LAYOUT, FUEL, ASPIRATION, TUNE, GEARBOX, HYBRID, MOTOR, BATTERY, FC_STACK, H2_TANK } from './tuning.js';
+import { powerPicks, layoutFits, snapLayout } from './build.js';
 import { analyze } from './body.js';
 import { clamp } from './util.js';
 import { $, $$, fmt } from './dom.js';
@@ -12,6 +13,7 @@ $('#hud').innerHTML =
   '<div class="stat"><small>Distance</small><strong id="hDi">0</strong> <em>of 3,600 m</em></div>' +
   '<div class="stat"><small>Power at wheels</small><strong id="hPw">0</strong> <em>kW</em></div>' +
   '<div class="stat"><small>Energy left</small><strong id="hEn">100</strong> <em>%</em><div class="meter"><i id="mEn"></i></div></div>' +
+  '<div class="stat" id="hBaBox" hidden><small>Hybrid battery</small><strong id="hBa">100</strong> <em>%</em><div class="meter"><i id="mBa"></i></div></div>' +
   '<div class="stat"><small>Brake heat</small><strong id="hBt">20</strong> <em>\u00b0C</em><div class="meter hot"><i id="mBt"></i></div></div>' +
   '<div class="stat"><small>Clock</small><strong id="hTm">0.0</strong> <em>s</em></div>' +
   '<div class="stat"><small>Sideways grip used</small><strong id="hGr">0</strong> <em>%</em><div class="meter"><i id="mGr"></i></div></div>';
@@ -23,6 +25,8 @@ export function updateHud() {
   $('#hPw').textContent = s ? fmt(s.P / 1000) : '0';
   const pct = s ? clamp(s.E / c.E0 * 100, 0, 100) : 100;
   $('#hEn').textContent = fmt(pct); $('#mEn').style.width = pct + '%';
+  $('#hBaBox').hidden = !c.mot;
+  if (c.mot) { const b = s ? clamp(s.B / c.mot.B0 * 100, 0, 100) : 100; $('#hBa').textContent = fmt(b); $('#mBa').style.width = b + '%'; }
   const T = s ? s.T : 20; $('#hBt').textContent = fmt(T); $('#mBt').style.width = clamp((T - 20) / 480 * 100, 0, 100) + '%';
   const gu = s ? s.gripUse * 100 : 0; $('#hGr').textContent = fmt(gu); $('#mGr').style.width = clamp(gu, 0, 100) + '%';
   $('#mGr').parentNode.classList.toggle('hot', gu > 90);
@@ -44,6 +48,7 @@ function notes(o, c, drv) {
   else if (o.heat > o.drag * 0.6 && c.regen === 0) L.push('A lot of energy was thrown away as brake heat. A system that can regenerate would save some of it.');
   if (c.regen > 0 && o.regen > 0) L.push('Regenerative braking put back ' + fmt(o.regen / 3600, 0) + ' Wh on the downhill and the stops.');
   if (st.frame === 'carbon' || st.panels === 'carbon') L.push('Carbon fibre saved ' + fmt(MASS.frame + MASS.bodyPerArea * st.info.area - c.frameM - c.panelM) + ' kg over an all-steel body, but the frame and panels cost ' + money(c.costParts.frame + c.costParts.panels) + '. Lighter cars climb, stop and turn with less energy.');
+  powerNotes(o, c).forEach(n => L.push(n));
   if (c.m > 1900) L.push('Heavy car (' + fmt(c.m) + ' kg). Climbing and stopping both cost more with extra mass.');
   if (c.eff < 0.4) L.push('Only about ' + fmt(c.eff * 100) + '% of the fuel energy reaches the wheels. The rest leaves as heat from the engine.');
   else L.push('About ' + fmt(c.eff * 100) + '% of the stored energy reaches the wheels. Most of the losses are in the air, the tires and the brakes.');
@@ -66,12 +71,29 @@ function notes(o, c, drv) {
   return L;
 }
 
+/* notes about the power system: turbo lag, the hybrid battery, all-wheel drive, thirsty engines */
+function powerNotes(o, c) {
+  const L = [], p = c.picks, kWh = j => fmt(j / 3600, 0) + ' Wh';
+  if (c.boostV > 12) L.push('Turbo lag: the ' + ASPIRATION[p.asp].n.toLowerCase() + ' is spun by the exhaust, so it hardly helps until about ' + fmt(c.boostV * 3.6) + ' km/h. Below that the engine only makes ' + fmt(c.Plow / 1000) + ' of its ' + fmt(c.Pmax / 1000) + ' kW. A twin turbo or a supercharger gives the push sooner.');
+  if (c.mot) {
+    const secs = c.mot.B0 * c.mot.eff / c.mot.P;
+    if (o.flats > 0) L.push('The ' + c.mot.kWh.toFixed(1) + ' kWh hybrid battery ran flat after ' + fmt(o.flatX) + ' m' + (o.flats > 1 ? ' (and ' + o.flats + ' times in all)' : '') + '. Flat out, the ' + fmt(c.mot.P / 1000) + ' kW motor empties it in about ' + fmt(secs) + ' s. Then the engine worked alone until braking put some charge back.');
+    else L.push('The hybrid battery never ran flat: the ' + fmt(c.mot.P / 1000) + ' kW motor helped all the way round.');
+    L.push('Fuel used: ' + kWh(o.fuel) + '. Battery used: ' + kWh(o.batt) + '.');
+  }
+  if (c.drive > GRIP.driveShare) L.push('All-wheel drive: all four tyres push, so it can use much more of their grip to launch. 0 to 100 km/h in ' + c.t100.toFixed(1) + ' s.');
+  if (c.motorP && c.Pmax / 1000 < c.motorP - 0.5) L.push('The battery can only give ' + fmt(c.Pmax / 1000) + ' kW, so the ' + fmt(c.motorP) + ' kW motor never gets its full power. A bigger battery or a different chemistry would help.');
+  if ((p.type === 'ice' || p.type === 'hybrid') && p.L >= 4) L.push('Big engine, big thirst: the ' + p.L.toFixed(1) + ' L ' + LAYOUT[p.layout].n + ' turns only ' + fmt(c.eff * 100) + ' % of its fuel into push when cruising, and this drive used ' + fmt(o.whkm) + ' Wh per km. It also weighs ' + fmt(c.pt) + ' kg with its gearbox.');
+  if (p.tune === 'race') L.push('Race tune: huge power, but race engines waste more fuel and cost ' + money(c.powerCosts[0][1]) + '.');
+  return L;
+}
+
 export function logRun(s) {
   const o = s.out, c = s.c;
   const verdict = { stopped: 'Stopped safely', crash: 'Crashed', empty: 'Out of energy', stuck: "Couldn't climb", slow: 'Too slow', rolled: 'Rolled over', spun: 'Spun off' }[o.kind];
   if ($('#log td.empty')) $('#log').innerHTML = '';
   const tr = document.createElement('tr');
-  tr.innerHTML = '<td>' + (st.log.length + 1) + '</td><td>' + c.S.name + '</td><td>' + c.Cd.toFixed(2) + '</td><td>' + fmt(c.m) + ' kg</td><td>' + money(c.cost) + '</td><td>' + (o.trial ? 'Time trial' : fmt(s.vt * 3.6) + ' km/h') + '</td><td>' + (o.dist >= 1000 ? fmt(o.whkm) : '\u2013') + '</td><td>' + fmt(o.maxT) + ' \u00b0C</td><td>' + fmt(s.drv.boldness * 100) + '% \u00b7 ' + skillWord(s.drv.skill) + '</td><td>' + (o.trial && o.kind === 'stopped' ? fmt(o.finishT, 1) + ' s' : verdict) + '</td>';
+  tr.innerHTML = '<td>' + (st.log.length + 1) + '</td><td>' + c.name + '</td><td>' + c.Cd.toFixed(2) + '</td><td>' + fmt(c.m) + ' kg</td><td>' + money(c.cost) + '</td><td>' + (o.trial ? 'Time trial' : fmt(s.vt * 3.6) + ' km/h') + '</td><td>' + (o.dist >= 1000 ? fmt(o.whkm) : '\u2013') + '</td><td>' + fmt(o.maxT) + ' \u00b0C</td><td>' + fmt(s.drv.boldness * 100) + '% \u00b7 ' + skillWord(s.drv.skill) + '</td><td>' + (o.trial && o.kind === 'stopped' ? fmt(o.finishT, 1) + ' s' : verdict) + '</td>';
   $('#log').prepend(tr); st.log.push(o);
   const prevBest = st.best, newBest = o.trial && o.kind === 'stopped' && (prevBest === null || o.finishT < prevBest);
   if (newBest) st.best = o.finishT;
@@ -88,11 +110,13 @@ export function logRun(s) {
     (o.trial ? '<div class="stat"><small>Trial time</small><strong>' + (o.finishT === null ? 'DNF' : fmt(o.finishT, 1)) + '</strong> <em>' + (o.finishT === null ? 'did not finish' : 's') + '</em></div>' +
       '<div class="stat"><small>Best time</small><strong>' + (st.best === null ? '\u2013' : fmt(st.best, 1)) + '</strong> <em>s</em></div>' +
       '<div class="stat"><small>Top speed</small><strong>' + fmt(o.top * 3.6) + '</strong> <em>km/h</em></div>' : '') +
+    (o.trial && o.t100 !== null ? '<div class="stat"><small>0 to 100 km/h</small><strong>' + fmt(o.t100, 1) + '</strong> <em>s on the track</em></div>' : '') +
     '<div class="stat"><small>Time</small><strong>' + fmt(o.t) + '</strong> <em>s</em></div>' +
     '<div class="stat"><small>Car price</small><strong>' + money(c.cost) + '</strong> <em>' + priceWord(c.cost) + '</em></div>' +
     '<div class="stat"><small>This drive cost</small><strong>' + (o.fillCost < 1 ? fmt(o.fillCost * 100) + '</strong> <em>cents</em>' : '$' + o.fillCost.toFixed(2) + '</strong> <em>to fill back up</em>') + '</div>' +
     '<div class="stat"><small>Average</small><strong>' + fmt(o.avg * 3.6) + '</strong> <em>km/h</em></div>' +
     '<div class="stat"><small>Energy used</small><strong>' + fmt(o.net / 3600) + '</strong> <em>Wh</em></div>' +
+    (c.mot ? '<div class="stat"><small>Fuel used</small><strong>' + fmt(o.fuel / 3600) + '</strong> <em>Wh</em></div><div class="stat"><small>Battery used</small><strong>' + fmt(o.batt / 3600) + '</strong> <em>Wh' + (o.flats ? ', ran flat' : '') + '</em></div>' : '') +
     '<div class="stat"><small>Efficiency</small><strong>' + fmt(o.whkm) + '</strong> <em>Wh per km</em></div>' +
     '<div class="stat"><small>Estimated range</small><strong>' + fmt(o.range) + '</strong> <em>km on this load</em></div>' +
     '<div class="stat"><small>Slowest corner</small><strong>' + fmt(slowest * 3.6) + '</strong> <em>km/h</em></div></div>' +
@@ -111,7 +135,7 @@ export function setBody(px) {
 export const money = d => d >= 1e6 ? '$' + (d / 1e6).toFixed(1) + 'M' : '$' + fmt(Math.round(d / 100) * 100);
 const PRICE_ROWS = [['car', 'Basic car (seats, glass, lights)'], ['frame', 'Frame'], ['panels', 'Body panels'], ['power', 'Power system and storage'], ['wheels', 'Wheels and tyres'], ['brakes', 'Brakes'], ['suspension', 'Suspension']];
 /* what kind of car the price says it is */
-const priceWord = d => d < 25000 ? 'budget' : d < 45000 ? 'family car' : d < 80000 ? 'premium' : d < 150000 ? 'sports car' : 'supercar money';
+const priceWord = d => d < 25000 ? 'budget' : d < 45000 ? 'family car' : d < 80000 ? 'premium' : d < 150000 ? 'sports car' : d < 1e6 ? 'supercar money' : 'race-team money';
 
 function optBtns(group, map, key, withHint) {
   return '<div class="' + (withHint ? 'opts' : 'seg') + '" data-g="' + group + '">' + Object.entries(map).map(([k, v]) =>
@@ -121,7 +145,8 @@ function optBtns(group, map, key, withHint) {
 export function buildBin() {
   $('#bin').innerHTML =
     '<h2>Parts bin</h2>' +
-    '<div class="grp"><h3>Power system</h3>' + optBtns('sys', SYS, 'sys', true) + '</div>' +
+    '<div class="grp"><h3>Power system</h3>' + optBtns('sys', SYS, 'sys', true) +
+    '<details class="cust" id="pwrCust"><summary>Customise</summary><div id="pwrBody"></div></details></div>' +
     '<div class="grp"><h3>Storage size</h3><div class="row"><span id="sizeLbl"></span><output id="sizeOut"></output></div><input class="rng" id="size" type="range" min="25" max="100" step="5" value="' + st.size + '"></div>' +
     '<div class="grp"><h3>Frame material</h3>' + optBtns('frame', Object.fromEntries(Object.entries(MATERIAL).filter(([, v]) => v.frame)), 'frame') + '</div>' +
     '<div class="grp"><h3>Body panels</h3>' + optBtns('panels', MATERIAL, 'panels') + '<p class="hint" id="matHint" style="margin:6px 0 0;font-size:13px;color:var(--muted)"></p></div>' +
@@ -134,6 +159,8 @@ export function buildBin() {
     '<div class="row"><span>Skill</span><output id="skillOut"></output></div><input class="rng" id="skill" type="range" min="0" max="100" step="10" value="' + st.skill + '" aria-label="Driver skill"></div>' +
     '<div class="spec"><h3 style="font-size:15px;color:var(--muted);text-transform:uppercase;letter-spacing:.07em;font-family:var(--body);font-weight:600">Spec sheet</h3>' +
     '<div class="stats"><div class="stat"><small>Mass</small><strong id="sM"></strong> <em>kg</em></div><div class="stat"><small>Drag Cd</small><strong id="sC"></strong></div><div class="stat"><small>Front area</small><strong id="sA"></strong> <em>m\u00b2</em></div></div>' +
+    '<div class="row"><span>Power</span><output id="sPw"></output></div>' +
+    '<div class="row"><span>0 to 100 km/h</span><output id="s100"></output></div>' +
     '<div class="row"><span>Sideways grip in corners</span><output id="sG"></output></div>' +
     '<div class="row"><span>Tips over at</span><output id="sT"></output></div>' +
     '<div class="row"><span>Centre of mass height</span><output id="sH"></output></div>' +
@@ -146,8 +173,24 @@ export function buildBin() {
   $$('#bin [data-g]').forEach(g => g.addEventListener('click', e => {
     const b = e.target.closest('.opt'); if (!b) return;
     st[g.dataset.g] = b.dataset.k; $$('.opt', g).forEach(o => o.setAttribute('aria-pressed', o === b));
+    if (g.dataset.g === 'sys') { st.power = null; renderPower(); }
     resetSim(); refreshSpec();
   }));
+  $('#pwrBody').addEventListener('click', e => {
+    const b = e.target.closest('.opt'); if (!b || b.disabled) return;
+    if (b.dataset.pre) {
+      const pre = POWER_PRESETS[b.dataset.pre];
+      st.sys = pre.sys; st.power = { ...pre.power, preset: b.dataset.pre, presetName: pre.n };
+      $$('#bin [data-g="sys"] .opt').forEach(o => o.setAttribute('aria-pressed', o.dataset.k === st.sys));
+    } else setPart(b.dataset.f, b.dataset.f === 'L' ? +b.dataset.v : b.dataset.v);
+    renderPower(); resetSim(); refreshSpec();
+  });
+  $('#pwrBody').addEventListener('input', e => {
+    if (!e.target.dataset.f) return;
+    setPart(e.target.dataset.f, +e.target.value); renderPower(true); resetSim(); refreshSpec();
+  });
+  $('#pwrBody').addEventListener('change', e => { if (e.target.dataset.f) { renderPower(); refreshSpec(); } });
+  renderPower();
   $('#size').addEventListener('input', e => { st.size = +e.target.value; resetSim(); refreshSpec(); });
   $('#vc').addEventListener('input', e => { st.vc = +e.target.value; resetSim(); refreshSpec(); });
   $('#bold').addEventListener('input', e => { st.bold = +e.target.value; resetSim(); refreshSpec(); });
@@ -156,9 +199,9 @@ export function buildBin() {
 
 export function refreshSpec() {
   if (!st.info || !$('#sM')) return;
-  const c = spec(), S = SYS[st.sys], v = st.vc / 3.6;
+  const c = spec(), v = st.vc / 3.6;
   $('#sM').textContent = fmt(c.m); $('#sC').textContent = c.Cd.toFixed(2); $('#sA').textContent = c.A.toFixed(1);
-  $('#sizeLbl').textContent = S.name.indexOf('Battery') === 0 ? 'Battery' : 'Fuel or tank';
+  $('#sizeLbl').textContent = { ev: 'Battery', h2: 'Hydrogen tank' }[c.picks.type] || 'Fuel tank';
   $('#sizeOut').textContent = fmt(c.capKWh) + ' kWh \u00b7 ' + fmt(c.storeM) + ' kg';
   $('#vcOut').textContent = st.mode === 'trial' ? 'flat out (time trial)' : st.vc + ' km/h'; $('#sV').textContent = st.vc + ' km/h';
   const pa = 0.5 * RHO * c.Cd * c.A * v * v * v, pr = c.Crr * c.m * G * v, tot = pa + pr;
@@ -170,12 +213,69 @@ export function refreshSpec() {
   $('#sT').style.color = topHeavy ? 'var(--warn)' : '';
   $('#boldOut').textContent = st.bold + '% of the limit \u00b7 ' + boldWord(st.bold / 100);
   $('#skillOut').textContent = st.skill + '% \u00b7 ' + skillWord(st.skill / 100);
-  $('#sR').textContent = '\u2605'.repeat(c.Su.ride) + '\u2606'.repeat(3 - c.Su.ride);
-  $('#sR').setAttribute('aria-label', c.Su.ride + ' of 3 stars');
+  $('#sR').textContent = '\u2605'.repeat(c.ride) + '\u2606'.repeat(3 - c.ride);
+  $('#sR').setAttribute('aria-label', c.ride + ' of 3 stars');
+  $('#sPw').textContent = fmt(c.Pmax / 1000) + ' kW' + (c.mot ? ' (engine ' + fmt((c.Pmax - c.mot.P) / 1000) + ' + motor ' + fmt(c.mot.P / 1000) + ')' : '');
+  $('#s100').textContent = isFinite(c.t100) ? c.t100.toFixed(1) + ' s' : 'never (too weak)';
+  if ($('#pwrSum')) $('#pwrSum').textContent = powerSummary(c);
   $('#matHint').textContent = 'Frame: ' + MATERIAL[st.frame].hint + ' Panels: ' + MATERIAL[st.panels].hint;
   $('#sPrice').textContent = money(c.cost) + ' \u00b7 ' + priceWord(c.cost);
-  $('#sCostRows').innerHTML = PRICE_ROWS.map(([k, label]) => '<div class="row"><span>' + label + (k === 'frame' ? ' (' + MATERIAL[st.frame].n.toLowerCase() + ', ' + fmt(c.frameM) + ' kg)' : k === 'panels' ? ' (' + MATERIAL[st.panels].n.toLowerCase() + ', ' + fmt(c.panelM) + ' kg)' : '') + '</span><output>' + money(c.costParts[k]) + '</output></div>').join('');
+  $('#sCostRows').innerHTML = PRICE_ROWS.map(([k, label]) => '<div class="row"><span>' + label + (k === 'frame' ? ' (' + MATERIAL[st.frame].n.toLowerCase() + ', ' + fmt(c.frameM) + ' kg)' : k === 'panels' ? ' (' + MATERIAL[st.panels].n.toLowerCase() + ', ' + fmt(c.panelM) + ' kg)' : '') + '</span><output>' + money(c.costParts[k]) + '</output></div>' +
+    (k === 'power' ? c.powerCosts.filter(x => x[1] > 0).map(([n, d]) => '<div class="row" style="padding-left:14px;font-size:13px;color:var(--muted)"><span>' + n + '</span><output>' + money(d) + '</output></div>').join('') : '')).join('');
   $('#sAir').style.width = (pa / Math.max(tot, 1) * 100) + '%'; $('#sRoll').style.width = (pr / Math.max(tot, 1) * 100) + '%';
   $('#tunNote').innerHTML = '<b>Cd ' + c.Cd.toFixed(2) + '.</b> At ' + st.vc + ' km/h the air pushes back with about <b>' + fmt(0.5 * RHO * c.Cd * c.A * v * v) + ' N</b>, roughly the weight of ' + fmt(0.5 * RHO * c.Cd * c.A * v * v / G) + ' kg hanging off the bumper. Blue lines are smooth air. Orange lines are swirling, which is where the drag comes from. Change the cruise speed slider to change the wind.';
   updateHud();
+}
+
+/* ---------- Customise: the power system's parts ---------- */
+
+/* change one part. The preset chip turns off, and the simple hybrid becomes one with its own battery. */
+function setPart(f, v) {
+  const p = { ...powerPicks(st), [f]: v };
+  delete p.preset; delete p.presetName; delete p.simple;
+  if (f === 'L') p.layout = snapLayout(p.L, p.layout);
+  st.power = p;
+}
+
+const chipRow = (title, f, map, cur, fits = () => true) => {
+  const sel = map[cur];
+  return '<h4>' + title + '</h4><div class="chips">' + Object.entries(map).map(([k, v]) => {
+    const ok = fits(k);
+    return '<button class="opt" data-f="' + f + '" data-v="' + k + '" aria-pressed="' + (String(cur) === k) + '"' + (ok ? '' : ' disabled') + ' title="' + (ok ? v.hint : 'Doesn\u2019t fit this engine size') + '">' + v.n + '</button>';
+  }).join('') + '</div>' + (sel && sel.hint ? '<p class="hint">' + sel.hint + '</p>' : '');
+};
+
+const slider = (title, f, min, max, step, val, unit, d) => '<h4>' + title + ': <output>' + val.toFixed(d) + ' ' + unit + '</output></h4><input class="rng" type="range" data-f="' + f + '" min="' + min + '" max="' + max + '" step="' + step + '" value="' + val + '" aria-label="' + title + '">';
+
+/* the one-line summary under the parts */
+function powerSummary(c) {
+  const p = c.picks, bits = [fmt(c.Pmax / 1000) + ' kW', fmt(c.Fmax) + ' N push', fmt(c.pt) + ' kg', fmt(c.eff * 100) + ' % efficient', money(c.costParts.power)];
+  if (p.type === 'ice' || p.type === 'hybrid') bits.push('sounds like ' + LAYOUT[p.layout].sound);
+  return bits.join(' \u00b7 ');
+}
+
+/* draws the Customise panel for the chosen power system. keepSliders: don't redraw while a slider is being dragged */
+function renderPower(keepSliders) {
+  const p = powerPicks(st), el = $('#pwrBody');
+  if (keepSliders && p.type === 'hybrid') {
+    $$('input[data-f]', el).forEach(r => { r.previousElementSibling.querySelector('output').textContent = (+r.value).toFixed(r.dataset.f === 'battKWh' ? 1 : 0) + (r.dataset.f === 'battKWh' ? ' kWh' : ' kW'); });
+    $$('[data-pre]', el).forEach(b => b.setAttribute('aria-pressed', 'false'));
+    return;
+  }
+  const presets = Object.entries(POWER_PRESETS).filter(([, v]) => v.sys === st.sys);
+  let h = presets.length ? '<h4>Presets</h4><div class="chips">' + presets.map(([k, v]) => '<button class="opt" data-pre="' + k + '" aria-pressed="' + (p.preset === k) + '" title="' + v.hint + '">' + v.n + '</button>').join('') + '</div>' +
+    (p.preset ? '<p class="hint">' + POWER_PRESETS[p.preset].hint + '</p>' : '') : '';
+  if (p.type === 'ice' || p.type === 'hybrid') {
+    const sizes = Object.fromEntries(ENGINE.sizes.map(L => [L.toFixed(1), { n: L.toFixed(1) + ' L' }])); // '1.0' keys keep their order
+    const boxes = Object.fromEntries(Object.entries(GEARBOX).filter(([, g]) => p.type === 'hybrid' || !g.hybridOnly));
+    h += chipRow('Fuel', 'fuel', FUEL, p.fuel) + chipRow('Engine size', 'L', sizes, p.L.toFixed(1)) +
+      chipRow('Cylinders', 'layout', LAYOUT, p.layout, k => layoutFits(p.L, k)) + chipRow('Air intake', 'asp', ASPIRATION, p.asp) +
+      chipRow('Tune', 'tune', TUNE, p.tune) + chipRow('Gearbox', 'gearbox', boxes, p.gearbox);
+    if (p.type === 'hybrid') h += slider('Electric motor', 'motorKW', HYBRID.motorMin, HYBRID.motorMax, 2, p.motorKW, 'kW', 0) +
+      slider('Hybrid battery', 'battKWh', HYBRID.battMin, HYBRID.battMax, 0.1, p.battKWh, 'kWh', 1) +
+      '<p class="hint">' + (p.simple ? 'This is the simple hybrid: the car\u2019s computer shares the work and it counts as one tank. Change any part to give the motor its own battery.'
+        : 'The motor uses its battery first. When the battery is flat the engine works alone, until braking charges it again. The storage slider is the fuel tank.') + '</p>';
+  } else if (p.type === 'ev') h += chipRow('Motor', 'motor', MOTOR, p.motor) + chipRow('Battery', 'battery', BATTERY, p.battery);
+  else h += chipRow('Fuel cell stack', 'stack', FC_STACK, p.stack) + chipRow('Hydrogen tanks', 'tank', H2_TANK, p.tank);
+  el.innerHTML = h + '<p class="sum" id="pwrSum"></p>';
 }
