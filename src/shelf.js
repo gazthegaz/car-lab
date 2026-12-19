@@ -1,9 +1,9 @@
 // The trophies (B11). awardBadges(s) after each run: checks the badges, saves new ones, returns the "New badge!" banner HTML.
 // B18: the trophies live in the car summary (#shelf): the side column when wide, the bottom sheet on a phone. A compact grid of
 // icon buttons; tapping one says its name and when you earned it, or its hint. renderShelf() draws it; shelfOpened() draws it,
-// then forgets the "new" dots (called when the sheet opens on a phone); shelfSeen() clears the dots now (a page change when wide).
+// then forgets the "new" dots (called when the sheet opens on a phone); shelfSeen() clears the dots now, when wide (called on each page change).
 // Badge data: BADGES in tuning.js.
-import { BADGES, GRADES } from './tuning.js';
+import { BADGES, GRADES, SCREEN } from './tuning.js';
 import { checkBadges, newBadges, loadBadges, saveBadges } from './badges.js';
 import { money } from './report.js';
 import { $ } from './dom.js';
@@ -12,7 +12,7 @@ let saved = loadBadges();   // { id: { at, car } }, read once at start
 const fresh = new Set();    // ids earned since the trophies were last seen (they get a dot)
 const FROM = { trial: 'on the time trial', cruise: 'on the ' + GRADES.cruiseKmh + ' km/h cruise' };
 const esc = t => String(t).replace(/[&<>"]/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[ch]));
-const wide = () => matchMedia('(min-width: 940px)').matches; // the summary is a side column (styles.css)
+const wide = () => matchMedia('(min-width: ' + SCREEN.wideFromPx + 'px)').matches; // the summary is a side column (styles.css)
 
 /* 'Teardrop · Battery electric · $31,500': the body (the pressed "Start from" chip, or your own shape), power and price */
 const carLine = c => [$('#presets .chip[aria-pressed="true"]')?.textContent || 'Your own shape', c.name, money(c.cost)].join(' \u00b7 ');
@@ -51,8 +51,8 @@ export function renderShelf() {
 /* the trophies are on screen now (the phone sheet opened): draw them with their dots, then forget the dots for next time */
 export function shelfOpened() { renderShelf(); fresh.clear(); barDot(); }
 
-/* the trophies have been in view (a page change when wide): the dots go now */
-export function shelfSeen() { if (!fresh.size) return; fresh.clear(); renderShelf(); barDot(); }
+/* a page change: when wide the trophies were in view in the side column, so the dots go now. On a phone, nothing (the sheet clears them). */
+export function shelfSeen() { if (!fresh.size || !wide()) return; fresh.clear(); renderShelf(); barDot(); }
 
 /* the banner's "See your trophies": on a phone open the sheet and scroll to them; when wide scroll the side column to them */
 function showTrophies() {

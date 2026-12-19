@@ -53,7 +53,7 @@ function showPage(id) {
   if (prev) $('#prevPg').textContent = '\u2190 ' + prev.n;
   if (next) $('#nextPg').textContent = 'Next: ' + next.n + ' \u2192';
   if ($('.stage').getBoundingClientRect().top < 0) $('.stage').scrollIntoView();
-  if (matchMedia('(min-width: 940px)').matches) shelfSeen(); // B18 layout: the trophies are in the side column, so a page change means they were seen
+  shelfSeen(); // B18 layout: when wide the trophies are in the side column, so a page change means they were seen
   refreshSpec();
 }
 $('#prevPg').addEventListener('click', () => { const l = shown(); go(l[l.indexOf(pageOf(st.page)) - 1].id); });
