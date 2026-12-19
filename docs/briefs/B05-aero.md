@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| Status | in review |
+| Status | done 2026-12-19, merged f63c633 |
 | Depends on | B01b (the code split: `src/spec/aero.js`, note rules in `src/report.js`), B02a (`GROUPS`) |
 | Check | npm test, Verify in the browser, **full review** (downforce changes rolling, grip, tipping and the driver's corner speed) |
 
