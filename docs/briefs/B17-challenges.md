@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| Status | ready (author confirmed 2026-12-19: separate from badges) |
+| Status | in progress (brief/B17-challenges) |
 | Depends on | B11 (badges): the `r` it checks, and its storage pattern. B10 (the report card): `card.tests` and `card.gpa`. B16 (saving builds): `applyBuild` to load a starting car, `store.js`, `st.preset`, and `stateFor` in `builds.js` for the tests. Start this after B16 merges. B18 (layout and phone polish) owns the page order, so this brief adds its page at the end of the Test half |
 | Check | npm test, and Verify in the browser at 1280 px and 375 px. No physics change, so no full review |
 
