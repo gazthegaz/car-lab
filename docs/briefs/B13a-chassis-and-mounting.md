@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| Status | ready (start after B01 (the engine builder) and B01b (split the code) are merged) |
+| Status | in progress (brief/B13a-chassis-and-mounting) |
 | Depends on | B01 (the engine builder): engine litres, layout, `pt`, `dh`, motors. B01b (split the code): the `src/spec/` pieces |
 | Followed by | B13b (hard points and snap drawing), which draws the shapes this brief places |
 | Check | npm test, Verify in the browser, **full review** (it changes cornering, spinning and launch grip) |
