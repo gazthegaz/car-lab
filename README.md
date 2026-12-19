@@ -44,7 +44,8 @@ run the same car again.
 | `src/spec/brakes.js` | Spec piece: brakes |
 | `src/spec/power.js` | Spec piece: the power system, plus the composer that turns part picks (engine, motor, battery, fuel cell) into numbers |
 | `src/spec/driver.js` | Spec piece: the driver's mass and seat height |
-| `src/spec/suspension.js` | Spec piece: suspension |
+| `src/spec/suspension.js` | Spec piece: suspension parts (springs, dampers, anti-roll bar, ride height, coilovers, air), plus `suspension(parts)`, which adds them up |
+| `src/groups/suspension.js` | The Suspension page's option groups (`GROUPS`): the quick picks and Customise |
 | `src/spec/aero.js` | Spec piece: aero options (empty for now) |
 | `src/sketch.js` | Drawing the body |
 | `src/tunnel.js` | Wind tunnel smoke |

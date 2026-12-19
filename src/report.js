@@ -1,5 +1,5 @@
 // The report after a drive: verdict, head, result grid (STATS: stat makers), energy flow and test driver notes (NOTE_RULES: (out, spec, drv) → string | null).
-import { G, TRACK, CORNER, GRIP, MASS, ASPIRATION, LAYOUT, NOTES } from './tuning.js';
+import { G, TRACK, CORNER, GRIP, MASS, ASPIRATION, LAYOUT, NOTES, SUSP_NOTES, SUSP_TYPE } from './tuning.js';
 import { clamp } from './util.js';
 import { $, fmt } from './dom.js';
 
@@ -51,11 +51,17 @@ export const NOTE_RULES = [
   (o, c) => o.kind === 'rolled' ? 'Top heavy! The centre of mass is ' + c.hcg.toFixed(2) + ' m up, but the wheels are only ' + CORNER.trackWidth + ' m apart. In ' + theCorner(o.corner) + ' the sideways push got bigger than the car could take without lifting its inside wheels (it tips at ' + g(c.aTip) + '). Try a lower body, stiffer suspension, or a calmer driver.'
     : o.kind === 'spun' ? 'The driver asked the tyres for about ' + fmt(o.maxUse * 100) + ' % of their grip in ' + theCorner(o.corner) + '. Past ' + fmt(CORNER.spinAt * 100) + ' % the car cannot hold its line and spins off. A calmer or more skilled driver would slow down more before the bend.'
     : o.slides > 0 ? 'The tyres ran out of sideways grip and the car slid wide ' + o.slides + (o.slides > 1 ? ' times.' : ' time.') + ' Sliding scrubs off speed and wastes energy.' : null,
+  // suspension: a lift kit that tipped it over
+  (o, c) => o.kind === 'rolled' && c.drop < 0 ? 'The ' + fmt(-c.drop * 100) + ' cm lift raised the body, the engine and the driver, so all that weight sat higher (centre of mass ' + c.hcg.toFixed(2) + ' m) and the car tipped at just ' + g(c.aTip) + '. Put it back to standard height, or lower it, and it tips later.' : null,
   (o, c) => c.aTip < c.aLat && o.kind !== 'rolled' ? 'Watch out: this car tips over (' + g(c.aTip) + ') before its tyres slide (' + g(c.aLat) + '). Top-heavy cars need a careful driver.' : null,
   (o, c, drv) => drv.boldness < NOTES.timid && o.kind === 'stopped' ? 'Timid driver: very safe, but slow through the bends.' : null,
   (o, c, drv) => drv.skill < NOTES.learner && o.kind === 'stopped' ? 'Learner driver: reacts late and guesses the grip, so the bends get close to the limit.' : null,
   (o, c) => c.Su.k > NOTES.softK ? 'Comfort suspension lets the body lean in corners, which costs grip (' + g(c.aLat) + '). Sport or Race would corner faster, but the ride gets bumpier.'
-    : c.Su.k < NOTES.stiffK ? 'Race suspension keeps the car flat in corners (' + g(c.aLat) + ' of grip). Fast, but every bump comes straight through the seat.' : null,
+    : c.Su.k < NOTES.stiffK && c.Su.type !== 'coil' ? 'Race suspension keeps the car flat in corners (' + g(c.aLat) + ' of grip). Fast, but every bump comes straight through the seat.' : null,
+  (o, c) => c.ride > SUSP_NOTES.harshStars ? null
+    : c.Su.type === 'coil' && c.Su.stiff >= SUSP_NOTES.stiffCoil ? 'Coilovers wound up to ' + c.Su.stiff + ' of 10: the car stays flat and grips (' + g(c.aLat) + '), but the ride is only ' + c.ride + (c.ride > 1 ? ' stars' : ' star') + '. Every crack in the road comes through the seat.'
+    : c.drop >= SUSP_NOTES.slamDrop ? 'Slammed ' + fmt(c.drop * 100) + ' cm: low weight and less drag (Cd ' + c.Cd.toFixed(3) + '), but the springs are so short the ride is only ' + c.ride + (c.ride > 1 ? ' stars' : ' star') + '.' : null,
+  (o, c) => c.airLow && o.lowT > 0 ? 'The air suspension sank ' + fmt(SUSP_TYPE.air.lowDrop * 100) + ' cm whenever the car went faster than ' + fmt(SUSP_TYPE.air.lowAt) + ' km/h: ' + fmt(o.lowT / Math.max(o.t, 1e-9) * 100) + ' % of this drive. Sitting low, it slipped through the air a little easier.' : null,
   (o, c) => c.hcg < NOTES.lowCgM && c.S.storeH < NOTES.lowStoreM ? 'The heavy battery sits low in the floor. That keeps the centre of mass low (' + c.hcg.toFixed(2) + ' m), so the car leans less in corners.'
     : c.hcg > NOTES.highCgM ? 'Tall body, high centre of mass (' + c.hcg.toFixed(2) + ' m). Weight swings onto the outside wheels in corners, so it can\'t corner as fast.' : null,
   (o, c) => c.mu < NOTES.hardMu ? 'Hard tires roll easily but grip less, so braking distances are longer.' : null,

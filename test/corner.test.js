@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { drive, makeSpec, relErr } from './helpers.js';
 import { TRACK, PRESETS, SYS, TIRE, SUSP, G } from '../src/tuning.js';
 import { cornerGrip, cornerSpeed } from '../src/sim.js';
+import { suspension } from '../src/spec/suspension.js';
 
 const grip = opts => makeSpec(opts).aLat;
 const tight = TRACK.corners.reduce((a, k, i) => k.radius < TRACK.corners[a].radius ? i : a, 0);
@@ -16,7 +17,7 @@ test('stiffer suspension gives more sideways grip: Comfort < Sport < Race', () =
 });
 
 test('more mass on the same tyres means less grip', () => {
-  const base = { mu: 1, hcg: 0.6, k: SUSP.sport.k };
+  const base = { mu: 1, hcg: 0.6, k: suspension(SUSP.sport).k };
   let prev = Infinity;
   for (const m of [1200, 1500, 1800, 2200]) {
     const a = cornerGrip({ ...base, m });
@@ -26,7 +27,7 @@ test('more mass on the same tyres means less grip', () => {
 });
 
 test('a higher centre of mass means less grip', () => {
-  const base = { mu: 1, m: 1500, k: SUSP.sport.k };
+  const base = { mu: 1, m: 1500, k: suspension(SUSP.sport).k };
   assert.ok(cornerGrip({ ...base, hcg: 0.8 }) < cornerGrip({ ...base, hcg: 0.5 }));
 });
 

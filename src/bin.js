@@ -90,8 +90,8 @@ export function refreshSpec() {
   $('#sT').style.color = topHeavy ? 'var(--warn)' : '';
   $('#boldOut').textContent = st.bold + '% of the limit \u00b7 ' + boldWord(st.bold / 100);
   $('#skillOut').textContent = st.skill + '% \u00b7 ' + skillWord(st.skill / 100);
-  $('#sR').textContent = '\u2605'.repeat(c.ride) + '\u2606'.repeat(3 - c.ride);
-  $('#sR').setAttribute('aria-label', c.ride + ' of 3 stars');
+  $('#sR').textContent = '\u2605'.repeat(c.ride) + '\u2606'.repeat(5 - c.ride);
+  $('#sR').setAttribute('aria-label', c.ride + ' of 5 stars');
   $('#sPw').textContent = fmt(c.Pmax / 1000) + ' kW' + (c.mot ? ' (engine ' + fmt((c.Pmax - c.mot.P) / 1000) + ' + motor ' + fmt(c.mot.P / 1000) + ')' : '');
   $('#s100').textContent = isFinite(c.t100) ? c.t100.toFixed(1) + ' s' : 'never (too weak)';
   if ($('#pwrSum')) $('#pwrSum').textContent = powerSummary(c);
