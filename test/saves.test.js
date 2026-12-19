@@ -87,3 +87,9 @@ test('slots: save, a new name for a taken one, rename and delete', () => {
   s = deleteSlot(s, 0);
   assert.equal(s.slots[0], null);
 });
+
+test('Start over: loading DEFAULTS over a changed car gives the default car again', () => {
+  const s = fromSaved(toSaved(DEFAULTS)), def = buildSpec(stateFor({}));
+  const after = buildSpec(fromSaved({ v: 1, st: { ...toSaved(stateFor({ preset: null, stroke: roundPx(presetPx('brick')), sys: 'gas' })).st, ...toSaved(DEFAULTS).st } }));
+  for (const c of [buildSpec(s), after]) { assert.equal(c.m, def.m); assert.equal(c.cost, def.cost); assert.equal(c.Cd, def.Cd); }
+});

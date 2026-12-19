@@ -7,7 +7,6 @@ import { presetPx } from './body.js';
 import { buildSpec } from './sim.js';
 import { $, $$, fmt, hi } from './dom.js';
 import { setStroke } from './sketch.js';
-import { resetSim } from './hud.js';
 import { drawCar } from './draw.js';
 import { money } from './report.js';
 import { PAGES } from './pages.js';
@@ -32,7 +31,7 @@ export function applyBuild(x) {
   $$('#colors .sw').forEach((b, i) => b.setAttribute('aria-pressed', COLORS[i] === st.color));
   $$('#modes .chip').forEach((b, i) => b.setAttribute('aria-pressed', ['cruise', 'trial'][i] === st.mode));
   $$('#mults .chip').forEach(b => b.setAttribute('aria-pressed', b.textContent === '\u00d7' + st.mult));
-  resetSim();
+  // no resetSim() here: setStroke → setBody resets the sim once the body exists (at start-up there is none yet)
   setStroke(st.preset ? presetPx(st.preset) : st.stroke); // snaps, then refreshes the summary and the visible page
   return ok;
 }
@@ -46,12 +45,24 @@ export function startCar() {
 
 /* ---------- autosave ---------- */
 let timer = null;
-export function scheduleSave() { clearTimeout(timer); timer = setTimeout(saveNow, SAVES.autoMs); }
+export function scheduleSave() { clearTimeout(timer); timer = setTimeout(saveNow, SAVES.autoMs); if (undo) hideUndo(); }
 export function saveNow() {
   clearTimeout(timer); timer = null;
   if (!st.info) return;
   const s = getStore(); s.auto = toSaved(st); putStore(s); // a full or blocked storage just means no autosave this time
 }
+
+/* ---------- Start over (beside My cars): back to DEFAULTS, keeping the saved cars, badges and run log. Undo for SAVES.undoMs or until the next change ---------- */
+let undo = null, undoTimer = null;
+function hideUndo() { undo = null; clearTimeout(undoTimer); const b = $('#undoOver'); if (b) b.hidden = true; }
+function startOver() {
+  if (!confirm('Start over with the default car? Your saved cars stay.')) return;
+  const before = toSaved(st);
+  applyBuild(DEFAULTS); saveNow();
+  undo = before; $('#undoOver').hidden = false; // armed after applyBuild, so its own refresh doesn't clear it
+  clearTimeout(undoTimer); undoTimer = setTimeout(hideUndo, SAVES.undoMs);
+}
+function undoStartOver() { const b = undo; hideUndo(); if (b) { applyBuild(b); hideUndo(); saveNow(); } }
 
 /* ---------- the "My cars" dialog ---------- */
 let dlg, msg = '', renaming = -1, escRename = false;
@@ -81,8 +92,7 @@ function render() {
         '<small>' + esc(x.at) + '</small><span class="slotline">' + esc((SYS[s.sys]?.name ?? '') + ' \u00b7 ' + money(c.cost) + ' \u00b7 ' + fmt(c.m) + ' kg') + '</span>' +
         '<div class="slotbtns"><button class="btn" data-act="load" data-i="' + i + '">Load</button><button class="btn ghost" data-act="rename" data-i="' + i + '">Rename</button>' +
         '<button class="btn ghost" data-act="del" data-i="' + i + '">Delete</button>' + (full ? here : '') + '</div></li>';
-    }).join('') + '</ul>' +
-    '<button class="linkish" data-act="reset">Start again with the lab sedan</button>';
+    }).join('') + '</ul>';
   store.slots.forEach((x, i) => { if (x) picture($('[data-pic="' + i + '"]', dlg), cars[i].st, cars[i].st.info); });
   const inp = $('input.slotname', dlg);
   if (inp) { inp.value = store.slots[renaming].name; inp.focus(); inp.select(); }
@@ -116,9 +126,6 @@ function onClick(e) {
       if (!confirm('Load "' + name + '"? Your current car will be replaced. Save it first if you want to keep it.')) return;
       if (!applyBuild(store.slots[i].build)) alert(REFUSED);
       return done();
-    case 'reset':
-      if (!confirm('Start again with the lab sedan? Your current car will be replaced.')) return;
-      applyBuild(DEFAULTS); return done();
   }
   render();
 }
@@ -132,6 +139,7 @@ function done() {
 
 export function wireSaves() {
   dlg = $('#saves');
+  document.addEventListener('click', e => { if (e.target.closest('#startOver')) startOver(); else if (e.target.closest('#undoOver')) undoStartOver(); });
   document.addEventListener('click', e => { if (e.target.closest('#myCars')) { msg = ''; renaming = -1; render(); dlg.showModal(); } });
   dlg.addEventListener('click', onClick);
   dlg.addEventListener('keydown', e => {

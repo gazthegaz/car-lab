@@ -260,7 +260,11 @@ td.empty{color:var(--muted);white-space:normal}
 .seg .opt .tag{margin-left:3px;padding:0 4px;font-size:10px}
 
 /* ---------- B16 saves: the "My cars" button and dialog ---------- */
-.summary .mycars{display:block;width:100%;margin-top:8px}
+.summary .mycars{display:flex;gap:6px;margin-top:8px}
+.summary .mycars .btn{flex:1 1 0;min-height:44px;padding:8px 10px}
+.summary .mycars .btn[hidden]{display:none}
+.summary .mycars .btn:hover{border-color:var(--accent)}
+.summary .mycars .btn:active{transform:translateY(1px);filter:brightness(.92)}
 .saves{width:min(720px,calc(100vw - 24px));max-height:calc(100vh - 24px);padding:16px;border:1px solid var(--line);border-radius:12px;background:var(--panel);color:var(--ink);box-sizing:border-box}
 .saves::backdrop{background:rgba(6,14,20,.55)}
 .saveshead{display:flex;justify-content:space-between;align-items:center;margin-bottom:4px}
@@ -281,11 +285,9 @@ td.empty{color:var(--muted);white-space:normal}
 .saves .btn:disabled{opacity:.45;cursor:not-allowed;filter:none}
 .saves .btn:active:not(:disabled){transform:translateY(1px);filter:brightness(.92)}
 .saves .btn.ghost:hover:not(:disabled){border-color:var(--accent)}
-.linkish{background:none;border:0;padding:8px 0;color:var(--accent);font:inherit;font-size:14px;font-weight:600;text-decoration:underline;cursor:pointer}
-.linkish:hover{filter:brightness(1.15)}
 @media (max-width:600px){
   .saves{padding:12px}
   .slots{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
-  .saves .btn,.summary .mycars,.linkish{min-height:44px}
+  .saves .btn{min-height:44px}
   .slotbtns .btn{flex:1 1 auto}
 }

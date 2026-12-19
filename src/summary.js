@@ -42,7 +42,7 @@ export function buildSummary() {
         '<div class="legend"><span><b style="background:var(--e-air)"></b>air</span><span><b style="background:var(--e-roll)"></b>tyres</span></div>' +
       '</details>' +
       '<a class="btn go" href="#drive">Test drive \u2192</a>' +
-      '<button class="btn ghost mycars" id="myCars" type="button">My cars</button>' + // B16 saves: opens the #saves dialog (src/saves.js)
+      '<div class="mycars"><button class="btn ghost" id="myCars" type="button">My cars</button><button class="btn ghost" id="startOver" type="button">Start over</button><button class="btn ghost" id="undoOver" type="button" hidden>Undo</button></div>' + // B16 saves: the #saves dialog, Start over and its Undo (src/saves.js)
     '</div>';
   pic = hi($('#sumPic'), SUMMARY.picW, SUMMARY.picH);
   mini = hi($('#sumMini'), SUMMARY.miniW, SUMMARY.miniH);

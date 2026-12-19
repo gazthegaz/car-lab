@@ -73,7 +73,7 @@ run the same car again.
 | `src/shelf.js` | The trophy shelf on the Body page (`#shelf`) and the "New badge!" banner in the report |
 | `src/store.js` | `loadJSON(key, fallback)`, `saveJSON(key, value) → true \| false` and `storageWorks()`: localStorage helpers that never throw (private mode, a full quota, Node) |
 | `src/builds.js` | Saved builds, pure: `toSaved(st)`, `fromSaved(obj)` / `readBuild(obj)` (safe loading: unknown keys dropped, bad picks back to the default, sliders clamped, missing fields from `DEFAULTS`), `bodyOf(state)`, `stateFor(partial)`, and the slot functions on the stored object (`carlab.builds.v1`) |
-| `src/saves.js` | `applyBuild` (the one way to load a whole car), autosave (`scheduleSave`, `saveNow`, `startCar`) and the "My cars" dialog (`#saves`) |
+| `src/saves.js` | `applyBuild` (the one way to load a whole car), autosave (`scheduleSave`, `saveNow`, `startCar`), Start over with its Undo, and the "My cars" dialog (`#saves`) |
 | `src/main.js` | Startup, the page nav (with the back button), Back/Next and the frame loop |
 
 `test/fixtures/spec-before-split.json` holds `buildSpec` numbers for 14 builds from before the split.

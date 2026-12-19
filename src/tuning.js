@@ -849,4 +849,5 @@ export const SAVES = {
   nameMax: 30,    // the longest name a saved car can have, in letters
   roundPx: 10,    // a drawing's points are kept to 1/10 of a stage pixel (1 mm), so a saved car stays small
   picW: 160, picH: 64, // px, the little picture of each saved car
+  undoMs: 10000,  // ms: after Start over, the Undo button waits 10 s (or until you change something)
 };
