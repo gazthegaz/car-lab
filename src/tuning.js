@@ -402,3 +402,28 @@ export const NOTES = {
   battShortKW: 0.5,    // kW, if the battery gives the motor this much less than it could use, say so
   bigEngineL: 4,       // litres, engines this big or bigger get the "big thirst" note
 };
+
+/* ---------- Stability control (ESC) ----------
+   While the car slides (asking the tyres for more grip than they have), ESC cuts the power
+   and brakes: extra brake force = mass × (sideways need − grip) × brake, N.
+   spinAdd: how much further past the grip limit the car can go before it spins (0.25 = 25 % more).
+   mass in kg, cost in $. */
+export const ESC = { n: 'Stability control (ESC)', spinAdd: 0.25, brake: 1.0, mass: 1, cost: 400, hint: 'A computer that brakes single wheels to stop a slide turning into a spin.' };
+
+/* ---------- Roll cage ----------
+   mass: kg of steel tubes. hShare: they sit this share of the way up the body (0.8 = near the roof).
+   stiff: how much flatter the stiffer frame keeps the car (taken off the suspension's k, like carbon). cost in $. */
+export const CAGE = { n: 'Roll cage', mass: 40, hShare: 0.8, stiff: 0.03, cost: 3000, hint: 'Steel tubes round the driver. Safe if you roll, and stiffer, but heavy and high up.' };
+
+/* ---------- Comfort extras ----------
+   mass in kg, cost in $. acc: extra power the accessories use all the time, kW.
+   ride: bumpiness points (negative = comfier; one point less is about two more comfort stars). */
+export const COMFORT = {
+  ac:    { n: 'Air conditioning', mass: 22, acc: 1.0, ride: 0,    cost: 1500, hint: 'Cool air, but the pump runs all the time: 1 kW.' },
+  quiet: { n: 'Sound deadening',  mass: 25, acc: 0,   ride: -0.3, cost: 800,  hint: 'Thick mats under the carpet. Quieter and smoother, heavier.' },
+};
+
+/* ---------- Where the extras sit ----------
+   hShare: the ESC box, the AC and the mats sit this share of the way up the body (0.5 = halfway).
+   starsPerPoint: comfort stars gained for each bumpiness point taken away. */
+export const EXTRAS = { hShare: 0.5, starsPerPoint: 2 };

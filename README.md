@@ -46,6 +46,9 @@ run the same car again.
 | `src/spec/driver.js` | Spec piece: the driver's mass and seat height |
 | `src/spec/suspension.js` | Spec piece: suspension |
 | `src/spec/aero.js` | Spec piece: aero options (empty for now) |
+| `src/spec/extras.js` | Spec piece: stability control, roll cage and comfort extras (air conditioning, sound deadening) |
+| `src/groups/driver.js` | Option groups for the Driver page: stability control |
+| `src/groups/extras.js` | Option groups for the roll cage (Materials page) and comfort extras (Body page) |
 | `src/sketch.js` | Drawing the body |
 | `src/tunnel.js` | Wind tunnel smoke |
 | `src/drive.js` | Test drive scene and track strip |

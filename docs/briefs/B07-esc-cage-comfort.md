@@ -117,3 +117,8 @@ If B02a has no `toggle`, use a one-entry `multi` table.
 
 - **ESC on or off by default?** Default: off, so the default car and every test stay as today. Real new cars have it on.
 - **Should a cage let a rolled car carry on?** Default: no. The run still ends; only the report text and the Safety grade change.
+- **(implementer) Where do the pieces live?** One new spec piece, `src/spec/extras.js`, last in `PIECES` (after suspension and power, so it can adjust `k`, `acc` and `ride`), instead of editing `driver.js` and `body.js`.
+- **(implementer) On/off without a `toggle` in B02a (the parts pages):** one-entry `multi` tables, `{ on: ESC }` and `{ on: CAGE }`, so `st.esc` and `st.cage` are `[]` or `['on']`. The spec piece also accepts `true`. Groups are in `src/groups/driver.js` and `src/groups/extras.js`.
+- **(implementer) Before B04 (wheels and tyres) lands:** ESC sets `spec.spinAt = (spinAt ?? CORNER.spinAt) + 0.25`, and the spin check reads `c.spinAt ?? CORNER.spinAt`. If B04 works out `spinAt` as a total in `buildSpec`, fold ESC's 0.25 into its sum.
+- **(implementer) Before B03 (suspension parts) lands:** sound deadening adds to `spec.rideP` if it exists; otherwise it recomputes today's 1 to 3 stars with 2 stars per bumpiness point (`EXTRAS.starsPerPoint`). Default car: 2 → 3 stars.
+- **(implementer) Price row:** `costParts.extras` is only set when an extra is picked. It needs a row in the spec sheet's price list (`PRICE_ROWS`), which was out of bounds for this brief.
