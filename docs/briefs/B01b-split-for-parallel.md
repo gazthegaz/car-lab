@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| Status | in review (brief/B01b-split-for-parallel) |
+| Status | done 2026-12-19, merged f55ad2f |
 | Depends on | B01 (the engine builder). Runs beside B01c (hybrid fixes), which only touches `Sim` and `tuning.js` tables: leave `Sim` alone |
 | Check | npm test, plus the default car and a few builds giving identical numbers before and after (pure refactor). No review. |
 
