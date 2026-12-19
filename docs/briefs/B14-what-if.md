@@ -129,3 +129,13 @@ A row of chips picks the input. They are real controls: `.chip`, `aria-pressed`,
 - **Show the lab sedan on the mass and Cd sweeps too?** Default: no, only on the speed sweep, to keep the others clean.
 - **Should speed, mass and Cd sweeps also show time trial seconds?** Default: no. Only tyres, where that trade-off is the lesson.
 - **Which slope for chart 1's hill?** Default: the climb's average slope (5.6 %). The steepest part is 1.5 times that. Mention it in the takeaway line only if it fits.
+
+### Implementer's choices (B14 build)
+
+- **Chart size:** the SVGs are drawn at the panel's real width (measured, and redrawn on resize) rather than a fixed 640 × 220 viewBox, so their text stays 12 px on a phone instead of shrinking to about 6 px. The height is `WHATIF.chartH` (220 px). Under `WHATIF.phoneW` (480 px) a few labels get shorter ("uphill", "top on the flat").
+- **Extra numbers in `WHATIF`:** `powerMaxKmh` (400 km/h, the power chart never goes further), `powerHeadroom` (15 % above the top value), `minKg` (200 kg, the mass sweep skips lighter cars), `chartH`, `phoneW`.
+- **The most-power label** also shows horsepower ("140 kW (188 hp)"), with the summary's `kwHp`. A hybrid says "engine + motor"; the rest use `LOSS_NAME`.
+- **Takeaway when the kid's own point didn't finish:** the speed, mass and Cd lines say where it first broke ("At 70 km/h it rolled over.").
+- **After a time trial,** the speed sweep's subtitle says "Your dot is a cruise at 90 km/h (this run was a time trial)"; the others start "Cruise at 90 km/h ·".
+- **The tyre sweep** rebuilds from the state copy taken when the report is drawn; the other sweeps change copies of the run's car (`s.c`).
+- **The chips always open on Cruise speed** for each new report.

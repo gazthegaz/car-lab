@@ -67,6 +67,7 @@ run the same car again.
 | `src/summary.js` | The car summary on every page: picture, five stats with a change flash, the full spec sheet; a bottom bar on a phone |
 | `src/hud.js` | The HUD during a drive |
 | `src/report.js` | The report: verdict, report card, four result tiles with the lab sedan (the default car, driven the same way) under each, the efficiency scale, a details line, energy bars (this run and the last, on one scale) and test driver notes |
+| `src/whatif.js` | "What if…?" under the report's energy bars (B14): `powerParts` (the power to hold a speed), `sweep` (quick hidden drives of copies of the car: cruise speed, mass, Cd, tyres; the list is `SWEEPS`) and `mountWhatIf`, which draws the two SVG charts when it's opened |
 | `src/grades.js` | The A to F report card: two hidden standard tests (90 km/h cruise, time trial), seven grades and a personality name. Pure: no DOM |
 | `src/log.js` | The run log: changed inputs, the change since the last run in the same mode, the best in each column (and, after each run, any new badges) |
 | `src/badges.js` | Badges: `checkBadges(r)`, `newBadges`, and the small try/catch `loadBadges`/`saveBadges` (localStorage `carlab.badges.v1`). The badges themselves are `BADGES` in `src/tuning.js` |

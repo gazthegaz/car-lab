@@ -74,6 +74,13 @@ const slope = pts => { // least squares: Wh per km for each unit of x
   return sxx > 0 ? pts.reduce((a, p) => a + (p.x - mx) * (p.y - my), 0) / sxx : null;
 };
 export function takeaway(kind, pts, vt) {
+  const said = takeawayOf(kind, pts, vt);
+  if (said || kind === 'tire') return said;
+  const bad = pts.find(p => !ok(p.out)); // nothing to compare: say where it first broke instead
+  return bad ? 'At ' + bad.label + ' it ' + (BROKE[bad.out.kind] ?? 'did not finish') + '.' : null;
+}
+const BROKE = { crash: 'crashed', empty: 'ran out of energy', stuck: "couldn't climb the hill", slow: 'was too slow', rolled: 'rolled over', spun: 'spun off' };
+function takeawayOf(kind, pts, vt) {
   const good = pts.filter(p => ok(p.out)).map(p => ({ ...p, y: p.out.whkm })), at = k => good.find(p => p.x === k), cv = kmh(cruiseOf(vt));
   if (kind === 'speed') {
     const a = at(cv), up = at(cv + 30), dn = at(cv - 30);
@@ -112,8 +119,8 @@ const tw = (s, px = 12) => String(s).length * px * 0.56; // about how wide a lab
 const txt = (x, y, s, cls = '', anchor = 'start') => '<text x="' + x.toFixed(1) + '" y="' + y.toFixed(1) + '" class="' + cls + '" text-anchor="' + anchor + '">' + esc(s) + '</text>';
 const line = (x1, y1, x2, y2, cls) => '<line x1="' + x1.toFixed(1) + '" y1="' + y1.toFixed(1) + '" x2="' + x2.toFixed(1) + '" y2="' + y2.toFixed(1) + '" class="' + cls + '"/>';
 const svg = (W, H, body, label) => '<svg class="wi-svg" width="' + W + '" height="' + H + '" viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="' + esc(label) + '">' + body + '</svg>';
-/* a round step for about n grid lines up to top: 1, 2 or 5 × 10ⁿ */
-const niceStep = (top, n = 3) => { const raw = top / n, p = 10 ** Math.floor(Math.log10(raw)), f = raw / p; return (f <= 1 ? 1 : f <= 2 ? 2 : f <= 5 ? 5 : 10) * p; };
+/* the smallest round step (1, 2, 2.5 or 5 × 10ⁿ) that fits at most 3 grid lines under top */
+const niceStep = top => { const p = 10 ** Math.floor(Math.log10(top / 3)); return [1, 2, 2.5, 5, 10].map(f => f * p).find(k => top / k < 4); };
 /* place a label so it stays inside [lo, hi] */
 const inside = (x, w, anchor, lo, hi) => { const left = anchor === 'end' ? x - w : anchor === 'middle' ? x - w / 2 : x; const L = Math.max(lo, Math.min(left, hi - w)); return L; };
 
@@ -127,7 +134,7 @@ function crossing(f, P, vMax) {
 
 /* Chart 1: the power to keep going, against speed. From formulas, no drives. */
 function powerChart(c, vt, W) {
-  const H = WHATIF.chartH, phone = W < WHATIF.phoneW, L = 40, R = 8, T = 14, B = 22, pw = W - L - R, ph = H - T - B;
+  const H = WHATIF.chartH, phone = W < WHATIF.phoneW, L = 40, R = 8, T = 24, B = 22, pw = W - L - R, ph = H - T - B;
   const flat = v => { const p = powerParts(c, v); return p.roll + p.air; }, up = v => { const p = powerParts(c, v); return p.roll + p.air + p.hill; };
   const flatTop = crossing(flat, c.Pmax, WHATIF.powerMaxKmh / 3.6);
   const xMax = Math.min(WHATIF.powerMaxKmh, Math.max(WHATIF.powerTopKmh, flatTop ? Math.ceil(flatTop * 3.6 * 1.1 / 10) * 10 : WHATIF.powerMaxKmh)) / 3.6;
@@ -139,9 +146,9 @@ function powerChart(c, vt, W) {
   let g = '';
   // grid: three faint kW lines at round numbers, and km/h ticks every 50
   const step = niceStep(yMax / 1000);
-  for (let k = step; k * 1000 <= yMax && k <= step * 3; k += step) g += line(L, Y(k * 1000), L + pw, Y(k * 1000), 'wi-grid') + txt(L - 4, Y(k * 1000) + 4, fmt(k), 'wi-ax', 'end');
-  g += txt(L - 4, T + 4, 'kW', 'wi-ax', 'end');
-  for (let k = 0; k <= xMax * 3.6 + 0.1; k += 50) g += txt(X(k / 3.6), H - 6, k === 0 ? '0 km/h' : String(k), 'wi-ax', k === 0 ? 'start' : 'middle');
+  for (let k = step; k * 1000 <= yMax && k <= step * 3 + 1e-9; k += step) g += line(L, Y(k * 1000), L + pw, Y(k * 1000), 'wi-grid') + txt(L - 4, Y(k * 1000) + 4, fmt(k), 'wi-ax', 'end');
+  g += txt(L - 4, 11, 'kW', 'wi-ax', 'end');
+  for (let k = 0; k <= xMax * 3.6 + 0.1; k += 50) { const last = k + 50 > xMax * 3.6 + 0.1, t = k + (last ? ' km/h' : ''); g += txt(inside(X(k / 3.6), tw(t, 11), 'middle', 0, W), H - 6, t, 'wi-ax'); }
   g += line(L, T + ph, L + pw, T + ph, 'wi-base');
   // stacked areas: rolling at the bottom, air on top of it
   g += '<path d="' + path(roll) + '" class="wi-roll"/><path d="' + path(flat, roll) + '" class="wi-air"/>';
@@ -158,12 +165,13 @@ function powerChart(c, vt, W) {
   // the car's most power, and where the curves reach it
   const who = c.mot && c.picks?.type === 'hybrid' ? 'engine + motor' : LOSS_NAME[c.picks?.type] ?? 'engine or motor';
   g += line(L, Y(c.Pmax), L + pw, Y(c.Pmax), 'wi-max');
-  labels.push([L + 4, Y(c.Pmax) - 5, (phone ? 'most your ' + who + ' gives: ' : 'most your ' + who + ' can give: ') + kwHp(c.Pmax), 'wi-lbl wi-strong', 'start']);
+  labels.push([L + 4, Y(c.Pmax) + 15, (phone ? 'most your ' + who + ' gives: ' : 'most your ' + who + ' can give: ') + kwHp(c.Pmax), 'wi-lbl wi-strong', 'start']);
   const upTop = crossing(up, c.Pmax, xMax);
-  for (const [v, say] of [[flatTop, phone ? 'top on the flat ≈ ' : 'top speed on the flat ≈ '], [upTop, 'uphill ≈ ']]) {
+  // the uphill one is labelled above the line and the flat one below it, each ending at its dot, so they never sit on each other
+  for (const [v, say, dy] of [[upTop, 'uphill ≈ ', -5], [flatTop, phone ? 'top on the flat ≈ ' : 'top speed on the flat ≈ ', 15]]) {
     if (!v || v > xMax) continue;
     g += '<circle cx="' + X(v).toFixed(1) + '" cy="' + Y(c.Pmax).toFixed(1) + '" r="3" class="wi-dot-muted"/>';
-    labels.push([X(v), Y(c.Pmax) + 15, say + fmt(v * 3.6) + ' km/h', 'wi-lbl', 'middle']);
+    labels.push([X(v) - 5, Y(c.Pmax) + dy, say + fmt(v * 3.6) + ' km/h', 'wi-lbl', 'end']);
   }
   // the kid's cruise speed: a tick, and the readout under the chart
   const v0 = cruiseOf(vt), p0 = powerParts(c, v0);
@@ -194,7 +202,7 @@ function placeLabels(labels, lo, hi, top) {
 
 /* Chart 2 as a line: Wh per km against the swept input. lab: the lab sedan's points (speed sweep only), or null. */
 function lineChart(kind, pts, lab, W) {
-  const H = WHATIF.chartH, phone = W < WHATIF.phoneW, L = 40, R = phone ? 8 : 64, T = 22, B = 22, pw = W - L - R, ph = H - T - B;
+  const H = WHATIF.chartH, phone = W < WHATIF.phoneW, L = 40, R = phone ? 8 : 64, T = 30, B = 22, pw = W - L - R, ph = H - T - B;
   const xs = pts.map(p => p.x), x0 = Math.min(...xs), x1 = Math.max(...xs);
   const ys = [...pts, ...(lab ?? [])].filter(p => ok(p.out)).map(p => p.out.whkm);
   const yMax = Math.max(...ys, 1) * WHATIF.powerHeadroom;
@@ -202,18 +210,20 @@ function lineChart(kind, pts, lab, W) {
   let g = '';
   const step = niceStep(yMax);
   for (let k = step; k <= yMax && k <= step * 3; k += step) g += line(L, Y(k), L + pw, Y(k), 'wi-grid') + txt(L - 4, Y(k) + 4, fmt(k), 'wi-ax', 'end');
-  g += txt(L - 4, T - 8, 'Wh/km', 'wi-ax', 'start');
+  g += txt(L - 4, 11, 'Wh/km', 'wi-ax', 'start');
   g += line(L, T + ph, L + pw, T + ph, 'wi-base');
   // x ticks: every point, but thinned so the labels don't touch (the car's own Cd gets its label from the dot)
-  const tick = x => kind === 'mass' ? fmt(x) + (phone ? '' : ' kg') : kind === 'cd' ? x.toFixed(1) : String(x);
+  const unit = { speed: ' km/h', mass: ' kg', cd: '' }[kind];
+  const tick = (x, last) => (kind === 'mass' ? fmt(x) : kind === 'cd' ? x.toFixed(1) : String(x)) + (last ? unit : '');
+  const shown = pts.filter(p => !(kind === 'cd' && p.own && !WHATIF.cds.some(cd => Math.abs(cd - p.x) < 1e-6)));
+  const end = shown[shown.length - 1], endS = tick(end.x, true), endL = inside(X(end.x), tw(endS, 11), 'middle', 0, W); // the last one, with its unit, always shows
+  g += txt(endL, H - 6, endS, 'wi-ax');
   let lastR = -Infinity;
-  for (const p of pts) {
-    if (kind === 'cd' && p.own && !WHATIF.cds.some(cd => Math.abs(cd - p.x) < 1e-6)) continue;
-    const s = tick(p.x), w = tw(s, 11), l = X(p.x) - w / 2;
-    if (l < lastR + 6) continue;
-    g += txt(X(p.x), H - 6, s, 'wi-ax', 'middle'); lastR = l + w;
+  for (const p of shown.slice(0, -1)) {
+    const s = tick(p.x, false), w = tw(s, 11), l = inside(X(p.x), w, 'middle', 0, W);
+    if (l < lastR + 6 || l + w > endL - 6) continue;
+    g += txt(l, H - 6, s, 'wi-ax'); lastR = l + w;
   }
-  g += txt(L + pw, H - 6 - 13, kind === 'speed' ? 'km/h' : kind === 'cd' ? 'Cd' : '', 'wi-ax', 'end');
   // a line through the finished points; a gap (and ✕ with the reason) where a drive didn't finish
   const runs = set => { const segs = [[]]; for (const p of set) { if (ok(p.out)) segs[segs.length - 1].push(p); else if (segs[segs.length - 1].length) segs.push([]); } return segs.filter(s => s.length); };
   const poly = (seg, cls) => seg.length > 1 ? '<polyline points="' + seg.map(p => X(p.x).toFixed(1) + ',' + Y(p.out.whkm).toFixed(1)).join(' ') + '" class="' + cls + '"/>' : '<circle cx="' + X(seg[0].x).toFixed(1) + '" cy="' + Y(seg[0].out.whkm).toFixed(1) + '" r="1.5" class="wi-dot-line"/>';
@@ -278,7 +288,7 @@ export function mountWhatIf(s) {
     const pts = cachedSweep(kind, stc, c, drv, vt);
     const lab = kind === 'speed' ? WHATIF.speeds.map(k => ({ x: k, out: labRun(k / 3.6, drv) })) : null; // labRun caches it per speed and driver
     c2.innerHTML = kind === 'tire' ? tyreBars(pts, cv, W) : lineChart(kind, pts, lab, W);
-    slot.querySelector('.wi-sub2').textContent = (kind === 'speed' ? '' : 'Cruise at ' + cv + ' km/h \u00b7 ') + SWEEPS[kind].sub;
+    slot.querySelector('.wi-sub2').textContent = (kind !== 'speed' ? 'Cruise at ' + cv + ' km/h \u00b7 ' : isFinite(vt) ? '' : 'Your dot is a cruise at ' + cv + ' km/h (this run was a time trial) \u00b7 ') + SWEEPS[kind].sub;
     slot.querySelector('.wi-take').textContent = takeaway(kind, pts, vt) ?? '';
     for (const b of slot.querySelectorAll('.wi-chips .chip')) b.setAttribute('aria-pressed', b.dataset.k === kind);
   };
@@ -289,7 +299,8 @@ export function mountWhatIf(s) {
   det.addEventListener('toggle', () => { if (det.open) draw(); });
   const ro = new ResizeObserver(() => { // draw again at the new width (the charts' text stays 12 px, so it never shrinks on a phone)
     if (!det.isConnected) { ro.disconnect(); return; }
-    if (det.open && Math.floor(c1.getBoundingClientRect().width) !== width) draw();
+    const W = Math.floor(c1.getBoundingClientRect().width);
+    if (det.open && W && (W !== width || !c1.firstChild)) draw();
   });
   ro.observe(det);
 }

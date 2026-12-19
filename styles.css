@@ -260,7 +260,7 @@ td.empty{color:var(--muted);white-space:normal}
 .seg .opt .tag{margin-left:3px;padding:0 4px;font-size:10px}
 
 /* B14 what-if: the "What if…?" panel under the energy bars. The charts are inline SVG drawn at the panel's real width, so their text stays 12 px. */
-.whatif{margin:14px 0 4px;border-top:1px solid var(--line);padding-top:6px;--wi-ink:var(--ink);--wi-muted:var(--muted);--wi-grid:var(--line)}
+.whatif{margin:14px 0 4px;border-top:1px solid var(--line);padding-top:6px;--wi-ink:var(--ink);--wi-muted:var(--muted);--wi-grid:var(--line);--wi-halo:var(--bg)}
 .whatif>summary{cursor:pointer;font-weight:600;font-size:16px;min-height:44px;display:flex;align-items:center;gap:8px;list-style:none}
 .whatif>summary::-webkit-details-marker{display:none}
 .whatif>summary::before{content:"\25B8";transition:transform .15s;color:var(--accent)}
@@ -271,7 +271,7 @@ td.empty{color:var(--muted);white-space:normal}
 .whatif .wi-chips{margin:8px 0 2px}
 .whatif .wi-c1,.whatif .wi-c2{min-width:0;max-width:100%}
 .wi-svg{display:block;max-width:100%;overflow:visible;font-family:inherit;cursor:default}
-.wi-svg text{font-size:12px;fill:var(--wi-ink)}
+.wi-svg text{font-size:12px;fill:var(--wi-ink);paint-order:stroke;stroke:var(--wi-halo);stroke-width:3px;stroke-linejoin:round}
 .wi-svg .wi-ax{fill:var(--wi-muted);font-size:11px;font-variant-numeric:tabular-nums}
 .wi-svg .wi-strong{font-weight:600}
 .wi-svg .wi-grid{stroke:var(--wi-grid);stroke-width:1;opacity:.7}
