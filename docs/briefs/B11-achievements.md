@@ -81,7 +81,7 @@ The author (2026-12-19): badges on the front page for benchmarks like efficiency
 
 1. Clear localStorage and load the page. The Body page shows "Trophy shelf · 0 of 15", all grey with their hints.
 2. Run the default car in both modes: no banner.
-3. Build the Cheap and fast car (wedge, gasoline, grippy, race, small wheels) and run anything. The banner says "New badge!" for Cheap and fast and Quick lap.
+3. Build the Cheap and fast car (sedan, 2.0 L small turbo, grippy tyres, sport springs, small wheels: about 105.8 s, $26,300) and run a time trial. The banner says "New badge!" for Cheap and fast. (Recipe updated after B13b gave the wedge a cabin.)
 4. Go to Body: both chips are in colour with a dot. Tap one: the date and car show. Reload: they are still earned.
 5. Truck, gasoline, grippy, large wheels, boldness 100 %, time trial: it rolls, and Roly-poly appears.
 6. Reset badges, confirm: the shelf is grey again.
