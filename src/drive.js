@@ -1,6 +1,6 @@
 // Test drive view: side scene plus the track overview strip.
 import { STOP_X, TRACK, G, CORNER } from './tuning.js';
-import { trackH, trackGrade } from './sim.js';
+import { trackH, trackGrade, headingAt, cornerSpeed } from './sim.js';
 import { $, cssv, hi } from './dom.js';
 import { st, app, spec } from './state.js';
 import { drawWheel } from './draw.js';
@@ -27,6 +27,61 @@ function drawRearView(x, s, c, a) {
   x.fillText(rolled ? 'tipped over!' : 'rear view', X + W / 2, Y + 13); x.textAlign = 'left';
 }
 
+/* the course seen from above: walk along it, turning where the bends are */
+let plan = null;
+function coursePlan() {
+  if (plan) return plan;
+  let X = 0, Y = 0; const pts = [];
+  for (let d = 0; d <= STOP_X; d += 10) { pts.push([X, Y, d]); const h = headingAt(d + 5); X += 10 * Math.cos(h); Y += 10 * Math.sin(h); }
+  const xs = pts.map(p => p[0]), ys = pts.map(p => p[1]);
+  plan = { pts, minX: Math.min(...xs), maxX: Math.max(...xs), minY: Math.min(...ys), maxY: Math.max(...ys) };
+  return plan;
+}
+function drawMap(x, px) {
+  const X = 536, Y = 12, W = 102, H = 84, P = coursePlan(), pad = 10;
+  const k = Math.min((W - 2 * pad) / (P.maxX - P.minX), (H - 2 * pad - 8) / (P.maxY - P.minY));
+  const mx = p => X + pad + (p[0] - P.minX) * k + ((W - 2 * pad) - (P.maxX - P.minX) * k) / 2;
+  const my = p => Y + pad + 8 + (p[1] - P.minY) * k;
+  x.save();
+  x.fillStyle = cssv('--cv'); x.strokeStyle = cssv('--cv-grid'); x.lineWidth = 1;
+  x.fillRect(X, Y, W, H); x.strokeRect(X + .5, Y + .5, W - 1, H - 1);
+  x.lineCap = 'round'; x.lineJoin = 'round';
+  x.strokeStyle = cssv('--muted'); x.lineWidth = 3; x.beginPath(); P.pts.forEach((p, i) => i ? x.lineTo(mx(p), my(p)) : x.moveTo(mx(p), my(p))); x.stroke();
+  x.strokeStyle = cssv('--accent'); // bends in colour
+  for (const c of TRACK.corners) { x.beginPath(); P.pts.filter(p => p[2] >= c.at && p[2] <= c.at + c.len).forEach((p, i) => i ? x.lineTo(mx(p), my(p)) : x.moveTo(mx(p), my(p))); x.stroke(); }
+  const at = P.pts[Math.min(P.pts.length - 1, Math.round(px / 10))];
+  x.fillStyle = st.color; x.strokeStyle = cssv('--cv-ink'); x.lineWidth = 1.5; x.beginPath(); x.arc(mx(at), my(at), 4.5, 0, 7); x.fill(); x.stroke();
+  x.fillStyle = cssv('--muted'); x.font = '11px Barlow,sans-serif'; x.textAlign = 'center'; x.fillText('map', X + W / 2, Y + 13); x.textAlign = 'left';
+  x.restore();
+}
+
+/* roadside furniture in the road's frame: 14 px per metre, car at X = 0 */
+function drawBendMarkers(x, px) {
+  const M = 14;
+  TRACK.corners.forEach((k, i) => {
+    // red and white kerb along the far edge of the bend
+    for (let d = Math.max(k.at, px - 40); d < Math.min(k.at + k.len, px + 75); d += 2) {
+      const X = (d - px) * M; x.fillStyle = Math.floor(d / 2) % 2 ? '#d33a2c' : '#f4f6f7'; x.fillRect(X, -2, M * 2, 6);
+    }
+    // chevron boards: they point the way the road turns
+    for (let d = k.at; d <= k.at + k.len; d += 10) {
+      const X = (d - px) * M; if (X < -520 || X > 1000) continue;
+      x.fillStyle = '#59656f'; x.fillRect(X - 1.5, -30, 3, 28);
+      x.fillStyle = '#f4f6f7'; x.fillRect(X - 10, -50, 20, 22);
+      x.strokeStyle = '#d33a2c'; x.lineWidth = 3.5; x.beginPath();
+      const s = k.dir === 'right' ? 1 : -1; x.moveTo(X - 4 * s, -46); x.lineTo(X + 4 * s, -39); x.lineTo(X - 4 * s, -32); x.stroke();
+    }
+    // warning sign before the bend
+    const d0 = k.at - 70, X = (d0 - px) * M;
+    if (X > -520 && X < 1000) {
+      x.fillStyle = '#59656f'; x.fillRect(X - 2, -44, 4, 42);
+      x.save(); x.translate(X, -62); x.rotate(Math.PI / 4); x.fillStyle = '#f2c230'; x.strokeStyle = '#14212b'; x.lineWidth = 2; x.fillRect(-15, -15, 30, 30); x.strokeRect(-15, -15, 30, 30); x.restore();
+      x.fillStyle = '#14212b'; x.font = '700 12px Barlow,sans-serif'; x.textAlign = 'center'; x.fillText('R' + k.radius, X, -58);
+      x.fillText(k.dir === 'right' ? '\u21b1' : '\u21b0', X, -46); x.textAlign = 'left';
+    }
+  });
+}
+
 export function drawDrive() {
   const x = xd, a = st.info, c = spec(), s = app.sim, v = s ? s.v : 0, px = s ? s.x : 0;
   const gr = trackGrade(px), tilt = Math.atan(gr) * 2.4;
@@ -34,17 +89,18 @@ export function drawDrive() {
   x.fillStyle = sky; x.fillRect(0, 0, 760, 300);
   // far hills
   x.fillStyle = cssv('--cv-grid'); x.globalAlpha = .9; x.beginPath(); x.moveTo(0, 300);
-  const off = px * 0.6; for (let i = 0; i <= 760; i += 10) { const wx = i + off; x.lineTo(i, 170 - trackH(wx * 0.9 + 300) * 1.1 - 18 * Math.sin(wx / 90)); } x.lineTo(760, 300); x.fill(); x.globalAlpha = 1;
+  const pan = headingAt(px) * 260, off = px * 0.6 + pan; for (let i = 0; i <= 760; i += 10) { const wx = i + off; x.lineTo(i, 170 - trackH(wx * 0.9 + 300) * 1.1 - 18 * Math.sin(wx / 90)); } x.lineTo(760, 300); x.fill(); x.globalAlpha = 1;
   // air streaks
   if (v > 2) {
     x.strokeStyle = cssv('--accent'); x.globalAlpha = .35; x.lineWidth = 1.5;
-    for (let i = 0; i < 14; i++) { const y = 95 + (i * 37 % 130), len = 18 + v * 1.8, X = 760 - ((s.air * 14 + i * 131) % 900) + 40; x.beginPath(); x.moveTo(X, y); x.lineTo(X + len, y); x.stroke(); }
+    for (let i = 0; i < 14; i++) { const y = 95 + (i * 37 % 130), len = 18 + v * 1.8, X = 760 - ((s.air * 14 + i * 131) % 900) + 40, slant = s.corner >= 0 ? (TRACK.corners[s.corner].dir === 'right' ? 1 : -1) * s.alat * 2.2 : 0; x.beginPath(); x.moveTo(X, y); x.lineTo(X + len, y + slant); x.stroke(); }
     x.globalAlpha = 1;
   }
   x.save(); x.translate(300, 240); x.rotate(-tilt);
   x.fillStyle = '#46525c'; x.fillRect(-500, 0, 1500, 70);
   x.fillStyle = '#5d6a75'; x.fillRect(-500, 0, 1500, 3);
   x.fillStyle = '#e8eef2'; const ph = (px * 14) % 90; for (let X = -500 - ph; X < 1000; X += 90)x.fillRect(X, 28, 44, 4);
+  drawBendMarkers(x, px);
   const sc = 46, Ox = -a.L * sc * 0.5, bodyBottom = -0.2 * sc;
   const ended = s && s.done ? s.out.kind : '';
   if (ended === 'rolled' || ended === 'spun') { // on its roof, or knocked sideways
@@ -55,12 +111,23 @@ export function drawDrive() {
   x.fillStyle = st.color; x.fill(); x.lineWidth = 1.8; x.lineJoin = 'round'; x.strokeStyle = 'rgba(10,20,28,.8)'; x.stroke();
   const ang = s ? s.wheelAng : 0;
   for (const f of [0.22, 0.78]) drawWheel(x, Ox + f * a.L * sc, -c.r * sc, c.r * sc, ang);
+  if (s && !s.done && s.gripUse > 0.97) { // tyres at the limit: smoke
+    x.fillStyle = 'rgba(200,205,210,.55)';
+    for (let i = 0; i < 6; i++) { const t = (s.t * 7 + i * 0.37) % 1; x.beginPath(); x.arc(Ox + 0.22 * a.L * sc - t * 60 - 4, -c.r * sc * 0.4 - t * 18, 5 + t * 12, 0, 7); x.fill(); }
+  }
   if (s && s.mode === 'brake') { x.fillStyle = 'rgba(255,70,40,.9)'; x.beginPath(); x.arc(Ox + 0.78 * a.L * sc, -c.r * sc, c.r * sc * 0.35, 0, 7); x.fill(); }
   x.restore();
   x.fillStyle = cssv('--cv-ink'); x.font = '600 14px Barlow,sans-serif';
   const label = { drive: 'power on', regen: 'regenerative braking', brake: 'friction brakes', coast: 'coasting' }[s ? s.mode : 'coast'];
   if (s && !s.done) x.fillText(label, 14, 24);
   drawRearView(x, s, c, a);
+  drawMap(x, px);
+  const next = TRACK.corners.findIndex(k => k.at > px && k.at - px < 160);
+  if (s && !s.done && s.corner < 0 && next >= 0) {
+    const k = TRACK.corners[next];
+    x.fillStyle = cssv('--warn');
+    x.fillText('bend ' + (next + 1) + ' ahead in ' + Math.round(k.at - px) + ' m: ' + k.radius + ' m radius, turning ' + k.dir + '. Driver aims for ' + Math.round(cornerSpeed(c, k.radius, s.drv) * 3.6) + ' km/h', 14, 44);
+  }
   if (s && !s.done && s.corner >= 0) {
     const k = TRACK.corners[s.corner];
     x.fillStyle = s.gripUse > 0.9 ? cssv('--warn') : cssv('--accent');

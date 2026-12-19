@@ -6,6 +6,9 @@ import { clamp, sm } from './util.js';
 export const trackH = x => TRACK.hillHeight * sm(clamp((x - TRACK.climbStart) / TRACK.rampLength, 0, 1)) - TRACK.hillHeight * sm(clamp((x - TRACK.descentStart) / TRACK.rampLength, 0, 1));
 export const trackGrade = x => (trackH(x + 2) - trackH(x - 2)) / 4;
 
+/* which way the road points at distance d, in radians (0 at the start; right bends add, left bends subtract) */
+export const headingAt = d => TRACK.corners.reduce((h, k) => h + (k.dir === 'right' ? 1 : -1) * clamp(d - k.at, 0, k.len) / k.radius, 0);
+
 /* index of the corner at distance x, or -1 on a straight */
 export const cornerAt = x => TRACK.corners.findIndex(k => x >= k.at && x < k.at + k.len);
 
