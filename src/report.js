@@ -68,7 +68,7 @@ export const NOTE_RULES = [
   // B13a (chassis): where the weight sits
   (o, c) => o.kind === 'spun' && c.balance === 'tail-heavy' ? 'Your tail-heavy car spun at ' + theCorner(o.corner) + ': the back tyres gave up first (oversteer). Try a calmer driver or move the engine forward.'
     : o.kind !== 'spun' && o.slides > 0 && c.balance === 'nose-heavy' ? 'Your nose-heavy car ran wide at ' + theCorner(o.slideAt) + ': the front tyres gave up first (understeer). Slow, but safe: it scrubs off speed instead of spinning.' : null,
-  (o, c) => MOUNT[c.mount].drive === 'rear' && c.wf <= CHASSIS.launchNoteWf ? 'Rear-wheel drive with the weight at the back: great launch, 0\u2013100 in ' + c.t100.toFixed(1) + ' s. Speeding up shifts weight onto the back wheels, right where the push is.' : null,
+  (o, c) => o.kind === 'stopped' && MOUNT[c.mount].drive === 'rear' && c.wf <= CHASSIS.launchNoteWf ? 'Rear-wheel drive with the weight at the back: great launch, 0\u2013100 in ' + c.t100.toFixed(1) + ' s. Speeding up shifts weight onto the back wheels, right where the push is.' : null,
   (o, c) => c.aTip < c.aLat && o.kind !== 'rolled' ? 'Watch out: this car tips over (' + g(c.aTip) + ') before its tyres slide (' + g(c.aLat) + '). Top-heavy cars need a careful driver.' : null,
   (o, c, drv) => drv.boldness < NOTES.timid && o.kind === 'stopped' ? 'Timid driver: very safe, but slow through the bends.' : null,
   (o, c, drv) => drv.skill < NOTES.learner && o.kind === 'stopped' ? 'Learner driver: reacts late and guesses the grip, so the bends get close to the limit.' : null,
