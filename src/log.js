@@ -8,6 +8,7 @@ import { reportCard } from './grades.js';
 import { awardBadges } from './shelf.js'; // B11 badges
 import { challengeResult } from './challengeview.js'; // B17 challenges
 import { LOG } from './tuning.js';
+import { mountWhatIf } from './whatif.js'; // B14 what-if
 
 /* the change since the last run, small, green when better (lower), orange when worse. Nothing if it rounds to zero. */
 const delta = (now, was, d) => {
@@ -35,6 +36,7 @@ export function logRun(s) {
   const prevBest = st.best, newBest = o.trial && o.kind === 'stopped' && (prevBest === null || o.finishT < prevBest);
   if (newBest) st.best = o.finishT;
   showReport(s, { best: st.best, newBest, prevBest, prev: st.log[st.log.length - 2] ?? null, prevN: st.log.length - 1 });
+  mountWhatIf(s); // B14 what-if
   $('#result .grid')?.insertAdjacentHTML('beforebegin', cardHtml(o.card));
   $('#result .res')?.insertAdjacentHTML('afterbegin', awardBadges(s)); // B11: "New badge!" above the card
   $('#result .res')?.insertAdjacentHTML('afterbegin', challengeResult(s)); // B17 challenges: the result card at the top, above the badges

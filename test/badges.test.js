@@ -32,8 +32,9 @@ test('badges: Cheap and fast (sedan, 2.0 L small turbo, grippy, sport springs, s
   assert.ok(checkBadges(record({ body: 'sedan', sys: 'gas', power, tire: 'grip', susp: 'sport', wheel: 's' })).includes('cheapFast'));
 });
 
-test('badges: Luxury liner, a truck with a big V8 hybrid and comfort springs, costs $150,000 or more and rides like a sofa', () => {
-  const power = { type: 'hybrid', fuel: 'gasoline', L: 6.5, layout: 'v8', asp: 'na', tune: 'sport', gearbox: 'auto8', motorKW: 100, battKWh: 5 };
+// B20: real-market prices made sport engines cheaper, so the big V8 truck no longer reaches $150,000; a twin-turbo V12, like a Rolls-Royce SUV, does
+test('badges: Luxury liner, a truck with a twin-turbo V12 hybrid and comfort springs, costs $150,000 or more and rides like a sofa', () => {
+  const power = { type: 'hybrid', fuel: 'gasoline', L: 6.5, layout: 'v12', asp: 'twin', tune: 'sport', gearbox: 'auto8', motorKW: 100, battKWh: 5 };
   assert.ok(checkBadges(record({ body: 'truck', sys: 'hyb', susp: 'soft', power })).includes('luxury'));
 });
 
