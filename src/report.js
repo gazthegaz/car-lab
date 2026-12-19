@@ -309,6 +309,7 @@ export function showReport(s, { best, newBest, prevBest, prev = null, prevN = 0 
     effScale(o, lab) + '<p class="note details">' + details(o, c) + '.</p>' +
     '<h3 style="font-size:20px;margin-bottom:2px">Where the energy went</h3>' + // B15 compare: energyBars takes a list of runs
       energyBars([[o, 'this run'], ...(prev ? [[prev, 'run ' + prevN]] : [])], prev && o.trial && !prev.trial ? ' when flat out' : ' since run ' + prevN) +
+    '<div class="whatif-slot"></div>' + // B14 what-if: mountWhatIf (whatif.js) fills it
     '<h3 style="font-size:20px;margin-bottom:2px">Test driver notes</h3><ul>' + notes(o, c, s.drv).map(n => '<li>' + n + '</li>').join('') + '</ul></div>';
   fitReport($('#result')); watchFit();
 }
