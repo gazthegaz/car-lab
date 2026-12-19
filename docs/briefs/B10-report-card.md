@@ -9,7 +9,7 @@
 
 ## Why
 
-The result report is a wall of numbers. Kids understand grades. After each run they should see at a glance what their car is good and bad at, why, and what the next grade up needs. A personality name ("Supercar", "Prius type", "Tank") makes the pattern of grades stick and gives them something to aim for.
+The result report is a wall of numbers. Kids understand grades. After each run they should see at a glance what their car is good and bad at, why, and what the next grade up needs. A personality name ("Supercar", "Eco commuter", "Tank") makes the pattern of grades stick and gives them something to aim for.
 
 ## Scope
 
@@ -42,7 +42,7 @@ The result report is a wall of numbers. Kids understand grades. After each run t
    | Go-kart | `c.m < 1200`, Handling ≥ B, Comfort ≤ D | "Light, sharp and every bump hurts." |
    | Muscle car | Speed ≥ B and Efficiency F | "Fast in a straight line, and very thirsty." |
    | Hot hatch | Speed ≥ B and Cost ≥ B | "Quick, and you can afford it." |
-   | Prius type | Efficiency A and Speed ≤ C | "Sips energy. Nobody's in a hurry." |
+   | Eco commuter | Efficiency A and Speed ≤ C | "Sips energy. Nobody's in a hurry." |
    | Tank | `c.m ≥ 2000` and Speed ≤ D | "Huge and heavy. It gets there… eventually." |
    | Limousine | Comfort A and Cost ≤ D | "Smooth, quiet and very expensive." |
    | Sofa on wheels | Comfort A | "Soft and comfy, like a sofa." |
@@ -92,7 +92,7 @@ Measured on today's `main` (driver 85 %, skill 80 %); the tests check these:
 | Gasoline quick pick | C | C | F 994 | D | A | C | B | C (2.00) | Gas guzzler |
 | Teardrop, high-strength steel, grippy, comfort | B 107 s | B | B 222 | B | A | A | B | **A** (3.29) | Hot hatch |
 | Wedge, all carbon, grippy, race | A 98.7 s | A | C | B | A | C | D $64k | B | Supercar |
-| Teardrop, all carbon, hard tyres, large wheels | D | D | A 158 | A | B | C | D | C | Prius type |
+| Teardrop, all carbon, hard tyres, large wheels | D | D | A 158 | A | B | C | D | C | Eco commuter |
 | Truck, gasoline, comfort, hard tyres | F 151.6 s | F 0.52 g | F | F | B | B | B | **D** (1.29) | Tank |
 | Truck, gas, comfort, hard, drum, boldness 120 %, skill 0 | F (spun) | F | F | F | F | B | B | **F** (0.86) | Crash-test dummy |
 | Brick quick pick | C | C | D | D | A | B | B | C | Barn door |
@@ -116,5 +116,5 @@ Measured on today's `main` (driver 85 %, skill 80 %); the tests check these:
 - **Grade the build or the kid's run?** Default: the build, from the two hidden standard tests, so a 30 km/h cruise can't fake an A for efficiency. The kid's driver sliders do count (driving is part of the car's story), and the kid's own failed run caps the overall.
 - **Gasoline always fails Efficiency.** That is the honest lesson (about 74 % leaves as heat). Default: keep it; the F line names the reason. Hybrids reach D.
 - **Is Safety too generous?** The default gets A, because it has good brakes and stays flat. Default: keep it; Safety is for spotting tippy, weak-braked or sliding builds.
-- **"Prius type" is a real model name.** Default: keep it, as the author used it; rename to "Eco commuter" if the author prefers.
+- **Personality name:** decided by the author (2026-12-19): "Eco commuter", not a real model name. Gasoline cars getting an honest F for Efficiency is also approved.
 - **Should the card show on the summary too?** Default: no, the result report only. B11 shows badges on the front page.

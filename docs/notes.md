@@ -52,6 +52,7 @@ Builds Car Lab for their kids, and maybe later other kids, as edutainment about 
 - **Loves real car culture** (2026-12-19): a twin-turbo inline 6, a big NA V8, a carbon "200k" supercar, F1's hybrid eras.
 - **Failure is fun** (2026-12-18): "it's ok if people are able to configure vehicles to extremes that fail".
 - **Wants to share it eventually** (2026-12-18): a public repo plus Pages. Discuss first.
+- **Launch freely after the split** (2026-12-19): "once the split is done you have my approval to run as many briefs as you want." Machine cost is nil (2 s tests, no build). Limits are tokens and merge order.
 - **Use subagents to go faster, but don't overengineer the docs** (2026-12-19): "I don't want to waste a million tokens on book keeping".
 
 ## Merged briefs
@@ -59,3 +60,4 @@ Builds Car Lab for their kids, and maybe later other kids, as edutainment about 
 (One line each: brief, date, commit.)
 
 - B01 (the engine builder), 2026-12-19, aecab7e. The review found an empty-tank hybrid energy leak and a missing hybrid C-rate; fixes are in B01c (hybrid fixes). Later: the spec-sheet 0–100 includes gear changes but the track one doesn't; a hybrid's "estimated range" mixes its two stores.
+- B01c (hybrid fixes), 2026-12-19, ebd42f6. Hybrid battery C-rate 320. Later: the spec sheet doesn't show the C-rate cap on power and 0–100 for tiny-battery hybrids.

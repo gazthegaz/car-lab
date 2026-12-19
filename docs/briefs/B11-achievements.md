@@ -22,7 +22,7 @@ The author (2026-12-19): badges on the front page for benchmarks like efficiency
    |---|---|---|---|
    | `cheapFast` | Cheap and fast | `ok(trial)`, `trial.finishT ≤ 106` s, `c.cost ≤ 28,000` | Wedge, gasoline, grippy, race, small wheels: 104.9 s, $26.8k |
    | `cheapEco` | Cheap and efficient | `ok(cruise)`, `cruise.whkm ≤ 180`, `c.cost ≤ 25,000` | Teardrop, EV 25 %, hard tyres, small wheels, drums, comfort: 176 Wh/km, $23.4k |
-   | `luxury` | Luxury liner | `c.cost ≥ 120,000`, Comfort A, `ok(cruise)` and `ok(trial)` | Truck, hydrogen 100 %, all carbon, comfort: $123k |
+   | `luxury` | Luxury liner | `c.cost ≥ 150,000`, Comfort A, `ok(cruise)` and `ok(trial)` | Truck, hydrogen 100 %, all carbon, comfort: $123k |
    | `feather` | Featherweight | `c.m < 900` kg and `ok(trial)` | Wedge, EV 25 %, all carbon, small wheels: 812 kg |
    | `goat` | Mountain goat | `ok(trial)`, `trial.finishT ≤ 105`, `trial.climbWh ≤ 470` | Teardrop, EV 50 %, all carbon, grippy, race: 97.4 s, 463 Wh |
    | `daily` | Daily driver | Comfort A, Efficiency ≥ B, Range ≥ B, Cost ≥ B | Teardrop, aluminium frame and panels, comfort |
@@ -90,7 +90,7 @@ The author (2026-12-19): badges on the front page for benchmarks like efficiency
 ## Questions
 
 - **Should badges come from the standard tests or only the kid's own run?** Default: the standard tests (B10's), so a cruise run can earn a time-trial badge if the car is fast enough. The banner says which test it came from ("on the time trial").
-- **Luxury liner at $120k?** Today's priciest builds reach about $123k, so it is hard but reachable. Default: $120k now; after B01 (the engine builder) a carbon V8 or V12 reaches $150–250k, so raise it to $150k then and recheck that a comfort-A build exists (B01's engine smoothness feeds B10's comfort).
+- **Luxury liner at $150k** (the author, 2026-12-19; B01 is merged). Check that a comfort-A build exists, with a carbon V8 or V12. Old note: **Luxury liner at $120k?** Today's priciest builds reach about $123k, so it is hard but reachable. Default: $120k now; after B01 (the engine builder) a carbon V8 or V12 reaches $150–250k, so raise it to $150k then and recheck that a comfort-A build exists (B01's engine smoothness feeds B10's comfort).
 - **Show the priciest luxury car ever built?** Default: yes, cheaply: the Luxury liner chip's saved `car` line shows its price. No separate record table.
 - **Do badges need the driver at defaults?** Default: no. Driver sliders count (Speed demon and Glass cannon need a bold driver), because driving is part of the challenge.
 - **Shelf on the Body page or in the summary?** Default: the Body page, as the author asked for the front page. The summary stays focused on the car's numbers.

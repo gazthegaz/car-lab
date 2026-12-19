@@ -1,6 +1,6 @@
 // Physics core: track, car spec and the time-stepped simulation.
 // Pure: no DOM, safe to test in Node.
-import { MATERIAL, COST, G, RHO, KWH, STOP_X, TRACK, MASS, ROLLING, GRIP, BRAKE_HEAT, DRIVER, CORNER, SYS, WHEEL, TIRE, BRAKE, SUSP, EV } from './tuning.js';
+import { MATERIAL, COST, G, RHO, KWH, STOP_X, TRACK, MASS, ROLLING, GRIP, BRAKE_HEAT, DRIVER, CORNER, SYS, WHEEL, TIRE, BRAKE, SUSP, EV, HYBRID, SIM } from './tuning.js';
 import { powerPicks, powerUnit, powerName } from './build.js';
 import { clamp, sm } from './util.js';
 
@@ -24,9 +24,6 @@ export function cornerGrip({ mu, m, hcg, k }) {
 /* Sideways push (m/s²) at which the car tips onto two wheels. hcg: centre of mass height (m),
    k: suspension weight-transfer factor (softer leans more). */
 export const tipLimit = ({ hcg, k }) => G * (CORNER.trackWidth / 2) / hcg * (1 - k * CORNER.rollTip);
-
-/* a hybrid battery with less than this many joules left counts as empty */
-const BATT_EMPTY = 1e-6;
 
 export const DEFAULT_DRIVER = { boldness: DRIVER.boldness, skill: 1 };
 
@@ -109,7 +106,17 @@ export class Sim {
     this.cornerV = TRACK.corners.map(() => Infinity);
     // a hybrid's battery (J), the work the engine and the motor did at the wheels (J), and when the battery ran flat
     this.B = c.mot ? c.mot.B0 : 0; this.We = 0; this.Wm = 0; this.flats = 0; this.flatX = null; this.wasFlat = false; this.t100 = null;
+    // a hybrid's motor can't be stronger than its battery can feed (HYBRID.cRate), W
+    this.motP = c.mot ? Math.min(c.mot.P, c.mot.kWh * HYBRID.cRate * 1000) : 0;
+    this.accUsed = 0; // energy the pumps, fans and computers really got, J
   }
+  /* the engine's push at speed v, N: its own force and power limits (a hybrid's engine is the total minus the motor) */
+  enginePush(v) {
+    const c = this.c, M = c.mot, b = boost(c, v);
+    return M ? pushOf(c.Pmax - M.P, c.Fmax - M.F, c.Plow - M.P, c.Flow - M.F, b, v) : pushOf(c.Pmax, c.Fmax, c.Plow, c.Flow, b, v);
+  }
+  /* a hybrid's motor push at speed v, N, limited by what its battery can feed */
+  motorPush(v) { return Math.min(this.c.mot.F, this.motP / Math.max(v, 2)); }
   step(dt) {
     const c = this.c, v = this.v, gr = trackGrade(this.x), th = Math.atan(gr), sn = Math.sin(th), cs_ = Math.cos(th);
     const Fdrag = 0.5 * RHO * c.Cd * c.A * v * v, Froll = v > 0.02 ? c.Crr * c.m * G * cs_ : 0, Fgrade = c.m * G * sn;
@@ -135,33 +142,49 @@ export class Sim {
     const aReq = v * v / (2 * Math.max(dist + late - DRIVER.panicMargin, 0.5));
     if (v > 0.5 && aReq > DRIVER.panicAt * bnow) aCmd = -Math.min(c.bdec * DRIVER.brakeUse, aReq * DRIVER.panicGain + DRIVER.panicExtra);
     let Fneed = c.m * aCmd + Fdrag + Froll + Fscrub + Fgrade;
-    let Fd = 0, Freg = 0, Ffric = 0;
+    // accessories run first: from the fuel tank (or main battery), then from a hybrid's own battery
+    const accJ = c.acc * dt, accFuel = Math.min(accJ, Math.max(this.E, 0)), accBatt = c.mot ? Math.min(accJ - accFuel, Math.max(this.B, 0)) : 0;
+    const Eleft = this.E - accFuel, Bleft = this.B - accBatt;
+    const fuel = Eleft > SIM.storeEmpty, batt = !!c.mot && Bleft > SIM.storeEmpty;
+    let Fd = 0, Fe = 0, Fm = 0, Freg = 0, Ffric = 0;
     if (Fneed > 0) {
       // turbo lag, an empty tank or battery, and the tyres (all-wheel drive can use more of their grip)
-      const av = Math.min(pushAt(c, v, this.E > 0, !!c.mot && this.B > BATT_EMPTY), c.mu * c.drive * c.m * G * cs_);
-      Fd = Math.min(Fneed, av);
+      const FeMax = fuel ? this.enginePush(v) : 0, FmMax = batt ? this.motorPush(v) : 0;
+      Fd = Math.min(Fneed, FeMax + FmMax, c.mu * c.drive * c.m * G * cs_);
+      // a hybrid's motor works first, from its battery; the engine does the rest
+      Fm = Math.min(Fd, FmMax); Fe = Fd - Fm;
     } else {
       const need = -Fneed;
       const grip = c.mu * c.drive * c.m * G * cs_;
       // a hybrid with its own battery regens through its motor, into that battery
-      if (c.mot) { if (v > 1 && this.B < c.mot.B0) Freg = Math.min(need, c.mot.P * GRIP.regenPower / Math.max(v, 2), grip); }
+      if (c.mot) { if (v > 1 && this.B < c.mot.B0) Freg = Math.min(need, this.motP * GRIP.regenPower / Math.max(v, 2), grip); }
       else if (c.regen > 0 && v > 1 && this.E < c.E0) Freg = Math.min(need, c.Pmax * GRIP.regenPower / Math.max(v, 2), grip);
       Ffric = Math.min(need - Freg, c.bdec * c.m * this.fade);
     }
-    const Fnet = Fd - Fdrag - Froll - Fscrub - Fgrade - Freg - Ffric;
-    let vn = Math.max(0, v + Fnet / c.m * dt);
-    if (v === 0 && Fnet < 0) vn = 0;
-    const dx = vn * dt, vm = 0.5 * (v + vn);
+    const move = F => { // new speed and average speed this step for a drive push F
+      const vn = Math.max(0, v + (F - Fdrag - Froll - Fscrub - Fgrade - Freg - Ffric) / c.m * dt);
+      return [vn, 0.5 * (v + vn)];
+    };
+    let [vn, vm] = move(Fd);
+    // Can the stores pay for this push? If the battery runs out this step, the engine may take over,
+    // but only up to its own limits and only while there's fuel. Less push means less speed, so the
+    // smaller bill always fits.
+    if (Fd > 0 && vm > 0) {
+      if (c.mot && Fm > 0) {
+        const FmPay = Math.max(Bleft, 0) * c.mot.eff / (vm * dt);
+        if (Fm > FmPay) { const FeMax = fuel ? this.enginePush(v) : 0; Fe = Math.min(Fe + Fm - FmPay, FeMax); Fm = FmPay; }
+      }
+      Fe = Math.min(Fe, Math.max(Eleft, 0) * c.eff / (vm * dt));
+      if (Fe + Fm < Fd) { Fd = Fe + Fm; [vn, vm] = move(Fd); }
+    }
+    const dx = vn * dt;
     if (this.t100 === null && vn >= 100 / 3.6) this.t100 = this.t + dt * (100 / 3.6 - v) / Math.max(vn - v, 1e-9);
     if (this.finishT === null && this.x + dx >= TRACK.finish) this.finishT = this.t + dt * (TRACK.finish - this.x) / Math.max(dx, 1e-9);
     this.x += dx; this.v = vn; this.t += dt;
-    const Pw = Fd * vm; this.P = Pw;
-    // a hybrid's motor works first, from its battery, up to the motor's power; the engine does the rest
-    let Pm = 0;
-    if (c.mot && this.B > BATT_EMPTY && Fd > 0) Pm = Math.min(Math.min(Fd, motorPush(c, v)) * vm, this.B * c.mot.eff / dt);
-    const Pe = Pw - Pm; this.We += Pe * dt; this.Wm += Pm * dt;
-    if (c.mot) this.B -= Pm / c.mot.eff * dt;
-    this.E -= (Pe / c.eff * dt) + c.acc * dt;
+    const Pm = Fm * vm, Pe = Fe * vm; this.P = Pm + Pe;
+    this.We += Pe * dt; this.Wm += Pm * dt; this.accUsed += accFuel + accBatt;
+    if (c.mot) this.B = Math.max(0, Bleft - Pm / c.mot.eff * dt);
+    this.E = Math.max(0, Eleft - Pe / c.eff * dt);
     this.drag += Fdrag * vm * dt; this.roll += Froll * vm * dt; this.scrub += Fscrub * vm * dt;
     this.corner = ci; this.alat = alat; this.gripUse = use; this.maxUse = Math.max(this.maxUse, use);
     if (ci >= 0) { this.cornerV[ci] = Math.min(this.cornerV[ci], vn); this.lastCorner = ci; }
@@ -171,7 +194,7 @@ export class Sim {
     const rm = Freg * vm * dt; this.regenMech += rm; const rg = rm * c.regen; this.regenGain += rg;
     if (c.mot) {
       this.B = Math.min(c.mot.B0, this.B + rg);
-      const flat = this.B <= BATT_EMPTY;
+      const flat = this.B <= SIM.storeEmpty;
       if (flat && !this.wasFlat) { this.flats++; if (this.flatX === null) this.flatX = this.x; }
       this.wasFlat = flat;
     } else this.E = Math.min(c.E0, this.E + rg);
@@ -183,7 +206,7 @@ export class Sim {
     if (use > CORNER.spinAt) { this.finish('spun', vn); return; }
     if (this.x >= STOP_X) { this.x = STOP_X; this.finish(vn > 0.8 ? 'crash' : 'stopped', vn); return; }
     if (this.t > 20 && vn < 0.1 && this.x > STOP_X - 40) { this.finish('stopped', 0); return; }
-    if (this.E <= 0 && vn < 0.1) { this.slow += dt; if (this.slow > 2) { this.finish('empty', 0); return; } }
+    if (this.E <= SIM.storeEmpty && (!c.mot || this.B <= SIM.storeEmpty) && vn < 0.1) { this.slow += dt; if (this.slow > 2) { this.finish('empty', 0); return; } }
     else if (vn < 0.25 && this.t > 6 && this.x < STOP_X - 40) { this.slow += dt; if (this.slow > 12) { this.finish('stuck', 0); return; } }
     else this.slow = 0;
     if (this.t > 1500) this.finish('slow', 0);

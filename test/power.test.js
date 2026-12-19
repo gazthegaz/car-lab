@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { drive, makeSpec, relErr } from './helpers.js';
-import { SYS, POWER_PRESETS, LAYOUT, ENGINE } from '../src/tuning.js';
+import { drive, makeSpec, relErr, DT } from './helpers.js';
+import { SYS, POWER_PRESETS, LAYOUT, ENGINE, HYBRID, KWH } from '../src/tuning.js';
 import { zeroTo100 } from '../src/sim.js';
 import { layoutFits, snapLayout } from '../src/spec/power.js';
 
@@ -86,6 +86,49 @@ test('a 350 kW motor on a 1 kWh battery runs it flat, then the engine does the w
 
 test('a small motor on a big battery never runs it flat', () => {
   assert.equal(drive(hybrid(20, 10)).out.flats, 0);
+});
+
+test('a hybrid whose tank runs dry keeps the books: no fuel below empty, the battery takes over', () => {
+  // the review's build: a thirsty race V12 with a tiny tank and a big battery
+  const o = { body: 'truck', size: 25, trial: true, sys: 'hyb', power: { type: 'hybrid', fuel: 'gasoline', L: 6.5, layout: 'v12', asp: 'twin', tune: 'race', gearbox: 'auto8', motorKW: 10, battKWh: 20 } };
+  let minE = Infinity;
+  const { out, sim, spec, W } = drive(o, { onStep(s) { minE = Math.min(minE, s.E); } });
+  assert.ok(minE >= 0, `fuel went to ${minE} J`);
+  assert.ok(relErr(out.fuel, spec.E0) < 1e-9, 'the tank ran dry');
+  assert.ok(relErr(W, sim.We + sim.Wm) < 1e-9);
+  assert.ok(relErr(sim.accUsed, spec.acc * out.t) < 1e-6, 'the battery kept the pumps and computers running');
+  const drivetrain = sim.We * (1 / spec.eff - 1) + sim.Wm * (1 / spec.mot.eff - 1) + spec.acc * out.t + (sim.regenMech - out.regen);
+  assert.ok(relErr(out.loss, drivetrain) < 1e-4, `loss ${out.loss} vs drivetrain ${drivetrain}`);
+});
+
+test('a hybrid with both its tank and its battery empty runs out', () => {
+  const o = hybrid(100, 0.5), spec = makeSpec(o);
+  spec.E0 = 0.02 * KWH; spec.mot = { ...spec.mot, B0: 0.01 * KWH }; // 20 Wh of fuel, 10 Wh of battery
+  const { out, sim } = drive(o, { spec });
+  assert.equal(out.kind, 'empty');
+  assert.ok(sim.E >= 0 && sim.B >= 0);
+});
+
+test('a small battery limits a big motor (its C-rate)', () => {
+  const o = { ...hybrid(400, 0.5), trial: true };
+  const capW = 0.5 * HYBRID.cRate * 1000;
+  let last = 0, top = 0;
+  const { sim } = drive(o, { onStep(s) { top = Math.max(top, (s.Wm - last) / DT); last = s.Wm; } });
+  assert.equal(sim.motP, capW);
+  // (within 1 %: the push is set at the start of each step, and the car speeds up a little during it)
+  assert.ok(top > 0.9 * capW && top <= 1.01 * capW, `motor gave ${top} W, battery can feed ${capW} W`);
+});
+
+test('the F1-style presets keep their full motor power (their batteries are built to empty fast)', () => {
+  for (const pre of ['f1_2014', 'f1_2026']) {
+    const spec = makeSpec(custom('hyb', P[pre].power));
+    assert.ok(spec.mot.kWh * HYBRID.cRate * 1000 >= spec.mot.P, pre);
+  }
+});
+
+test('the quick picks drive exactly as before the hybrid fixes', () => {
+  const old = { ev: 115.15335895201964, gas: 117.4090353886359, hyb: 117.02440318942405, h2: 114.55333429387343 };
+  for (const [sys, t] of Object.entries(old)) assert.ok(Math.abs(drive({ sys, trial: true }).out.finishT - t) < 1e-6, sys);
 });
 
 /* ---------- engine layouts ---------- */
