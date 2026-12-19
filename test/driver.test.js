@@ -3,15 +3,16 @@ import assert from 'node:assert/strict';
 import { drive, makeSpec } from './helpers.js';
 import { SUSP } from '../src/tuning.js';
 import { tipLimit, cornerSpeed } from '../src/sim.js';
+import { suspension } from '../src/spec/suspension.js';
 
 /* ---------- tipping over ---------- */
 
 test('a higher centre of mass tips over sooner', () => {
-  assert.ok(tipLimit({ hcg: 0.9, k: 0.38 }) < tipLimit({ hcg: 0.6, k: 0.38 }));
+  assert.ok(tipLimit({ hcg: 0.9, kRoll: 0.38 }) < tipLimit({ hcg: 0.6, kRoll: 0.38 }));
 });
 
 test('stiffer suspension leans less, so it tips later', () => {
-  assert.ok(tipLimit({ hcg: 0.7, k: SUSP.soft.k }) < tipLimit({ hcg: 0.7, k: SUSP.race.k }));
+  assert.ok(tipLimit({ hcg: 0.7, kRoll: suspension(SUSP.soft).kRoll }) < tipLimit({ hcg: 0.7, kRoll: suspension(SUSP.race).kRoll }));
 });
 
 // the Tyres quick picks only: full slicks grip so hard that a sedan really would tip first (B04)

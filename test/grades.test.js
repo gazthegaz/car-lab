@@ -20,7 +20,7 @@ test('report card: the default car is a B Family car, with Speed C and Efficienc
 
 test('report card: every grade line shows its number', () => {
   const r = card(), t = r.tests;
-  const want = { speed: t.trial.finishT.toFixed(1), handling: '0.8', efficiency: String(Math.round(t.cruise.whkm)), range: String(Math.round(t.cruise.range)), comfort: '2 stars', cost: '$30,9' };
+  const want = { speed: t.trial.finishT.toFixed(1), handling: '0.8', efficiency: String(Math.round(t.cruise.whkm)), range: String(Math.round(t.cruise.range)), comfort: '3 of 5 stars', cost: '$30,9' };
   for (const [k, s] of Object.entries(want)) assert.ok(r.g[k].line.includes(s), r.g[k].line);
   assert.match(r.g.safety.line, /^Safety A: /);
 });

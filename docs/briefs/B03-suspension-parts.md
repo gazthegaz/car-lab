@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| Status | ready |
+| Status | in review |
 | Depends on | B01b (the code split: `src/spec/suspension.js`, note rules in `src/report.js`), B02a (`GROUPS` in `src/pages.js`) |
 | Check | npm test, Verify in the browser, **full review** (it adds a drag change at speed and splits grip from lean) |
 
@@ -171,3 +171,9 @@ Truck, gasoline, Sport tyres, pro driver at boldness 100 %: Race **rolls**, Spor
 - **Is 5-star comfort OK?** Default: yes, quick picks show 5 / 3 / 1 stars instead of 3 / 2 / 1. The order stays the same.
 - **Should the air car's lower height help grip too?** Default: no, drag only. Simpler to explain.
 - **Can a car be slammed with soft springs?** Default: yes. There are no bumps to scrape on, so it just gets the stars penalty.
+- **Implementer's choices (2026-12-19):**
+  - Customise groups live in `src/groups/suspension.js` (wave rule), not `src/pages.js`. Every Customise group, sliders and Air pressure too, uses `pickSuspPart`, so `st.suspC` is never written while null.
+  - Ride height is applied in `buildSpec` after all pieces (every mass item not named in `UNSPRUNG` in `tuning.js` drops by `spec.drop`), so extras added by later pieces move too. Stars are worked out there as well, from `spec.rideP`.
+  - An engine's smoothness (`powerRide`, in old 1–3 stars) counts as one bumpiness point per old star.
+  - Air suspension weighs +28 kg against Comfort (25 kg air kit + the thin bar copied from Sport); the +22 kg in Verify 4 is against Sport.
+  - The old "Race suspension keeps the car flat" note stays quiet for coilovers, which get their own harsh-ride note.
