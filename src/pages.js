@@ -72,7 +72,9 @@ export function groupDeltas(g, st, c, build = buildSpec) {
     if (!g.multi && isOn(g, st, k)) { out[k] = ''; continue; }
     const s = { ...st }; pickEntry(g, s, k);
     const d = build(s);
-    out[k] = fields.map((f, i) => { const t = DELTA[f] ? DELTA[f](c, d) : ''; return t ? '<i' + (i > 1 ? ' class="dx"' : '') + '>' + t + '</i>' : ''; }).filter(Boolean).join(' \u00b7 ');
+    // each part carries its own " · ", so hiding the extra fields on a phone leaves no stray dot
+    out[k] = fields.map((f, i) => [i, DELTA[f] ? DELTA[f](c, d) : '']).filter(([, t]) => t)
+      .map(([i, t], j) => '<i' + (i > 1 ? ' class="dx"' : '') + '>' + (j ? ' \u00b7 ' : '') + t + '</i>').join('');
   }
   return out;
 }

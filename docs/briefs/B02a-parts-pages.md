@@ -176,3 +176,13 @@ Nothing clickable may look like plain text, and nothing that isn't clickable may
 - **Do the delta labels clutter the cards?** Default: show them. Under 500 px show only the mass and price.
 - **The proposal's global "Show advanced parts" switch?** Default: none. The per-page Customise expander does the same job.
 - **Where should the wind tunnel go?** Default: page 9, in the Test run. The Aero page links to it ("See it in the wind tunnel →").
+
+**Implementer's choices (2026-12-19)**
+
+- **Where does `PRICE_ROWS` live?** Kept in `src/bin.js` (the README contract is unchanged) and exported for `src/summary.js`. Added `['aero', 'Aero parts']` for B05 (aero).
+- **Tables with no `hint` (wheels, tyres, brakes, suspension)?** Not added here: B03, B04 and B06 own those tables. They use `look: 'seg'` like the old bin.
+- **Group fields beyond the brief:** `label` (text or `(c, st) => text`) for a slider's row, and `out(c, st)` also shows under table groups (B05's downforce line).
+- **Sliders and deltas:** sliders show no delta labels. While a slider drags, only readouts update; letting go redraws the page.
+- **Tab strip at 1280 px:** the ten tabs don't quite fit beside the summary, so the Build and Test halves wrap onto two rows. Under 940 px it is one row that scrolls sideways.
+- **Bottom bar tap:** opens the summary with the full spec sheet already expanded.
+- **Run log and Things to try:** stay below every page, as today.

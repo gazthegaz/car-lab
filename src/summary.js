@@ -44,7 +44,7 @@ export function buildSummary() {
   pic = hi($('#sumPic'), SUMMARY.picW, SUMMARY.picH);
   mini = hi($('#sumMini'), SUMMARY.miniW, SUMMARY.miniH);
   const open = on => { el.classList.toggle('open', on); $('#sumBar').setAttribute('aria-expanded', on); document.body.classList.toggle('sheet-open', on); };
-  $('#sumBar').addEventListener('click', () => open(true));
+  $('#sumBar').addEventListener('click', () => { $('#summary .sheet').open = true; open(true); }); // on a phone, tapping the bar shows everything
   $('#sumClose').addEventListener('click', () => { open(false); $('#sumBar').focus(); });
   $('#summary .go').addEventListener('click', () => open(false));
   el.addEventListener('keydown', e => { if (e.key === 'Escape' && el.classList.contains('open')) { open(false); $('#sumBar').focus(); } });
