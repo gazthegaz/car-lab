@@ -22,4 +22,9 @@ createServer(async (req, res) => {
   } catch {
     res.writeHead(404, { 'Content-Type': 'text/plain' }).end('Not found');
   }
+}).on('error', err => {
+  if (err.code !== 'EADDRINUSE') throw err;
+  console.log(`Port ${port} is already in use. Car Lab is probably already running: open http://127.0.0.1:${port}/`);
+  console.log(`To start another copy on a different port: npm start -- ${port + 1}`);
+  process.exit(1);
 }).listen(port, '127.0.0.1', () => console.log(`Car Lab running at http://127.0.0.1:${port}/`));
