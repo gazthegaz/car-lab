@@ -18,7 +18,7 @@ function drawRearView(x, s, c, a) {
   const k = s && s.corner >= 0 ? TRACK.corners[s.corner] : null, rolled = s && s.done && s.out.kind === 'rolled';
   const side = (rolled ? TRACK.corners[s.out.corner] : k)?.dir === 'right' ? -1 : 1; // body leans to the outside
   const lean = rolled ? Math.PI / 2 : s ? Math.min(s.alat, c.aLat) / G * (3 + 14 * c.kRoll) * Math.PI / 180 : 0;
-  const tw = CORNER.trackWidth * sc, bh = Math.min(a.H * sc, 50), cx = X + W / 2;
+  const tw = (c.track ?? CORNER.trackWidth) * sc, bh = Math.min(a.H * sc, 50), cx = X + W / 2;
   x.translate(cx + side * tw / 2, gy); x.rotate(side * lean); x.translate(-(cx + side * tw / 2), -gy);
   x.fillStyle = '#1b2329'; x.fillRect(cx - tw / 2 - 4, gy - 12, 8, 12); x.fillRect(cx + tw / 2 - 4, gy - 12, 8, 12);
   x.fillStyle = st.color; x.strokeStyle = 'rgba(10,20,28,.8)'; x.lineWidth = 1.5;
