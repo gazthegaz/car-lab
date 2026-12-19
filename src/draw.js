@@ -1,5 +1,5 @@
 // Shared drawing: wheels and the car body.
-import { WHEEL } from './parts.js';
+import { WHEEL } from './tuning.js';
 import { st } from './state.js';
 
 export function drawWheel(x, cx, cy, r, ang) {

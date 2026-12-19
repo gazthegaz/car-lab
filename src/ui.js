@@ -1,5 +1,5 @@
 // HUD, results report, run log, parts bin and spec sheet.
-import { G, RHO, SYS, WHEEL, TIRE, BRAKE } from './parts.js';
+import { G, RHO, SYS, WHEEL, TIRE, BRAKE } from './tuning.js';
 import { analyze } from './body.js';
 import { clamp } from './util.js';
 import { $, $$, fmt } from './dom.js';

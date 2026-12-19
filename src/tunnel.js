@@ -1,5 +1,5 @@
 // Wind tunnel view: smoke particles that flow around the body.
-import { RHO, WHEEL } from './parts.js';
+import { RHO, WHEEL } from './tuning.js';
 import { clamp } from './util.js';
 import { $, cssv, hi } from './dom.js';
 import { st } from './state.js';

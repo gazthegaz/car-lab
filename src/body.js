@@ -1,6 +1,6 @@
 // Body outline analysis. Pure functions: no DOM, safe to test in Node.
 // Screen space: 100 px = 1 m, y grows downward.
-import { PRESETS } from './parts.js';
+import { AERO, PRESETS } from './tuning.js';
 
 /* two passes of a [1,2,1] moving average around the closed stroke */
 export function smoothStroke(s) {
@@ -23,10 +23,10 @@ export function analyze(px) {
     const a = m[i], b = m[(i + 1) % n], dx = b[0] - a[0], dy = b[1] - a[1], len = Math.hypot(dx, dy);
     if (len < 1e-6) continue;
     const nx = dy / len, ady = Math.abs(dy);
-    if (nx > 0) F += nx * nx * ady; else R += Math.pow(Math.min(1, 1.2 * -nx), 2) * ady;
+    if (nx > 0) F += nx * nx * ady; else R += Math.pow(Math.min(1, AERO.rearSteepness * -nx), 2) * ady;
   }
   F = Math.min(1, F / H); R = Math.min(1, R / H);
-  return { m, minx, maxx, miny, maxy, L, H, area: A2 / 2, F, R, Cd: 0.06 + 0.28 * F + 0.52 * R, A: H * 1.6 };
+  return { m, minx, maxx, miny, maxy, L, H, area: A2 / 2, F, R, Cd: AERO.cdBase + AERO.cdFront * F + AERO.cdRear * R, A: H * AERO.frontalWidth };
 }
 
 export function presetPx(key) {

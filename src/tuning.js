@@ -1,0 +1,119 @@
+// =====================================================================
+//  CAR LAB TUNING FILE
+//  Every number that shapes the physics lives here. Change one, reload
+//  the page, and run the same car again to see what it does.
+//  Run `npm test` after big changes to check the energy books still balance.
+// =====================================================================
+
+/* ---------- The world ---------- */
+export const G = 9.81;      // gravity, m/s²
+export const RHO = 1.2;     // air density, kg/m³ (sea level, about 20 °C)
+export const KWH = 3.6e6;   // joules in one kilowatt-hour (fixed, don't change)
+
+/* ---------- The test track ----------
+   Flat start, a smooth hill up, a flat top, a smooth hill down, then a wall. */
+export const TRACK = {
+  length: 3600,       // m, distance from start to the wall
+  hillHeight: 45,     // m, how high the hill climbs
+  climbStart: 700,    // m, where the climb begins
+  descentStart: 2000, // m, where the way down begins
+  rampLength: 800,    // m, how long each slope is (steepest part is 1.5 × height / ramp)
+};
+export const STOP_X = TRACK.length;
+
+/* ---------- Body shape to drag ----------
+   Cd = base + front × F + rear × R
+   F: how much of the nose faces straight into the wind (0 to 1)
+   R: how sharply the tail drops off, making a messy wake (0 to 1) */
+export const AERO = {
+  cdBase: 0.06,      // skin friction every body has, even a perfect teardrop
+  cdFront: 0.28,     // cost of a blunt nose
+  cdRear: 0.52,      // cost of a chopped-off tail (the wake is the big one)
+  rearSteepness: 1.2,// how quickly a sloping tail counts as "chopped off"
+  frontalWidth: 1.6, // m, car width; frontal area = height × this
+};
+
+/* ---------- How mass adds up (kg) ---------- */
+export const MASS = {
+  bodyBase: 300,       // kg, frame, seats, glass
+  bodyPerArea: 160,    // kg per m² of side-view area
+  wheelBase: 9,        // kg per wheel at the smallest size
+  wheelPerRadius: 45,  // extra kg per wheel for each metre of radius above wheelRefRadius
+  wheelRefRadius: 0.28,// m
+  driver: 75,          // kg
+};
+
+/* ---------- Tyres rolling ----------
+   Bigger wheels roll a bit easier: Crr × (refRadius / radius) ^ exponent */
+export const ROLLING = { refRadius: 0.33, exponent: 0.3 };
+
+/* ---------- Grip shares ---------- */
+export const GRIP = {
+  driveShare: 0.6,   // share of tyre grip the driven wheels can use to push or regen
+  regenPower: 0.6,   // regen can take back this share of the motor's max power
+  brakeLimit: 0.95,  // brakes can use this share of full tyre grip
+};
+
+/* ---------- Brake heat and fade ---------- */
+export const BRAKE_HEAT = {
+  ambient: 20,     // °C, air temperature the brakes cool toward
+  fadeStart: 300,  // °C, brakes start losing power above this
+  fadeSpan: 400,   // °C, over this many degrees they fade to fadeMin
+  fadeMin: 0.35,   // brakes never drop below this share of full power
+};
+
+/* ---------- The test driver ---------- */
+export const DRIVER = {
+  gain: 3,             // 1/s, how hard the driver reacts to a speed error
+  maxAccel: 3.0,       // m/s², fastest the driver tries to speed up
+  planBrake: 0.5,      // share of max braking the driver plans to use when slowing for the wall
+  planMargin: 12,      // m, aim to be stopped this far before the wall
+  stopZone: 14,        // m, inside this distance the driver just wants zero speed
+  brakeUse: 0.95,      // share of max braking the driver is willing to use
+  panicAt: 0.6,        // brake hard once the needed slowing passes this share of max braking
+  panicGain: 1.15,     // brake this much harder than the bare minimum when panicking
+  panicExtra: 0.3,     // m/s², plus this much extra
+  panicMargin: 8,      // m, panic braking aims to stop this far before the wall
+};
+
+/* ---------- Power systems ----------
+   P     motor/engine power, kW
+   F     max push force at low speed, N
+   pt    mass of engine, motor and gearbox, kg
+   cap   energy stored when the slider is at 100 %, kWh
+   mk    storage mass, kg per kWh (battery is heavy, fuel is light)
+   eff   share of stored energy that reaches the wheels (0 to 1)
+   regen share of braking energy put back into storage (0 to 1)
+   acc   accessories always on (lights, pumps, computers), kW */
+export const SYS = {
+  gas: { name: 'Gasoline engine', hint: 'Fuel packs lots of energy per kilogram, but most of it leaves as heat.', P: 110, F: 4200, pt: 170, cap: 140, mk: 0.2, eff: 0.26, regen: 0, acc: 1.0, col: '#c8440f' },
+  ev: { name: 'Battery electric', hint: 'A very efficient motor that can also run backwards to recharge. The battery is heavy.', P: 140, F: 6500, pt: 90, cap: 80, mk: 5.5, eff: 0.9, regen: 0.65, acc: 0.3, col: '#0b7a9c' },
+  hyb: { name: 'Hybrid', hint: 'A smaller engine plus a motor. It recovers some braking energy.', P: 100, F: 5500, pt: 230, cap: 100, mk: 0.2, eff: 0.34, regen: 0.5, acc: 0.5, col: '#8a6d00' },
+  h2: { name: 'Hydrogen fuel cell', hint: 'Hydrogen reacts to make electricity. The tank is strong and heavy.', P: 120, F: 5500, pt: 140, cap: 120, mk: 0.6, eff: 0.55, regen: 0.45, acc: 0.6, col: '#6a4fb3' }
+};
+
+/* ---------- Wheels ----------  r = radius, m */
+export const WHEEL = { s: { n: 'Small', r: 0.28 }, m: { n: 'Medium', r: 0.33 }, l: { n: 'Large', r: 0.40 } };
+
+/* ---------- Tyres ----------
+   crr  rolling resistance coefficient (lower rolls easier)
+   mu   grip (1.0 = a normal road tyre on dry tarmac) */
+export const TIRE = { hard: { n: 'Hard', crr: 0.008, mu: 0.75 }, std: { n: 'Standard', crr: 0.011, mu: 1.0 }, grip: { n: 'Grippy', crr: 0.016, mu: 1.3 } };
+
+/* ---------- Brakes ----------
+   dec  strongest stop, m/s² (also limited by tyre grip)
+   C    heat capacity, J per °C (bigger = heats up slower)
+   k0   cooling while parked, per second
+   k1   extra cooling per m/s of speed (air flowing over them) */
+export const BRAKE = { drum: { n: 'Drum', dec: 6.5, C: 2200, k0: 0.010, k1: 0.0006 }, disc: { n: 'Disc', dec: 9.5, C: 4200, k0: 0.014, k1: 0.0010 } };
+
+/* ---------- Preset bodies ----------  outline points [x, y] in metres, nose on the right */
+export const PRESETS = {
+  sedan: { n: 'Sedan', p: [[0.1, 0.25], [0.4, 0.05], [4.0, 0.05], [4.4, 0.25], [4.4, 0.5], [3.5, 0.78], [2.85, 1.33], [1.7, 1.38], [0.8, 1.0], [0.1, 0.8]] },
+  brick: { n: 'Brick', p: [[0, 0], [4, 0], [4, 1.4], [0, 1.4]] },
+  wedge: { n: 'Wedge', p: [[0, 0], [4.4, 0], [4.4, 0.3], [3.0, 0.5], [0, 1.25]] },
+  tear: { n: 'Teardrop', p: [[0, 0.5], [0.9, 0.22], [1.9, 0.05], [2.8, 0], [3.6, 0.02], [4.3, 0.12], [4.8, 0.3], [4.85, 0.5], [4.5, 0.8], [3.9, 1.15], [3.1, 1.35], [2.3, 1.38], [1.5, 1.15], [0.7, 0.85], [0.2, 0.62]] },
+  truck: { n: 'Truck', p: [[0, 0], [5.6, 0], [5.6, 0.9], [5.2, 1.0], [4.6, 1.05], [4.5, 1.9], [0, 1.9]] }
+};
+
+export const COLORS = ['#0b7a9c', '#c8440f', '#d9a400', '#2f8f4e', '#7a5bc7', '#8a97a3'];

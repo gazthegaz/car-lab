@@ -1,5 +1,5 @@
 // Test drive view: side scene plus the track overview strip.
-import { STOP_X } from './parts.js';
+import { STOP_X } from './tuning.js';
 import { trackH, trackGrade } from './sim.js';
 import { $, cssv, hi } from './dom.js';
 import { st, app, spec } from './state.js';

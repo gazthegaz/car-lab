@@ -1,5 +1,5 @@
 // Entry point: tabs, presets, paint, sim speed, run button and the frame loop.
-import { PRESETS, COLORS } from './parts.js';
+import { PRESETS, COLORS } from './tuning.js';
 import { presetPx } from './body.js';
 import { Sim } from './sim.js';
 import { $, $$ } from './dom.js';
