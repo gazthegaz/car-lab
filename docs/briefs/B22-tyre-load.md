@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| Status | ready |
+| Status | in progress (brief/B22-tyre-load) |
 | Depends | everything merged (B01 to B21) |
 | Owns | `src/sim.js` (grip paths), `src/spec/brakes.js` (`bdec`), `CORNER` load numbers in `src/tuning.js`, `test/load.test.js` (new) |
 
