@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| Status | in progress (brief/B06-brakes) |
+| Status | in review |
 | Depends on | B01b (`src/spec/brakes.js`), B02a (`GROUPS`), B04 (wheels and tyres) |
 | Check | npm test, Verify in the browser. Small physics change (per-brake fade start), no full review needed |
 

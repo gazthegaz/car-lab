@@ -1,3 +1,4 @@
+<<<<<<< HEAD
 // Option groups for the Brakes page (B06): GROUPS in B02a's shape (docs/briefs/B02a-parts-pages.md). Pure: no DOM.
 // st.brake is a BRAKE key; st.brakeX is [] or ['ducts'] (the cooling ducts, a one-entry on/off table).
 import { BRAKE, BRAKE_DUCTS } from '../tuning.js';
@@ -22,4 +23,11 @@ export function fitBrakes(st) {
 export const GROUPS = [
   { page: 'brakes', n: 'Brakes', key: 'brake', table: BRAKE, off: tooBig, delta: ['m', 'cost'] },
   { page: 'brakes', n: 'Cooling', key: 'brakeX', table: { ducts: BRAKE_DUCTS }, multi: true, delta: ['cost', 'Cd'] },
+=======
+// Brakes page option groups: export GROUPS, an array of groups (the shape is in src/pages.js). Add a group here; src/groups/index.js collects every page.
+import { BRAKE } from '../tuning.js';
+
+export const GROUPS = [
+  { page: 'brakes', n: 'Brakes', key: 'brake', table: BRAKE, look: 'seg' },
+>>>>>>> main
 ];

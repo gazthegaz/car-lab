@@ -1,4 +1,4 @@
-// Entry point: tabs, presets, paint, sim speed, run button and the frame loop.
+// Entry point: the page nav (PAGES, with the hash so the back button works), Back/Next, presets, paint, sim speed, run button and the frame loop.
 import { PRESETS, COLORS } from './tuning.js';
 import { presetPx } from './body.js';
 import { Sim } from './sim.js';
@@ -7,15 +7,53 @@ import { st, app, spec, driver } from './state.js';
 import { drawSketch, say } from './sketch.js';
 import { drawTunnel } from './tunnel.js';
 import { drawDrive } from './drive.js';
-import { buildBin, setBody, refreshSpec } from './bin.js';
+import { buildPage, setBody, refreshSpec } from './bin.js';
+import { PAGES, pageShown } from './pages.js';
+import { buildSummary, drawSummaryCar } from './summary.js';
 import { updateHud, resetSim } from './hud.js';
 import { logRun } from './log.js';
 
-function showTab(t) {
-  st.tab = t;
-  for (const k of ['sketch', 'tunnel', 'drive']) { $('#tab-' + k).setAttribute('aria-selected', k === t); $('#view-' + k).hidden = k !== t; }
+/* ---------- the page nav ---------- */
+const shown = () => PAGES.filter(p => pageShown(p));
+const pageOf = id => shown().find(p => p.id === id);
+
+function buildNav() {
+  const list = shown();
+  $('#pnav').innerHTML = ['build', 'test'].map(step => '<div class="step" role="presentation"><span class="steplbl" aria-hidden="true">' + (step === 'build' ? 'Build' : 'Test') + '</span><div class="steptabs" role="presentation">' +
+    list.filter(p => p.step === step).map(p => '<button role="tab" id="tab-' + p.id + '" aria-controls="page-' + p.id + '" aria-selected="false" tabindex="-1"><span class="n">' + (list.indexOf(p) + 1) + '</span>' + p.n + '</button>').join('') + '</div></div>').join('');
+  $('#pnav').addEventListener('click', e => { const b = e.target.closest('[role="tab"]'); if (b) go(b.id.slice(4)); });
+  $('#pnav').addEventListener('keydown', e => {
+    const i = list.findIndex(p => p.id === st.page), j = { ArrowRight: i + 1, ArrowLeft: i - 1, Home: 0, End: list.length - 1 }[e.key];
+    if (j === undefined) return;
+    e.preventDefault();
+    const p = list[(j + list.length) % list.length]; go(p.id); $('#tab-' + p.id).focus();
+  });
 }
-$$('.tabs button').forEach(b => b.addEventListener('click', () => showTab(b.id.replace('tab-', ''))));
+
+/* go to a page through the hash, so the phone's back button returns to the page before */
+function go(id) { if (location.hash.slice(1) !== id) location.hash = id; else showPage(id); }
+
+function showPage(id) {
+  const list = shown(), p = pageOf(id) || list[0], i = list.indexOf(p);
+  st.page = p.id;
+  for (const q of PAGES) {
+    $('#page-' + q.id).hidden = q.id !== p.id;
+    const t = $('#tab-' + q.id);
+    if (t) { t.setAttribute('aria-selected', q.id === p.id); t.tabIndex = q.id === p.id ? 0 : -1; }
+  }
+  const strip = $('#pnav'), tab = $('#tab-' + p.id); // keep the chosen tab in view on a phone, without moving the page
+  strip.scrollLeft = Math.max(0, tab.offsetLeft - strip.clientWidth / 2 + tab.offsetWidth / 2);
+  const prev = list[i - 1], next = list[i + 1];
+  $('#prevPg').hidden = !prev; $('#nextPg').hidden = !next;
+  if (prev) $('#prevPg').textContent = '\u2190 ' + prev.n;
+  if (next) $('#nextPg').textContent = 'Next: ' + next.n + ' \u2192';
+  if ($('.stage').getBoundingClientRect().top < 0) $('.stage').scrollIntoView();
+  refreshSpec();
+}
+$('#prevPg').addEventListener('click', () => { const l = shown(); go(l[l.indexOf(pageOf(st.page)) - 1].id); });
+$('#nextPg').addEventListener('click', () => { const l = shown(); go(l[l.indexOf(pageOf(st.page)) + 1].id); });
+window.addEventListener('hashchange', () => showPage(location.hash.slice(1)));
+
 Object.entries(PRESETS).forEach(([k, v]) => {
   const b = document.createElement('button'); b.className = 'chip'; b.textContent = v.n; b.setAttribute('aria-pressed', k === 'sedan');
   b.addEventListener('click', () => { $$('#presets .chip').forEach(o => o.setAttribute('aria-pressed', o === b)); setBody(presetPx(k)); say(); });
@@ -23,7 +61,7 @@ Object.entries(PRESETS).forEach(([k, v]) => {
 });
 COLORS.forEach((col, i) => {
   const b = document.createElement('button'); b.className = 'sw'; b.style.background = col; b.setAttribute('aria-label', 'Paint ' + (i + 1)); b.setAttribute('aria-pressed', i === 0);
-  b.addEventListener('click', () => { st.color = col; $$('#colors .sw').forEach(o => o.setAttribute('aria-pressed', o === b)); });
+  b.addEventListener('click', () => { st.color = col; $$('#colors .sw').forEach(o => o.setAttribute('aria-pressed', o === b)); drawSummaryCar(); });
   $('#colors').appendChild(b);
 });
 [1, 4, 12, 40].forEach(m => {
@@ -53,12 +91,15 @@ function frame(now) {
     if (acc > 1) acc = 0;
     updateHud();
   }
-  if (st.tab === 'sketch') drawSketch();
-  else if (st.tab === 'tunnel') drawTunnel(dt);
-  else drawDrive();
+  const view = (pageOf(st.page) || {}).view; // only the visible page's canvas is drawn
+  if (view === 'sketch') drawSketch();
+  else if (view === 'tunnel') drawTunnel(dt);
+  else if (view === 'drive') drawDrive();
   requestAnimationFrame(frame);
 }
-buildBin();
+buildSummary();
+buildNav();
+PAGES.forEach(p => buildPage(p.id));
 setBody(presetPx('sedan'));
-showTab('sketch');
+showPage(location.hash.slice(1) || 'body');
 requestAnimationFrame(frame);

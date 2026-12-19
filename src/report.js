@@ -48,7 +48,7 @@ export const NOTE_RULES = [
   (o, c) => o.maxT > NOTES.brakeHotC + ((c.B.fadeStart ?? BRAKE_HEAT.fadeStart) - BRAKE_HEAT.fadeStart) ? 'The brakes got scorching hot on the way down (peak ' + fmt(o.maxT) + ' \u00b0C) and started to fade. Try disc brakes, a lighter car, or regenerative braking.'
     : o.heat > o.drag * NOTES.brakeHeatShare && c.regen === 0 ? 'A lot of energy was thrown away as brake heat. A system that can regenerate would save some of it.' : null,
   // B06: big brakes are only as good as the tyres; brakes too big for the rim fell back to Disc
-  (o, c) => c.B.dec > BRAKE.disc.dec && c.bdec < c.B.dec ? 'Your ' + c.B.n.toLowerCase() + ' could stop at ' + g(c.B.dec) + ', but your tyres can only stop at ' + g(c.bdec) + '. Try stickier tyres to use them.' : null,
+  (o, c) => c.B.dec > BRAKE.disc.dec && c.bdec < c.B.dec ? 'Your brakes could stop at ' + g(c.B.dec) + ', but your tyres can only stop at ' + g(c.bdec) + '. Try stickier tyres to use them.' : null,
   (o, c) => c.brakeSnap ? BRAKE[c.brakeSnap].n + ' brakes need ' + BRAKE[c.brakeSnap].minRim + '-inch wheels or bigger, so this car used Disc brakes instead.' : null,
   (o, c) => c.regen > 0 && o.regen > 0 ? 'Regenerative braking put back ' + fmt(o.regen / 3600, 0) + ' Wh on the downhill and the stops.' : null,
   (o, c) => c.frame === 'carbon' || c.panels === 'carbon' ? 'Carbon fibre saved ' + fmt(MASS.frame + MASS.bodyPerArea * c.area - c.frameM - c.panelM) + ' kg over an all-steel body, but the frame and panels cost ' + money(c.costParts.frame + c.costParts.panels) + '. Lighter cars climb, stop and turn with less energy.' : null,
