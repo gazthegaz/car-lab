@@ -52,3 +52,10 @@ test('energy books balance with heavy spinning brakes and ducts', () => {
   assert.ok(relErr(out.net, out.drag + out.roll + out.scrub + out.heat + out.loss) < 1e-9);
   assert.ok(relErr(work, out.drag + out.roll + out.scrub + out.heat + sim.regenMech) < 0.005);
 });
+
+test('shrinking the wheels swaps brakes that no longer fit back to Disc', async () => {
+  const { GROUPS } = await import('../src/groups/wheels.js');
+  const st = { wheel: 'l', wheelC: null, brake: 'ceramic' };
+  GROUPS.find(g => g.n === 'Wheels').pick(st, 'm');
+  assert.equal(st.brake, 'disc');
+});
