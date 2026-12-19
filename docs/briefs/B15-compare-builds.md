@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| Status | in progress (brief/B15-compare-builds) |
+| Status | in review |
 | Depends on | B12a and B12b: `src/trace.js`, the energy bars in `report.js` and the run log. B10 (the report card). B16 (saving builds): `applyBuild`, `builds.js` and saved cars as a source, so start this after B16 merges. B18 (layout and phone polish) owns the page order, so this brief adds its page at the end of the Test half |
 | Check | npm test, and Verify in the browser at 1280 px and 375 px, in light and dark. No physics change, so no full review |
 
@@ -132,3 +132,17 @@ All of it is display only, apart from the pin, select, seg, swap, clear and load
 - **Can a saved car be compared without running it?** Default: yes. Its two hidden tests run when it is pinned.
 - **A page of its own, or a section under the report?** Default: its own page at the end of the Test half, because the report is already long. B18 (layout and phone polish) sets the final page order.
 - **Keep A after a reload?** Default: no.
+
+Implementer's choices:
+
+- **The tab strip.** Compare is its own tab (the brief's default), so the strip now wraps at 1280 px. It wraps tidily, though: Build on the first row and Test (Wind tunnel, Test drive, Compare) on the second, because each half wraps as one piece. B17's Challenges tab will make it two rows anyway.
+- **The report's pin button** is added in `log.js`, next to the badge banner, because that's where the run number is known. `showReport` is unchanged apart from the `energyBars` call, so the report looks exactly as before.
+- **`energyBars(runs, note)`.** The growth note (runs[1] → runs[0]) appears only when `note` is given. Compare passes no note and writes its own line instead: "The biggest change: air went from 639 to 719 Wh." It names the slice that changed most in Wh, whether it went up or down.
+- **`drawCar` has an optional `look`** (`{ color, wheel, wheelC }`, default `st`), so A and B are drawn in their own paint and wheels. The "My cars" pictures still swap `st` as before.
+- **Changes are worked out from the numbers as shown**, so the Change column always matches A and B. For example, 264 → 274 Wh/km reads +10, not +11.
+- **Power** is shown as "140 kW (188 hp)", and more power counts as better. The overall grade's change reads "▲ 1 grade".
+- **"Your car has changed since run N"** ignores the drive mode, which isn't part of the car. A change of cruise speed counts as a change.
+- **Swap with a saved car as A:** B becomes that saved car, and it shows as an extra first entry in "Compare with". Picking a run there goes back to the log.
+- **Load this car** stays on the Compare page afterwards, so the kid sees the "car has changed" line, rather than jumping to page 1 as My cars does.
+- **A pinned saved car with no runs yet** shows "A: … is pinned. Run a test drive to get a B to compare with it."
+
