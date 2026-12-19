@@ -387,6 +387,15 @@ export const NOTES = {
   bigEngineL: 4,       // litres, engines this big or bigger get the "big thirst" note
 };
 
+/* ---------- The car summary (on every page) ----------
+   Sizes of the little car pictures, in screen pixels, and how long a change shows. */
+export const SUMMARY = {
+  picW: 280, picH: 100,  // px, the picture in the summary column
+  miniW: 64, miniH: 28,  // px, the tiny picture in the bottom bar on a phone
+  flashMs: 1500,         // ms, how long "−42 kg" shows beside a number after you change something
+};
+
+
 /* ---------- Suspension parts ----------
    k     = 0.55 − the parts' dk     how much weight shifts in corners (lower grips better)
    kRoll = 0.55 − the parts' dRoll  how much the body leans (lower tips later)
