@@ -1,5 +1,6 @@
 // Wind tunnel view: smoke particles that flow around the body.
-import { RHO, WHEEL } from './tuning.js';
+import { RHO } from './tuning.js';
+import { radius, wheelOf } from './spec/wheels.js';
 import { clamp } from './util.js';
 import { $, cssv, hi } from './dom.js';
 import { st } from './state.js';
@@ -57,7 +58,7 @@ export function drawTunnel(dt) {
   // body
   x.beginPath(); tun.poly.forEach(([X, Y], i) => i ? x.lineTo(X, Y) : x.moveTo(X, Y)); x.closePath();
   x.fillStyle = st.color; x.fill(); x.lineWidth = 2; x.strokeStyle = 'rgba(10,20,28,.8)'; x.stroke();
-  const W = WHEEL[st.wheel]; for (const f of [0.22, 0.78]) drawWheel(x, tun.minx + f * a.L * 100, 300 - W.r * 100, W.r * 100, 0);
+  const r = radius(wheelOf(st)); for (const f of [0.22, 0.78]) drawWheel(x, tun.minx + f * a.L * 100, 300 - r * 100, r * 100, 0);
   // drag arrow
   const v = st.vc / 3.6, F = 0.5 * RHO * a.Cd * a.A * v * v, len = clamp(F / 6, 10, 200);
   const ay = tun.midy - a.H * 50 - 22, ax = tun.maxx - 10;

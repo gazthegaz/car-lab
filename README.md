@@ -40,7 +40,8 @@ run the same car again.
 | `src/body.js` | Turns a drawn outline into length, height, area and Cd |
 | `src/sim.js` | Track shape, `buildSpec` (runs the spec pieces, then totals), and the step-by-step physics |
 | `src/spec/body.js` | Spec piece: Cd, frontal area, frame and panel materials |
-| `src/spec/wheels.js` | Spec piece: wheels and tyres |
+| `src/spec/wheels.js` | Spec piece: wheels and tyres (tyre size, rims, compounds, spinning mass, spin limit, wear) |
+| `src/groups/wheels.js` | Option groups for the Wheels & tyres page (`GROUPS`, the Customise pickers) |
 | `src/spec/brakes.js` | Spec piece: brakes |
 | `src/spec/power.js` | Spec piece: the power system, plus the composer that turns part picks (engine, motor, battery, fuel cell) into numbers |
 | `src/spec/driver.js` | Spec piece: the driver's mass and seat height |
