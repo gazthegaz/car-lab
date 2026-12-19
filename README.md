@@ -42,7 +42,8 @@ run the same car again.
 | `src/spec/body.js` | Spec piece: Cd, frontal area, frame and panel materials |
 | `src/spec/wheels.js` | Spec piece: wheels and tyres (tyre size, rims, compounds, spinning mass, spin limit, wear) |
 | `src/groups/wheels.js` | Option groups for the Wheels & tyres page (`GROUPS`, the Customise pickers) |
-| `src/spec/brakes.js` | Spec piece: brakes |
+| `src/spec/brakes.js` | Spec piece: brakes (drum to carbon-ceramic, cooling ducts, minimum rim size) |
+| `src/groups/brakes.js` | The Brakes page's option groups (`GROUPS`), and `fitBrakes` to swap brakes that no longer fit the rim |
 | `src/spec/power.js` | Spec piece: the power system, plus the composer that turns part picks (engine, motor, battery, fuel cell) into numbers |
 | `src/spec/driver.js` | Spec piece: the driver's mass and seat height |
 | `src/spec/suspension.js` | Spec piece: suspension parts (springs, dampers, anti-roll bar, ride height, coilovers, air), plus `suspension(parts)`, which adds them up |

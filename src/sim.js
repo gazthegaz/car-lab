@@ -147,7 +147,7 @@ export class Sim {
     // The driver. Skilled drivers feel fading brakes and plan with what they can really do now;
     // less skilled ones react late: they act on what they saw a moment ago, when everything was further away.
     const drv = this.drv, unskill = 1 - drv.skill;
-    this.fade = clamp(1 - (this.T - BRAKE_HEAT.fadeStart) / BRAKE_HEAT.fadeSpan, BRAKE_HEAT.fadeMin, 1);
+    this.fade = clamp(1 - (this.T - (c.B.fadeStart ?? BRAKE_HEAT.fadeStart)) / BRAKE_HEAT.fadeSpan, BRAKE_HEAT.fadeMin, 1); // B06: each brake has its own fade start
     const bnow = c.bdec * (1 - (1 - this.fade) * drv.skill), late = DRIVER.reactSlow * unskill * v;
     const dist = STOP_X - this.x, aStop = Math.min(DRIVER.brakeUse, DRIVER.planBrake * drv.boldness / DRIVER.boldness) * bnow;
     let vt = Math.min(this.vt, Math.sqrt(Math.max(0, 2 * aStop * Math.max(dist + late - DRIVER.planMargin, 0))));
