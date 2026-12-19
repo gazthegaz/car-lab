@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| Status | ready |
+| Status | in progress (brief/B10-report-card) |
 | Depends on | — (works on today's `main`; B01 (the engine builder) keeps the quick picks' numbers, so the thresholds below hold after it lands) |
 | Check | npm test, Verify in the browser. No physics change, so no full review |
 | Followed by | B11 (achievements): its badges read these grades |
