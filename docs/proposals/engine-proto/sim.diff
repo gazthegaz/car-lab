@@ -1,0 +1,132 @@
+--- /Users/garyowen/dev/car-lab/src/sim.js	2026-12-19 11:16:48
++++ proto/src/sim.js	2026-12-19 11:20:35
+@@ -1,6 +1,7 @@
+ // Physics core: track, car spec and the time-stepped simulation.
+ // Pure: no DOM, safe to test in Node.
+-import { G, RHO, KWH, STOP_X, TRACK, MASS, ROLLING, GRIP, BRAKE_HEAT, DRIVER, CORNER, SYS, WHEEL, TIRE, BRAKE, SUSP } from './tuning.js';
++import { G, RHO, KWH, STOP_X, TRACK, MASS, ROLLING, GRIP, BRAKE_HEAT, DRIVER, CORNER, WHEEL, WHEEL_MAT, TIRE, TIRE_WIDTH, BRAKE, MATERIAL, AERO_PARTS, COST } from './tuning.js';
++import { normalize, powerUnit, suspension } from './build.js';
+ import { clamp, sm } from './util.js';
+ 
+ export const trackH = x => TRACK.hillHeight * sm(clamp((x - TRACK.climbStart) / TRACK.rampLength, 0, 1)) - TRACK.hillHeight * sm(clamp((x - TRACK.descentStart) / TRACK.rampLength, 0, 1));
+@@ -29,26 +30,61 @@
+ /* the corner speed the driver aims for, m/s. They respect whichever comes first:
+    sliding or tipping, but a less skilled driver overestimates both. */
+ export function cornerSpeed(c, radius, drv = DEFAULT_DRIVER) {
+-  const believed = Math.min(c.aLat, c.aTip) * (1 + DRIVER.misjudge * (1 - drv.skill));
+-  return Math.sqrt(drv.boldness * believed * radius);
++  const q = drv.boldness * (1 + DRIVER.misjudge * (1 - drv.skill)) * radius;
++  // with downforce the grip grows with v²: v² = q·aLat·(1 + D·v²)  =>  v² = q·aLat / (1 − q·aLat·D)
++  const D = 0.5 * RHO * (c.ClA || 0) / (c.m * G), slide = q * c.aLat / Math.max(1 - q * c.aLat * D, 0.2);
++  return Math.sqrt(Math.min(slide, q * c.aTip));
+ }
+ 
+-/* state: {info, sys, size, wheel, tire, brake, susp} */
++/* state: {info, sys | power, size, wheel, tire, brake, susp, ...} (see build.js normalize) */
+ export function buildSpec(state) {
+-  const a = state.info, S = SYS[state.sys], W = WHEEL[state.wheel], T = TIRE[state.tire], B = BRAKE[state.brake], Su = SUSP[state.susp ?? 'sport'];
+-  const capKWh = S.cap * state.size / 100;
+-  const bodyM = MASS.bodyBase + MASS.bodyPerArea * a.area, wheelM = 4 * (MASS.wheelBase + MASS.wheelPerRadius * (W.r - MASS.wheelRefRadius)), storeM = capKWh * S.mk;
+-  const m = bodyM + wheelM + S.pt + storeM + MASS.driver + Su.mass;
+-  // centre of mass height: each part's mass times its height, averaged
+-  const hcg = (bodyM * (CORNER.clearance + CORNER.bodyCg * a.H) + (wheelM + Su.mass) * W.r + S.pt * CORNER.powertrainHeight +
+-    storeM * S.storeH + MASS.driver * CORNER.seatHeight) / m;
+-  const aLat = cornerGrip({ mu: T.mu, m, hcg, k: Su.k }), aTip = tipLimit({ hcg, k: Su.k });
+-  return {
+-    m, Cd: a.Cd, A: a.A, Crr: T.crr * Math.pow(ROLLING.refRadius / W.r, ROLLING.exponent), mu: T.mu, r: W.r, S, B, capKWh, E0: capKWh * KWH,
+-    Pmax: S.P * 1000, Fmax: S.F, eff: S.eff, regen: S.regen, acc: S.acc * 1000, bdec: Math.min(B.dec, T.mu * G * GRIP.brakeLimit), storeM, Su, hcg, aLat, aTip
++  const a = state.info, q = normalize(state), pu = powerUnit(q.power, q.size);
++  const W = WHEEL[q.wheel], WM = WHEEL_MAT[q.wheelMat], Tc = TIRE[q.tire], Tw = TIRE_WIDTH[q.width], B = BRAKE[q.brake];
++  const fr = MATERIAL[q.frame], pa = MATERIAL[q.panels], aero = q.aero.map(k => AERO_PARTS[k]);
++  const Su = suspension(q.susp, fr.stiff, pu.ride);
++  const capKWh = pu.capKWh;
++  const frameM = MASS.frame * fr.mul, panelM = MASS.bodyPerArea * a.area * pa.mul, bodyM = MASS.interior + frameM + panelM;
++  const wheelM = 4 * ((MASS.wheelBase + MASS.wheelPerRadius * (W.r - MASS.wheelRefRadius)) * WM.massMul + Tw.mass) + (B.mass || 0);
++  const storeM = capKWh * pu.mk, aeroM = aero.reduce((s, p) => s + p.mass, 0);
++  const m = bodyM + wheelM + pu.pt + storeM + MASS.driver + Su.mass + aeroM;
++  const dz = Su.drop; // lowered springs drop everything that sits on them
++  const hcg = (bodyM * (CORNER.clearance - dz + CORNER.bodyCg * a.H) + (wheelM + Su.mass) * W.r + pu.pt * (CORNER.powertrainHeight - dz) +
++    storeM * (pu.storeH - dz) + MASS.driver * (CORNER.seatHeight - dz) + aeroM * (CORNER.clearance + a.H - dz)) / m;
++  const mu = Tc.mu * Tw.muMul;
++  const aLat = cornerGrip({ mu, m, hcg, k: Su.k }), aTip = tipLimit({ hcg, k: Su.kRoll });
++  const Cd = a.Cd + Tw.dCd + aero.reduce((s, p) => s + p.dCd, 0), ClA = aero.reduce((s, p) => s + p.ClA, 0);
++  const cost = [['Car basics', COST.base], ['Frame', frameM * fr.costPerKg], ['Body panels', panelM * pa.costPerKg], ...pu.cost,
++    ['Suspension', Su.cost], ['Wheels', W.cost * WM.costMul], ['Tyres', Tc.cost * Tw.costMul], ['Brakes', B.cost], ...aero.map(p => [p.n, p.cost])];
++  const S = { ...q.sysInfo, storeH: pu.storeH };
++  const c = {
++    m, Cd, A: a.A, ClA, Crr: Tc.crr * Tw.crrMul * Math.pow(ROLLING.refRadius / W.r, ROLLING.exponent), mu, r: W.r, S, B, capKWh, E0: capKWh * KWH,
++    Pmax: pu.P * 1000, Fmax: pu.F, Plow: pu.Plow * 1000, Flow: pu.Flow, boostV: pu.boostV, drive: pu.drive,
++    eff: pu.eff, regen: pu.regen, acc: pu.acc * 1000, bdec: Math.min(B.dec, mu * G * GRIP.brakeLimit), storeM, Su, hcg, aLat, aTip,
++    shifts: pu.shifts, shiftTime: pu.shiftTime, price: pu.price, costParts: cost, cost: cost.reduce((s, x) => s + x[1], 0)
+   };
++  c.t100 = zeroTo100(c);
++  return c;
+ }
+ 
++/* how much of the full power and push the engine gives at speed v (turbo lag) */
++export const boost = (c, v) => c.boostV > 0 ? clamp(v / c.boostV, 0, 1) : 1;
++/* the force the power system can put down at speed v, N (before the tyres) */
++export const pushAt = (c, v) => { const b = boost(c, v); return Math.min(c.Flow + (c.Fmax - c.Flow) * b, (c.Plow + (c.Pmax - c.Plow) * b) / Math.max(v, 2)); };
++/* sideways grip at speed v, with downforce pressing the tyres down */
++export const downforceShare = (c, v) => 0.5 * RHO * (c.ClA || 0) * v * v / (c.m * G);
++
++/* 0 to 100 km/h on flat road, flat out, s */
++export function zeroTo100(c, dt = 0.01) {
++  let v = 0, t = 0;
++  while (v < 100 / 3.6) {
++    const Fd = Math.min(pushAt(c, v), c.mu * c.drive * c.m * G);
++    const a = (Fd - 0.5 * RHO * c.Cd * c.A * v * v - c.Crr * c.m * G) / c.m;
++    if (a <= 0 || t > 60) return Infinity;
++    v += a * dt; t += dt;
++  }
++  return t + c.shifts * c.shiftTime;
++}
++
+ export class Sim {
+   constructor(c, vt, onFinish, drv = DEFAULT_DRIVER) {
+     this.c = c; this.vt = vt; this.onFinish = onFinish; this.drv = drv; this.x = 0; this.v = 0; this.t = 0; this.E = c.E0;
+@@ -59,16 +95,16 @@
+   }
+   step(dt) {
+     const c = this.c, v = this.v, gr = trackGrade(this.x), th = Math.atan(gr), sn = Math.sin(th), cs_ = Math.cos(th);
+-    const Fdrag = 0.5 * RHO * c.Cd * c.A * v * v, Froll = v > 0.02 ? c.Crr * c.m * G * cs_ : 0, Fgrade = c.m * G * sn;
++    const Fdrag = 0.5 * RHO * c.Cd * c.A * v * v, Froll = v > 0.02 ? c.Crr * (c.m * G * cs_ + 0.5 * RHO * (c.ClA || 0) * v * v) : 0, Fgrade = c.m * G * sn;
+     // cornering: sideways push needed, and tyre scrub it costs
+-    const ci = cornerAt(this.x), alat = ci >= 0 ? v * v / TRACK.corners[ci].radius : 0, use = alat / c.aLat;
++    const ci = cornerAt(this.x), alat = ci >= 0 ? v * v / TRACK.corners[ci].radius : 0, aLatV = c.aLat * (1 + downforceShare(c, v)), use = alat / aLatV;
+     let Fscrub = c.m * alat * CORNER.scrub * Math.min(use, 1);
+-    if (use > 1) { Fscrub += c.m * (alat - c.aLat) * CORNER.slideScrub; if (!this.sliding) this.slides++; this.sliding = true; }
++    if (use > 1) { Fscrub += c.m * (alat - aLatV) * CORNER.slideScrub; if (!this.sliding) this.slides++; this.sliding = true; }
+     else this.sliding = false;
+     // The driver. Skilled drivers feel fading brakes and plan with what they can really do now;
+     // less skilled ones react late: they act on what they saw a moment ago, when everything was further away.
+     const drv = this.drv, unskill = 1 - drv.skill;
+-    this.fade = clamp(1 - (this.T - BRAKE_HEAT.fadeStart) / BRAKE_HEAT.fadeSpan, BRAKE_HEAT.fadeMin, 1);
++    this.fade = clamp(1 - (this.T - (c.B.fadeStart ?? BRAKE_HEAT.fadeStart)) / BRAKE_HEAT.fadeSpan, BRAKE_HEAT.fadeMin, 1);
+     const bnow = c.bdec * (1 - (1 - this.fade) * drv.skill), late = DRIVER.reactSlow * unskill * v;
+     const dist = STOP_X - this.x, aStop = Math.min(DRIVER.brakeUse, DRIVER.planBrake * drv.boldness / DRIVER.boldness) * bnow;
+     let vt = Math.min(this.vt, Math.sqrt(Math.max(0, 2 * aStop * Math.max(dist + late - DRIVER.planMargin, 0))));
+@@ -84,12 +120,12 @@
+     let Fneed = c.m * aCmd + Fdrag + Froll + Fscrub + Fgrade;
+     let Fd = 0, Freg = 0, Ffric = 0;
+     if (Fneed > 0) {
+-      let av = Math.min(c.Fmax, c.Pmax / Math.max(v, 2), c.mu * GRIP.driveShare * c.m * G * cs_);
++      let av = Math.min(pushAt(c, v), c.mu * c.drive * c.m * G * cs_);
+       if (this.E <= 0) av = 0;
+       Fd = Math.min(Fneed, av);
+     } else {
+       const need = -Fneed;
+-      if (c.regen > 0 && v > 1 && this.E < c.E0) Freg = Math.min(need, c.Pmax * GRIP.regenPower / Math.max(v, 2), c.mu * GRIP.driveShare * c.m * G * cs_);
++      if (c.regen > 0 && v > 1 && this.E < c.E0) Freg = Math.min(need, c.Pmax * GRIP.regenPower / Math.max(v, 2), c.mu * c.drive * c.m * G * cs_);
+       Ffric = Math.min(need - Freg, c.bdec * c.m * this.fade);
+     }
+     const Fnet = Fd - Fdrag - Froll - Fscrub - Fgrade - Freg - Ffric;
+@@ -104,7 +140,7 @@
+     this.corner = ci; this.alat = alat; this.gripUse = use; this.maxUse = Math.max(this.maxUse, use);
+     if (ci >= 0) { this.cornerV[ci] = Math.min(this.cornerV[ci], vn); this.lastCorner = ci; }
+     // tyres can only push sideways as hard as their grip allows; past the tip limit the car rolls
+-    this.tipUse = Math.min(alat, c.aLat) / c.aTip; this.maxTip = Math.max(this.maxTip, this.tipUse);
++    this.tipUse = Math.min(alat, aLatV) / c.aTip; this.maxTip = Math.max(this.maxTip, this.tipUse);
+     const Qh = Ffric * vm * dt; this.heat += Qh;
+     const rm = Freg * vm * dt; this.regenMech += rm; const rg = rm * c.regen; this.regenGain += rg; this.E = Math.min(c.E0, this.E + rg);
+     this.T += Qh / c.B.C - (this.T - BRAKE_HEAT.ambient) * (c.B.k0 + c.B.k1 * vm) * dt; this.maxT = Math.max(this.maxT, this.T);

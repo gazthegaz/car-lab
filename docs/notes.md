@@ -1,0 +1,45 @@
+# Notes
+
+One file for what isn't code: what's waiting on the author, what's next, the decisions in force, and how the author likes to work. Keep it short and condense when it grows.
+
+## Waiting on the author
+
+- **Public repo and GitHub Pages:** public or private, the name, and when to push. Nothing is pushed.
+- **Prices:** after B01 (the engine builder), check that carbon plus a big V8 or twin-turbo six is about $200k and that a family car is about $30k.
+
+## Next, in order
+
+1. **B01 (the engine builder):** `docs/briefs/B01-engine-builder.md`.
+2. **Suspension parts:** springs, dampers, anti-roll bars.
+3. **Wheels, tyres, brakes, aero:** widths, semi-slicks, ceramic brakes, spoilers.
+4. **A–F report card:** six sub-grades (Speed, Handling, Efficiency, Range, Safety, Comfort) plus Cost, and a personality name ("supercar", "Prius type").
+5. **Features a–e from the first spec:**
+   - a "what if" panel with power curves;
+   - compare two builds;
+   - localStorage;
+   - challenge mode;
+   - mobile polish under 500 px.
+
+The design proposal for items 1–3, with tables and formulas, is in `docs/proposals/config-design.md`. Prototype code is in `docs/proposals/engine-proto/`.
+
+## Decisions in force
+
+- **Driver:** boldness is the share of the grip limit used in bends. Skill sets misjudged grip and late reactions. Tipping happens past the tip limit, spinning past 140 % of grip.
+- **Time trial:** flat out. The clock stops at 3,200 m, and the last 400 m is run-off before the wall.
+- **Course:** ten named corners. Names appear in the scene and report, numbers on the track strip.
+- **Materials:** frame (190 kg in steel) and panels (160 kg per m² of side area) scale by material. Stiffer frames help cornering. Fibreglass is panels only. All-steel weighs what the old body did.
+- **Prices:** in US dollars. A car is $8,000 base plus each part, with storage priced per kWh. A drive's cost is the energy used times its price per kWh.
+
+## The author
+
+Builds Car Lab for their kids, and maybe later other kids, as edutainment about aero, energy, weight and cost.
+
+- **Sends ideas mid-task as short messages** (2026-12-19). Fold them in or queue them here, and don't lose the main thread.
+- **Loves real car culture** (2026-12-19): a twin-turbo inline 6, a big NA V8, a carbon "200k" supercar, F1's hybrid eras.
+- **Failure is fun** (2026-12-18): "it's ok if people are able to configure vehicles to extremes that fail".
+- **Wants to share it eventually** (2026-12-18): a public repo plus Pages. Discuss first.
+- **Use subagents to go faster, but don't overengineer the docs** (2026-12-19): "I don't want to waste a million tokens on book keeping".
+
+## Merged briefs
+
+(One line each: brief, date, commit.)
