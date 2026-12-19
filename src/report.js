@@ -52,7 +52,7 @@ export const NOTE_RULES = [
   o => o.trial && o.kind === 'stopped' ? 'Time trial: flat out on the straights (top speed ' + fmt(o.top * 3.6) + ' km/h), braking hard for every bend. Then ' + fmt(Math.max(o.left, 0)) + ' m to spare at the wall. Going fast costs energy: ' + fmt(o.whkm) + ' Wh per km.' : null,
   (o, c) => o.kind === 'rolled' ? 'Top heavy! The centre of mass is ' + c.hcg.toFixed(2) + ' m up, but the wheels are only ' + CORNER.trackWidth + ' m apart. In ' + theCorner(o.corner) + ' the sideways push got bigger than the car could take without lifting its inside wheels (it tips at ' + g(c.aTip) + '). Try a lower body, stiffer suspension, or a calmer driver.'
     : o.kind === 'spun' ? 'The driver asked the tyres for about ' + fmt(o.maxUse * 100) + ' % of their grip in ' + theCorner(o.corner) + '. Past ' + fmt((c.spinAt ?? CORNER.spinAt) * 100) + ' % the car cannot hold its line and spins off. A calmer or more skilled driver would slow down more before the bend.'
-    : o.slides > 0 ? 'The tyres ran out of sideways grip and the car slid wide ' + o.slides + (o.slides > 1 ? ' times.' : ' time.') + ' Sliding scrubs off speed and wastes energy.' : null,
+    : o.slides > 0 && !(c.esc && o.escT > 0) ? 'The tyres ran out of sideways grip and the car slid wide ' + o.slides + (o.slides > 1 ? ' times.' : ' time.') + ' Sliding scrubs off speed and wastes energy.' : null,
   // B07: stability control and the roll cage
   (o, c) => c.esc && o.escT > 0 ? 'Stability control stepped in for ' + fmt(o.escT, 1) + ' s: when the car started to slide it cut the power and braked single wheels to bring it back. Safer, but slower. That is why racing drivers switch it off.'
     : c.esc && o.kind === 'stopped' ? 'Stability control was ready, but the car never slid, so it never had to step in.' : null,
@@ -98,7 +98,7 @@ const FLOW = [['Pushing through air', 'drag', '#3b8fc4'], ['Rolling the tires', 
 /* the headline: how the drive ended */
 function head(o, newBest, prevBest) {
   return {
-    stopped: o.trial ? 'Time trial: ' + fmt(o.finishT, 1) + ' s' + (newBest && prevBest !== null ? ', a new best!' : '') : 'Stopped ' + fmt(Math.max(o.left, 0)) + ' m before the wall', crash: 'Hit the wall at ' + fmt(o.vImpact * 3.6) + ' km/h',
+    stopped: o.trial ? 'Time trial: ' + fmt(o.finishT ?? 0, 1) + ' s' + (newBest && prevBest !== null ? ', a new best!' : '') : 'Stopped ' + fmt(Math.max(o.left, 0)) + ' m before the wall', crash: 'Hit the wall at ' + fmt(o.vImpact * 3.6) + ' km/h',
     empty: 'Ran out of energy after ' + fmt(o.dist) + ' m', stuck: 'Could not get up the hill (' + fmt(o.dist) + ' m)', slow: 'Took too long',
     rolled: 'Rolled over in ' + theCorner(o.corner) + ' at ' + fmt(o.vImpact * 3.6) + ' km/h', spun: 'Spun off in ' + theCorner(o.corner) + ' at ' + fmt(o.vImpact * 3.6) + ' km/h'
   }[o.kind];
