@@ -5,7 +5,8 @@ import { st } from './state.js';
 import { drawCar } from './draw.js';
 import { money, priceWord } from './report.js';
 import { PRICE_ROWS } from './bin.js';
-import { SPEC_ROWS } from './groups/body.js'; // B13a
+import { SPEC_ROWS } from './groups/chassis.js'; // B13a
+import { shelfOpened } from './shelf.js'; // B18 layout: the trophies sit in the summary
 
 /* The five stats. pre/post: the short labels in the narrow bar. better: +1 when a bigger number is better, −1 when smaller is better. */
 const STATS = [
@@ -42,13 +43,16 @@ export function buildSummary() {
         '<div class="legend"><span><b style="background:var(--e-air)"></b>air</span><span><b style="background:var(--e-roll)"></b>tyres</span></div>' +
       '</details>' +
       '<a class="btn go" href="#drive">Test drive \u2192</a>' +
+      '<section id="shelf" class="shelf" aria-label="Trophies"></section>' + // B18 layout: the trophies, under the summary (wide) or in the sheet (phone)
     '</div>';
   pic = hi($('#sumPic'), SUMMARY.picW, SUMMARY.picH);
   mini = hi($('#sumMini'), SUMMARY.miniW, SUMMARY.miniH);
   const open = on => { el.classList.toggle('open', on); $('#sumBar').setAttribute('aria-expanded', on); document.body.classList.toggle('sheet-open', on); };
-  $('#sumBar').addEventListener('click', () => { $('#summary .sheet').open = true; open(true); }); // on a phone, tapping the bar shows everything
+  $('#sumBar').addEventListener('click', () => { $('#summary .sheet').open = true; open(true); shelfOpened(); }); // on a phone, tapping the bar shows everything (B18 layout: the trophies' dots clear)
   $('#sumClose').addEventListener('click', () => { open(false); $('#sumBar').focus(); });
   $('#summary .go').addEventListener('click', () => open(false));
+  // B18 layout: the page's bottom padding follows the phone bar's real height (its numbers can wrap), so the bar never hides the end of the page
+  new ResizeObserver(() => { const h = $('#sumBar').offsetHeight; if (h) document.documentElement.style.setProperty('--barH', h + 'px'); }).observe($('#sumBar')); // 0 while hidden: keep the last
   el.addEventListener('keydown', e => { if (e.key === 'Escape' && el.classList.contains('open')) { open(false); $('#sumBar').focus(); } });
 }
 

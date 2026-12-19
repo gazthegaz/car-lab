@@ -5,7 +5,7 @@
 import { COLORS } from './tuning.js';
 import { buildSpec } from './sim.js';
 
-export const st = { pts: null, info: null, color: COLORS[0], sys: 'ev', power: null, size: 80, wheel: 'm', wheelC: null, tire: 'std', brake: 'disc', susp: 'sport', suspC: null, frame: 'steel', panels: 'steel', vc: 90, mode: 'cruise', best: null, bold: 85, skill: 80, page: 'body', mult: 4, log: [] };
+export const st = { pts: null, info: null, color: COLORS[0], sys: 'ev', power: null, size: 80, wheel: 'm', wheelC: null, tire: 'std', brake: 'disc', susp: 'sport', suspC: null, frame: 'steel', panels: 'steel', vc: 90, mode: 'cruise', best: null, bold: 85, skill: 80, page: 'power', mult: 4, log: [] };
 Object.assign(st, { wing: 'none', aero: [] }); // B05 aero: rear wing key, list of add-on keys
 Object.assign(st, { chassis: { wb: 'medium', track: 'normal', mount: null, bodyWb: 'medium' } }); // B13a chassis: wheelbase, track, engine position (null = the power system's own)
 export const app = { sim: null, idleWheel: 0 };

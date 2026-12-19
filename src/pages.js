@@ -10,13 +10,17 @@ export { GROUPS };
 /* The pages, in nav order. step: which half of the strip ('build' or 'test'). view: the canvas the page draws.
    teach: one or two sentences shown at the top. link: [page id, words] for a link under the teach line.
    A page with no option groups and no view is hidden from the nav. */
+/* B18: the build order follows what each page reads. What makes it go (Power) and what holds it up (Chassis, Wheels,
+   Brakes, Suspension) come first; the body is drawn around them, then the skin and the wing. No page's groups read a later page
+   (test/pages.test.js checks it). The one exception: a "Start from" body sets the wheelbase (the truck brings a long one). */
 export const PAGES = [
-  { id: 'body', n: 'Body', step: 'build', view: 'sketch', teach: 'The shape decides how hard the air pushes back. A smooth nose and a gently sloping tail slip through; a flat back drags a big messy wake.' },
-  { id: 'materials', n: 'Materials', step: 'build', teach: 'Every kilogram has to be pushed up hills and slowed for corners. Lighter materials save energy, but they cost more to make.' },
-  { id: 'power', n: 'Power', step: 'build', teach: 'This is where the energy is stored and turned into push. Engines lose most of their fuel\u2019s energy as heat; motors waste little, but batteries are heavy.' },
-  { id: 'suspension', n: 'Suspension', step: 'build', teach: 'Springs and dampers hold the body steady. Stiff ones keep the car flat in corners so the tyres grip, but every bump comes through the seat.' },
+  { id: 'power', n: 'Power', step: 'build', teach: 'Start with what makes it go. Engines lose most of their fuel\u2019s energy as heat; motors waste little, but batteries are heavy.' },
+  { id: 'chassis', n: 'Chassis', step: 'build', teach: 'The chassis is the skeleton: how far apart the wheels are and where the heavy engine sits. Where the weight sits changes how the car turns.' },
   { id: 'wheels', n: 'Wheels & tyres', step: 'build', teach: 'The tyres are the only part touching the road. Grippy tyres corner and stop better, but they take more energy to roll.' },
   { id: 'brakes', n: 'Brakes', step: 'build', teach: 'Brakes turn speed into heat. Bigger brakes can soak up more heat before they get too hot and fade.' },
+  { id: 'suspension', n: 'Suspension', step: 'build', teach: 'Springs and dampers hold the body steady. Stiff ones keep the car flat in corners so the tyres grip, but every bump comes through the seat.' },
+  { id: 'body', n: 'Body', step: 'build', view: 'sketch', teach: 'Now draw the body around the parts you picked: the dashed shapes are the driver, the engine or battery, and the wheels.' },
+  { id: 'materials', n: 'Materials', step: 'build', teach: 'Every kilogram has to be pushed up hills and slowed for corners. Lighter materials save energy, but they cost more to make.' },
   { id: 'aero', n: 'Aero', step: 'build', teach: 'Wings push the car down onto the road for grip in fast corners. The price is more drag on the straights.', link: ['tunnel', 'See it in the wind tunnel \u2192'] },
   { id: 'driver', n: 'Driver', step: 'build', teach: 'The same car can be quick or slow depending on who drives it. A bold driver uses more of the grip, and a skilled one judges it right.' },
   { id: 'tunnel', n: 'Wind tunnel', step: 'test', view: 'tunnel' },
