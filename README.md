@@ -38,7 +38,7 @@ run the same car again.
 | --- | --- |
 | `src/tuning.js` | Every tunable number |
 | `src/body.js` | Turns a drawn outline into length, height, area and Cd |
-| `src/sim.js` | Track shape, `buildSpec` (runs the spec pieces, then totals), and the step-by-step physics |
+| `src/sim.js` | Track shape, `buildSpec` (runs the spec pieces, then totals), and the step-by-step physics (it also records a speed sample every 10 m in `trace`) |
 | `src/spec/body.js` | Spec piece: Cd, frontal area, frame and panel materials |
 | `src/spec/wheels.js` | Spec piece: wheels and tyres (tyre size, rims, compounds, spinning mass, spin limit, wear) |
 | `src/groups/wheels.js` | Option groups for the Wheels & tyres page (`GROUPS`, the Customise pickers) |
@@ -58,10 +58,15 @@ run the same car again.
 | `src/sketch.js` | Drawing the body |
 | `src/tunnel.js` | Wind tunnel smoke |
 | `src/drive.js` | Test drive scene and track strip |
+<<<<<<< HEAD
+| `src/trace.js` | The speed trace under the track strip (this run, the last run as a ghost, the best trial), and the x scale `sx` the strip shares |
+| `src/bin.js` | Parts bin and spec sheet |
+=======
 | `src/bin.js` | Builds each page from its groups, `refreshSpec()`, B01's power Customise panel and `PRICE_ROWS` |
 | `src/summary.js` | The car summary on every page: picture, five stats with a change flash, the full spec sheet; a bottom bar on a phone |
+>>>>>>> main
 | `src/hud.js` | The HUD during a drive |
-| `src/report.js` | The report: verdict, report card, result grid, energy flow and test driver notes |
+| `src/report.js` | The report: verdict, report card, result grid, energy bars (this run and the last, on one scale) and test driver notes |
 | `src/grades.js` | The A to F report card: two hidden standard tests (90 km/h cruise, time trial), seven grades and a personality name. Pure: no DOM |
 | `src/log.js` | The run log |
 | `src/main.js` | Startup, the page nav (with the back button), Back/Next and the frame loop |

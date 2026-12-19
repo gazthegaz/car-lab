@@ -637,3 +637,13 @@ export const COMFORT = {
 /* ---------- Where the extras sit ----------
    hShare: the ESC box, the AC and the mats sit this share of the way up the body (0.5 = halfway). */
 export const EXTRAS = { hShare: 0.5 };
+
+/* ---------- The speed trace and the energy bars (the report's pictures) ---------- */
+export const TRACE_EVERY_M = 10; // m, the speed trace writes down the car's speed once every 10 metres
+export const TRACE = {
+  topKmh: 170,  // km/h, the speed trace is this tall unless a car goes faster
+};
+export const ENERGY_BARS = {
+  growth: 2,    // when a part of the energy bar grew more than 2 times since the last run, say which one grew most
+  insidePx: 70, // px, a slice of the bar this wide (or wider) has its name inside; thinner slices get it underneath
+};

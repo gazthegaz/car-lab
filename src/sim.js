@@ -1,6 +1,6 @@
 // Physics core: track, car spec and the time-stepped simulation.
 // Pure: no DOM, safe to test in Node.
-import { COST, G, RHO, KWH, STOP_X, TRACK, GRIP, BRAKE_HEAT, DRIVER, CORNER, EV, HYBRID, SIM, TYRE, UNSPRUNG, RIDE_STARS, ESC } from './tuning.js';
+import { COST, G, RHO, KWH, STOP_X, TRACK, GRIP, BRAKE_HEAT, DRIVER, CORNER, EV, HYBRID, SIM, TYRE, UNSPRUNG, RIDE_STARS, ESC, TRACE_EVERY_M } from './tuning.js';
 import { AERO_FIT } from './tuning.js'; // B05 aero
 import * as body from './spec/body.js';
 import * as power from './spec/power.js';
@@ -111,6 +111,7 @@ export class Sim {
     this.P = 0; this.slow = 0; this.done = false; this.out = null; this.wheelAng = 0; this.air = 0; this.fade = 1; this.mode = '';
     this.scrub = 0; this.corner = -1; this.alat = 0; this.gripUse = 0; this.maxUse = 0; this.slides = 0; this.sliding = false; this.trial = !isFinite(vt); this.finishT = null; this.tipUse = 0; this.maxTip = 0; this.lastCorner = -1;
     this.cornerV = TRACK.corners.map(() => Infinity);
+    this.trace = []; // speed samples for the trace, one every TRACE_EVERY_M metres: { v (m/s), mode }
     // a hybrid's battery (J), the work the engine and the motor did at the wheels (J), and when the battery ran flat
     this.B = c.mot ? c.mot.B0 : 0; this.We = 0; this.Wm = 0; this.flats = 0; this.flatX = null; this.wasFlat = false; this.t100 = null;
     // a hybrid's motor can't be stronger than its battery can feed (HYBRID.cRate), W
@@ -230,6 +231,7 @@ export class Sim {
     this.T += Qh / c.B.C - (this.T - BRAKE_HEAT.ambient) * (c.B.k0 + c.B.k1 * vm) * dt; this.maxT = Math.max(this.maxT, this.T);
     this.top = Math.max(this.top, vn); this.wheelAng += vn * dt / c.r; this.air += vn * dt;
     this.mode = Freg > 50 ? 'regen' : (Ffric > 50 ? 'brake' : (Fd > 50 ? 'drive' : 'coast'));
+    while (Math.floor(this.x / TRACE_EVERY_M) > this.trace.length) this.trace.push({ v: vn, mode: this.mode }); // record only
     // end checks
     if (this.tipUse > 1) { this.finish('rolled', vn); return; }
     if (use > c.spinAt) { this.finish('spun', vn); return; } // B04: per-car spin limit
@@ -248,7 +250,7 @@ export class Sim {
     this.out = {
       kind, vImpact, t: this.t, dist, avg: this.t > 0 ? dist / this.t : 0, top: this.top, net, whkm: dist > 50 ? net / 3600 / (dist / 1000) : 0,
       range: net > 0 ? c.E0 / net * dist / 1000 : 0, drag: this.drag, roll: this.roll, scrub: this.scrub, heat: this.heat, loss, regen: this.regenGain, maxT: this.maxT, left: STOP_X - dist,
-      trial: this.trial, finishT: this.finishT, fillCost: fuel / KWH * c.price + batt / KWH * EV.price, fuel, batt, flats: this.flats, flatX: this.flatX, tyreWear: c.tyre.cost * dist / (c.tyre.life * 1000) /* B04: $ of rubber worn off */, t100: this.t100, lowT: this.lowT, maxUse: this.maxUse, maxTip: this.maxTip, slides: this.slides, corner: this.lastCorner, cornerV: this.cornerV.map(v => isFinite(v) ? v : 0),
+      trial: this.trial, finishT: this.finishT, fillCost: fuel / KWH * c.price + batt / KWH * EV.price, fuel, batt, flats: this.flats, flatX: this.flatX, tyreWear: c.tyre.cost * dist / (c.tyre.life * 1000) /* B04: $ of rubber worn off */, t100: this.t100, lowT: this.lowT, maxUse: this.maxUse, maxTip: this.maxTip, slides: this.slides, corner: this.lastCorner, cornerV: this.cornerV.map(v => isFinite(v) ? v : 0), trace: this.trace.slice(),
       escT: this.escT, accUsed: this.accUsed, // B07 extras
       dfMax: this.dfMax, drsT: this.drsT, dragAero: this.dragAero // B05 aero
     };
