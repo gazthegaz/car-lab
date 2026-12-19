@@ -648,6 +648,53 @@ export const COMFORT = {
    hShare: the ESC box, the AC and the mats sit this share of the way up the body (0.5 = halfway). */
 export const EXTRAS = { hShare: 0.5 };
 
+/* ---------- Badges (B11) ----------
+   Goals to aim for. Each badge is one line: id, n (its name), icon, hint (the challenge, in kid words)
+   and when(r), which says if a car earned it. r = { c, cruise, trial, card, run }:
+     c      the car (cost in $, m in kg, Cd)
+     cruise the hidden 90 km/h cruise test (whkm: Wh per km, range: km)
+     trial  the hidden time trial (finishT: s, climbWh: Wh used to climb the hill)
+     card   the report card: card.g.comfort.score and so on, card.score for the overall (A = 4 … F = 0)
+     run    your own test drive (or null)
+   test (optional): which hidden test earns it, 'trial' or 'cruise', so the banner can say "on the time trial".
+   Adding a badge is one more line. Every badge must be earnable, and the default car earns none. */
+export const { A, B, C, D, F } = SCORE; // grade points, so conditions read like "comfort is A"
+export const ok = o => !!o && o.kind === 'stopped'; // the drive ended with a safe stop
+export const BADGES = [
+  { id: 'cheapFast', test: 'trial', n: 'Cheap and fast', icon: '\u{1F4B8}', hint: 'A lap in 106 s or less, on a car costing $28,000 or less.',
+    when: r => ok(r.trial) && r.trial.finishT <= 106 && r.c.cost <= 28000 },
+  { id: 'cheapEco', test: 'cruise', n: 'Cheap and efficient', icon: '\u{1FA99}', hint: 'Cruise on 180 Wh per km or less, on a car costing $25,000 or less.',
+    when: r => ok(r.cruise) && r.cruise.whkm <= 180 && r.c.cost <= 25000 },
+  // Comfort A needs a quiet power system or a heavy car: an engine-only car can't get it, so think electric, hydrogen or a big heavy hybrid
+  { id: 'luxury', n: 'Luxury liner', icon: '\u{1F48E}', hint: 'Build a car costing $150,000 or more with an A for comfort, and finish both tests.',
+    when: r => r.c.cost >= 150000 && r.card.g.comfort.score === A && ok(r.cruise) && ok(r.trial) },
+  { id: 'feather', test: 'trial', n: 'Featherweight', icon: '\u{1FAB6}', hint: 'Build a car lighter than 900 kg that finishes the time trial.',
+    when: r => r.c.m < 900 && ok(r.trial) },
+  { id: 'goat', test: 'trial', n: 'Mountain goat', icon: '\u{1F410}', hint: 'A lap in 105 s or less, using 470 Wh or less to climb the hill. Light cars climb cheaply.',
+    when: r => ok(r.trial) && r.trial.finishT <= 105 && r.trial.climbWh !== null && r.trial.climbWh <= 470 },
+  { id: 'daily', n: 'Daily driver', icon: '\u{1F697}', hint: 'Get an A for comfort and at least a B for efficiency, range and cost.',
+    when: r => r.card.g.comfort.score === A && [r.card.g.efficiency, r.card.g.range, r.card.g.cost].every(g => g.score >= B) },
+  { id: 'glass', test: 'trial', n: 'Glass cannon', icon: '\u{1F4A5}', hint: 'A lap in 105 s or less, with a D or F for safety. Fast but fragile!',
+    when: r => ok(r.trial) && r.trial.finishT <= 105 && r.card.g.safety.score <= D },
+  { id: 'brick', test: 'trial', n: 'Brick that flies', icon: '\u{1F9F1}', hint: 'A lap in 105 s or less with a boxy body (drag Cd 0.75 or more).',
+    when: r => r.c.Cd >= 0.75 && ok(r.trial) && r.trial.finishT <= 105 },
+  { id: 'eco', test: 'cruise', n: 'Eco star', icon: '\u{1F331}', hint: 'Cruise at 90 km/h on 150 Wh per km or less.',
+    when: r => ok(r.cruise) && r.cruise.whkm <= 150 },
+  // 100 s, not 105: slick tyres alone on the default car already do 100.9 s, and one click shouldn't earn a badge
+  { id: 'quick', test: 'trial', n: 'Quick lap', icon: '\u23F1\uFE0F', hint: 'Finish the time trial in 100 s or less.',
+    when: r => ok(r.trial) && r.trial.finishT <= 100 },
+  { id: 'demon', test: 'trial', n: 'Speed demon', icon: '\u{1F525}', hint: 'Finish the time trial in 97 s or less.',
+    when: r => ok(r.trial) && r.trial.finishT <= 97 },
+  { id: 'carpet', test: 'trial', n: 'Magic carpet', icon: '\u{1F9DE}', hint: 'Get an A for comfort and a lap in 106 s or less.',
+    when: r => r.card.g.comfort.score === A && ok(r.trial) && r.trial.finishT <= 106 },
+  { id: 'hauler', test: 'cruise', n: 'Long hauler', icon: '\u{1F69A}', hint: 'Go 400 km or more on a full load at 90 km/h.',
+    when: r => ok(r.cruise) && r.cruise.range >= 400 },
+  { id: 'top', n: 'Top of the class', icon: '\u{1F393}', hint: 'Get an A overall on the report card.',
+    when: r => r.card.score === A },
+  { id: 'roly', n: 'Roly-poly', icon: '\u{1F643}', hint: 'Roll a car over. Failing is part of the fun!',
+    when: r => [r.cruise, r.trial, r.run].some(o => o && o.kind === 'rolled') },
+];
+
 /* ---------- The speed trace and the energy bars (the report's pictures) ---------- */
 export const TRACE_EVERY_M = 10; // m, the speed trace writes down the car's speed once every 10 metres
 export const TRACE = {
@@ -656,6 +703,19 @@ export const TRACE = {
 export const ENERGY_BARS = {
   growth: 2,    // when a part of the energy bar grew more than 2 times since the last run, say which one grew most
   insidePx: 70, // px, a slice of the bar this wide (or wider) has its name inside; thinner slices get it underneath
+};
+
+/* ---------- Real cars to compare with (the report's efficiency scale) ----------
+   A real family EV on a normal road uses about 160 Wh per km; a petrol car at 7 L per 100 km burns about 620.
+   Our course is hilly with ten corners, so every car uses more here. */
+export const REF = {
+  evWhkm: [150, 200],     // Wh per km, the range real family electric cars use on a normal road
+  petrolWhkm: [600, 800], // Wh per km, the fuel real petrol family cars burn on a normal road
+  scaleWhkm: 1200,        // Wh per km, the efficiency scale runs from 0 to here...
+  scaleRoom: 1.1,         // ...or to 1.1 times your car's number, if your car uses more than that
+};
+export const LOG = {
+  minWhkmM: 1000, // m, a drive shorter than 1 km is too short for a fair Wh per km, so the run log shows a dash
 };
 
 /* ---------- Brake cooling ducts (B06) ----------

@@ -40,13 +40,15 @@ export function setPath(o, key, v) {
 /* what picking entry k of group g does to state st (the default when the group has no pick of its own) */
 export function pickEntry(g, st, k) {
   if (g.pick) return g.pick(st, k);
-  const cur = getPath(st, g.key);
+  const cur = current(g, st);
   if (g.multi) { const a = Array.isArray(cur) ? cur : []; setPath(st, g.key, a.includes(k) ? a.filter(x => x !== k) : [...a, k]); }
   else setPath(st, g.key, typeof cur === 'number' ? Number(k) : k);
 }
 
-/* value(st): for a group whose state can be null for 'the default' (B13a's engine position) */
-export const isOn = (g, st, k) => { const cur = g.value ? g.value(st) : getPath(st, g.key); return g.multi ? Array.isArray(cur) && cur.includes(k) : String(cur) === String(k); };
+/* the group's current value. value(st): for a group whose state isn't simply at key, or can be null for 'the default'
+   (B13a's engine position; B01's power parts read the quick pick's bundle while st.power is null) */
+export const current = (g, st) => g.value ? g.value(st) : getPath(st, g.key);
+export const isOn = (g, st, k) => { const cur = current(g, st); return g.multi ? Array.isArray(cur) && cur.includes(k) : String(cur) === String(k); };
 const entries = (g, st) => Object.entries(g.table).filter(([, v]) => !g.only || g.only(v, st));
 
 /* How each delta field reads. Under 500 px wide only the first two fields show. */
@@ -72,7 +74,7 @@ const scratch = st => Object.fromEntries(Object.entries(st).map(([k, v]) => [k, 
 /* the delta label for each entry of a table group: { key: html } (empty when nothing changes).
    c: the car as it is now (buildSpec(st)). build: swap in a cheaper builder in tests if needed. */
 export function groupDeltas(g, st, c, build = buildSpec) {
-  if (!g.table) return {};
+  if (!g.table || (g.show && !g.show(st))) return {}; // a hidden group needs no labels (and its parts may not exist)
   const fields = g.delta || ['m', 'cost'], out = {};
   for (const [k] of entries(g, st)) {
     if (!g.multi && isOn(g, st, k)) { out[k] = ''; continue; }
@@ -87,24 +89,32 @@ export function groupDeltas(g, st, c, build = buildSpec) {
 
 const esc = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;');
 
-/* One group as an HTML string. deltas: from groupDeltas (optional). Returns '' when show(st) says hide. */
+/* One group as an HTML string. deltas: from groupDeltas (optional). Returns '' when show(st) says hide.
+   Looks: cards (the default: name, hint and delta), 'seg' (a row of small buttons, the picked one's hint below),
+   'chips' (wrapping pills, the picked one's hint below; a greyed chip says why).
+   custom(st): true puts a "Custom" tag on the picked card (its Customise parts differ from the quick pick; clicking it again resets).
+   note(c, st): a hint line under the group. */
 export function groupHtml(g, st, c, deltas = {}) {
   if (g.show && !g.show(st)) return '';
   let h = '<div class="grp" data-key="' + esc(g.key) + '"><h3>' + g.n + '</h3>';
   if (g.slider) {
-    const { min, max, step } = g.slider, v = getPath(st, g.key);
+    const { min, max, step } = g.slider, v = current(g, st);
     const label = typeof g.label === 'function' ? g.label(c, st) : g.label;
     h += (label || g.out ? '<div class="row"><span>' + (label || '') + '</span><output>' + (g.out ? g.out(c, st) : v) + '</output></div>' : '') +
       '<input class="rng" type="range" min="' + min + '" max="' + max + '" step="' + step + '" value="' + v + '" aria-label="' + esc(label || g.n) + '">';
   } else {
-    const seg = g.look === 'seg', list = entries(g, st);
-    h += '<div class="' + (seg ? 'seg' : 'opts') + '">' + list.map(([k, v]) => {
-      const why = g.off ? g.off(v, st) : null, hint = why || v.hint, dl = deltas[k];
-      return '<button class="opt" data-k="' + esc(k) + '" aria-pressed="' + isOn(g, st, k) + '"' + (why ? ' disabled' : '') + (seg && hint ? ' title="' + esc(hint) + '"' : '') + '><b>' + (v.n || v.name) + '</b>' +
-        (!seg && hint ? '<span>' + hint + '</span>' : '') + (why && seg ? '<small class="dl">' + why + '</small>' : dl && !why ? '<small class="dl">' + dl + '</small>' : '') + '</button>'; // a greyed button shows why, not a delta
+    const look = g.look === 'seg' || g.look === 'chips' ? g.look : 'opts', small = look !== 'opts', list = entries(g, st);
+    const tag = g.custom && g.custom(st);
+    h += '<div class="' + look + '">' + list.map(([k, v]) => {
+      const why = g.off ? g.off(v, st) : null, hint = why || v.hint, on = isOn(g, st, k);
+      const dl = why ? (small ? why : '') : deltas[k]; // a greyed button shows why (on a card, in its hint line), not a delta
+      return '<button class="opt" data-k="' + esc(k) + '" aria-pressed="' + on + '"' + (why ? ' disabled' : '') + (small && hint ? ' title="' + esc(hint) + '"' : '') + '><b>' + (v.n || v.name) +
+        (on && tag ? ' <em class="tag">Custom</em>' : '') + '</b>' +
+        (!small && hint ? '<span>' + hint + '</span>' : '') + (dl ? '<small class="dl">' + dl + '</small>' : '') + '</button>';
     }).join('') + '</div>';
-    if (seg) { const sel = list.find(([k]) => isOn(g, st, k)); if (sel && sel[1].hint) h += '<p class="hint">' + sel[1].hint + '</p>'; }
+    if (small) { const sel = list.find(([k]) => isOn(g, st, k)); if (sel && sel[1].hint) h += '<p class="hint">' + sel[1].hint + '</p>'; }
     if (g.out) h += '<p class="gout"><output>' + g.out(c, st) + '</output></p>'; // a readout under the buttons (aero's downforce line)
   }
+  if (g.note) h += '<p class="hint">' + g.note(c, st) + '</p>';
   return h + '</div>';
 }

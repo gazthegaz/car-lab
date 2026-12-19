@@ -22,7 +22,7 @@ npm test
 ```
 
 Uses Node's built-in test runner (Node 20 or newer). The tests check the physics core:
-the energy books balance, shape changes drag, regen works on the downhill,
+the energy books balance, shape changes drag, badges are earnable (and the default car earns none), regen works on the downhill,
 heavier cars heat their brakes more, cornering grip responds to weight, height and suspension, turbos lag, a hybrid's battery can run flat, the quick picks keep their old numbers, wings add grip in fast bends but cost drag, and the default car stops before the wall.
 
 ## Tweak it
@@ -52,6 +52,7 @@ run the same car again.
 | `src/spec/aero.js` | Spec piece: rear wing and aero add-ons (Cd change, downforce area ClA, the DRS flap) |
 | `src/pages.js` | The parts pages as data: `PAGES` (the nav), `GROUPS`, `getPath`/`setPath`, delta labels and `groupHtml`. Pure: no DOM |
 | `src/groups/<page>.js` | One file per page (body, materials, power, suspension, wheels, brakes, aero, driver), each exporting that page's option groups (`GROUPS`) |
+| `src/groups/power.js` | The Power page's groups: the power system and storage quick picks, then Customise (famous-engine presets, engine, hybrid, motor, battery and fuel cell parts) |
 | `src/groups/index.js` | Collects every page file's groups into one list |
 | `src/groups/aero.js` | The Aero page's option groups (`GROUPS`) |
 | `src/spec/extras.js` | Spec piece: stability control, roll cage and comfort extras (air conditioning, sound deadening) |
@@ -61,17 +62,15 @@ run the same car again.
 | `src/sketch.js` | Drawing the body: the hard-point ghosts, snapping (`setStroke`, and `resnap` when the parts change, from the kid's own line in `st.stroke`), the glow and the note |
 | `src/tunnel.js` | Wind tunnel smoke |
 | `src/drive.js` | Test drive scene and track strip |
-<<<<<<< HEAD
+| `src/bin.js` | Builds each page from its groups (quick picks, then one Customise expander), `refreshSpec()` and `PRICE_ROWS` |
 | `src/trace.js` | The speed trace under the track strip (this run, the last run as a ghost, the best trial), and the x scale `sx` the strip shares |
-| `src/bin.js` | Parts bin and spec sheet |
-=======
-| `src/bin.js` | Builds each page from its groups, `refreshSpec()`, B01's power Customise panel and `PRICE_ROWS` |
 | `src/summary.js` | The car summary on every page: picture, five stats with a change flash, the full spec sheet; a bottom bar on a phone |
->>>>>>> main
 | `src/hud.js` | The HUD during a drive |
-| `src/report.js` | The report: verdict, report card, result grid, energy bars (this run and the last, on one scale) and test driver notes |
+| `src/report.js` | The report: verdict, report card, four result tiles with the lab sedan (the default car, driven the same way) under each, the efficiency scale, a details line, energy bars (this run and the last, on one scale) and test driver notes |
 | `src/grades.js` | The A to F report card: two hidden standard tests (90 km/h cruise, time trial), seven grades and a personality name. Pure: no DOM |
-| `src/log.js` | The run log |
+| `src/log.js` | The run log: changed inputs, the change since the last run in the same mode, the best in each column (and, after each run, any new badges) |
+| `src/badges.js` | Badges: `checkBadges(r)`, `newBadges`, and the small try/catch `loadBadges`/`saveBadges` (localStorage `carlab.badges.v1`). The badges themselves are `BADGES` in `src/tuning.js` |
+| `src/shelf.js` | The trophy shelf on the Body page (`#shelf`) and the "New badge!" banner in the report |
 | `src/main.js` | Startup, the page nav (with the back button), Back/Next and the frame loop |
 
 `test/fixtures/spec-before-split.json` holds `buildSpec` numbers for 14 builds from before the split.
@@ -88,10 +87,11 @@ Add to a list; don't edit a long function. The first comment line of every file 
   - A new `costParts` key also needs a row in `PRICE_ROWS` in `src/bin.js`.
 - **A report note** is one function in `NOTE_RULES` (`src/report.js`): `(out, spec, drv) → string | null`.
   `out` is `Sim.out`, `spec` is `buildSpec`'s result, `drv` is `{ boldness, skill }` (0.6 to 1.3, 0 to 1). Return `null` to stay quiet. Place it where it should read in the list.
-- **A result-grid stat** is one function in `STATS` (`src/report.js`): `(out, spec, ctx) → { label, value, unit } | null`.
-  `ctx` is `{ best }` (best trial time, s, or `null`). `value` is already formatted text.
+- **A result tile** is one function in `STATS` (`src/report.js`): `(out, spec, ctx) → { label, value, unit, sub } | null`. Keep it to four: smaller numbers go in `DETAILS`.
+  `ctx` is `{ best, lab }` (best trial time, s, or `null`; `lab` is `{ o, same }`, the lab sedan's drive and whether this run is it). `value` is already formatted text; `sub` is muted lines under it.
+- **A details-line number** is one function in `DETAILS` (`src/report.js`): `(out, spec) → words with the number in <b> | null`.
 - **An option group** is one entry in `GROUPS` in `src/groups/<page>.js` (the shape is in `src/pages.js`): `page`, `n`, `key` (a `st` path, dots allowed), and a `table`, a `slider` or `multi`.
-  Optional: `depth: 'custom'` (inside the page's Customise), `look: 'seg'`, `show(st)`, `only(entry, st)`, `off(entry, st)`, `pick(st, k)`, `delta: ['m', 'cost', …]`, `label`, `out(c, st)`.
+  Optional: `depth: 'custom'` (inside the page's Customise), `look: 'seg'` or `'chips'`, `show(st)`, `value(st)` (the current value, when it isn't simply at `key`), `custom(st)` (true puts a "Custom" tag on the picked quick pick), `note(c, st)` (a hint line under the group), `only(entry, st)`, `off(entry, st)`, `pick(st, k)`, `delta: ['m', 'cost', …]`, `label`, `out(c, st)`.
   A page with no groups and no view is hidden from the nav. A new option in an existing table needs no UI code.
 - **New numbers** go in `src/tuning.js`, in real units with a kid comment: a new table per option area (like `SUSP`), note thresholds in `NOTES`, sim limits in `SIM`.
   Add new tables at the end of the file, so parallel briefs don't collide.
