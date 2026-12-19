@@ -1,5 +1,5 @@
 // HUD, results report, run log, parts bin and spec sheet.
-import { G, RHO, SYS, WHEEL, TIRE, BRAKE, SUSP, TRACK } from './tuning.js';
+import { G, RHO, SYS, WHEEL, TIRE, BRAKE, SUSP, TRACK, CORNER } from './tuning.js';
 import { analyze } from './body.js';
 import { clamp } from './util.js';
 import { $, $$, fmt } from './dom.js';
@@ -27,7 +27,10 @@ export function updateHud() {
   $('#mGr').parentNode.classList.toggle('hot', gu > 90);
 }
 
-function notes(o, c) {
+export const boldWord = b => b < 0.75 ? 'Timid' : b < 0.95 ? 'Careful' : b <= 1.0 ? 'Bold' : 'Reckless';
+export const skillWord = k => k < 0.3 ? 'Learner' : k < 0.7 ? 'Average' : k < 0.95 ? 'Good' : 'Pro';
+
+function notes(o, c, drv) {
   const L = [];
   if (c.Cd > 0.65) L.push('It feels like towing a parachute. The air piles up on the front and leaves a messy wake behind (Cd ' + c.Cd.toFixed(2) + ').');
   else if (c.Cd < 0.3) L.push('Very slippery shape. The air slides around it and closes up smoothly behind (Cd ' + c.Cd.toFixed(2) + ').');
@@ -39,8 +42,14 @@ function notes(o, c) {
   if (c.eff < 0.4) L.push('Only about ' + fmt(c.eff * 100) + '% of the fuel energy reaches the wheels. The rest leaves as heat from the engine.');
   else L.push('About ' + fmt(c.eff * 100) + '% of the stored energy reaches the wheels. Most of the losses are in the air, the tires and the brakes.');
   const cv = o.cornerV.map(v => fmt(v * 3.6)), tight = TRACK.corners.reduce((a, k, i) => k.radius < TRACK.corners[a].radius ? i : a, 0);
-  if (o.cornerV.some(v => v > 0)) L.push('Corners: you took the ' + TRACK.corners.length + ' bends at ' + cv.join(', ') + ' km/h. The tightest bend (' + TRACK.corners[tight].radius + ' m) needs the most grip, so the driver slows right down for it.');
-  if (o.slides > 0) L.push('The tyres ran out of sideways grip and the car slid wide ' + o.slides + (o.slides > 1 ? ' times.' : ' time.'));
+  if (o.kind === 'stopped') L.push('Corners: you took the ' + TRACK.corners.length + ' bends at ' + cv.join(', ') + ' km/h. The tightest bend (' + TRACK.corners[tight].radius + ' m) needs the most grip, so the driver slows right down for it.');
+  const bend = 'bend ' + (o.corner + 1);
+  if (o.kind === 'rolled') L.push('Top heavy! The centre of mass is ' + c.hcg.toFixed(2) + ' m up, but the wheels are only ' + CORNER.trackWidth + ' m apart. In ' + bend + ' the sideways push got bigger than the car could take without lifting its inside wheels (it tips at ' + (c.aTip / G).toFixed(2) + ' g). Try a lower body, stiffer suspension, or a calmer driver.');
+  else if (o.kind === 'spun') L.push('The driver asked the tyres for about ' + fmt(o.maxUse * 100) + ' % of their grip in ' + bend + '. Past ' + fmt(CORNER.spinAt * 100) + ' % the car cannot hold its line and spins off. A calmer or more skilled driver would slow down more before the bend.');
+  else if (o.slides > 0) L.push('The tyres ran out of sideways grip and the car slid wide ' + o.slides + (o.slides > 1 ? ' times.' : ' time.') + ' Sliding scrubs off speed and wastes energy.');
+  if (c.aTip < c.aLat && o.kind !== 'rolled') L.push('Watch out: this car tips over (' + (c.aTip / G).toFixed(2) + ' g) before its tyres slide (' + (c.aLat / G).toFixed(2) + ' g). Top-heavy cars need a careful driver.');
+  if (drv.boldness < 0.75 && o.kind === 'stopped') L.push('Timid driver: very safe, but slow through the bends.');
+  if (drv.skill < 0.3 && o.kind === 'stopped') L.push('Learner driver: reacts late and guesses the grip, so the bends get close to the limit.');
   if (c.Su.k > 0.5) L.push('Comfort suspension lets the body lean in corners, which costs grip (' + (c.aLat / G).toFixed(2) + ' g). Sport or Race would corner faster, but the ride gets bumpier.');
   else if (c.Su.k < 0.25) L.push('Race suspension keeps the car flat in corners (' + (c.aLat / G).toFixed(2) + ' g of grip). Fast, but every bump comes straight through the seat.');
   if (c.hcg < 0.62 && c.S.storeH < 0.35) L.push('The heavy battery sits low in the floor. That keeps the centre of mass low (' + c.hcg.toFixed(2) + ' m), so the car leans less in corners.');
@@ -52,14 +61,15 @@ function notes(o, c) {
 
 export function logRun(s) {
   const o = s.out, c = s.c;
-  const verdict = { stopped: 'Stopped safely', crash: 'Crashed', empty: 'Out of energy', stuck: "Couldn't climb", slow: 'Too slow' }[o.kind];
+  const verdict = { stopped: 'Stopped safely', crash: 'Crashed', empty: 'Out of energy', stuck: "Couldn't climb", slow: 'Too slow', rolled: 'Rolled over', spun: 'Spun off' }[o.kind];
   if ($('#log td.empty')) $('#log').innerHTML = '';
   const tr = document.createElement('tr');
-  tr.innerHTML = '<td>' + (st.log.length + 1) + '</td><td>' + c.S.name + '</td><td>' + c.Cd.toFixed(2) + '</td><td>' + fmt(c.m) + ' kg</td><td>' + fmt(s.vt * 3.6) + ' km/h</td><td>' + fmt(o.whkm) + '</td><td>' + fmt(o.maxT) + ' \u00b0C</td><td>' + verdict + '</td>';
+  tr.innerHTML = '<td>' + (st.log.length + 1) + '</td><td>' + c.S.name + '</td><td>' + c.Cd.toFixed(2) + '</td><td>' + fmt(c.m) + ' kg</td><td>' + fmt(s.vt * 3.6) + ' km/h</td><td>' + (o.dist >= 1000 ? fmt(o.whkm) : '\u2013') + '</td><td>' + fmt(o.maxT) + ' \u00b0C</td><td>' + fmt(s.drv.boldness * 100) + '% \u00b7 ' + skillWord(s.drv.skill) + '</td><td>' + verdict + '</td>';
   $('#log').prepend(tr); st.log.push(o);
   const head = {
     stopped: 'Stopped ' + fmt(Math.max(o.left, 0)) + ' m before the wall', crash: 'Hit the wall at ' + fmt(o.vImpact * 3.6) + ' km/h',
-    empty: 'Ran out of energy after ' + fmt(o.dist) + ' m', stuck: 'Could not get up the hill (' + fmt(o.dist) + ' m)', slow: 'Took too long'
+    empty: 'Ran out of energy after ' + fmt(o.dist) + ' m', stuck: 'Could not get up the hill (' + fmt(o.dist) + ' m)', slow: 'Took too long',
+    rolled: 'Rolled over in bend ' + (o.corner + 1) + ' at ' + fmt(o.vImpact * 3.6) + ' km/h', spun: 'Spun off in bend ' + (o.corner + 1) + ' at ' + fmt(o.vImpact * 3.6) + ' km/h'
   }[o.kind];
   const tot = Math.max(o.net, 1), row = (n, v, col) => '<div>' + n + '</div><div class="track"><i style="width:' + clamp(v / tot * 100, 0, 100) + '%;background:' + col + '"></i></div><div class="v">' + fmt(v / 3600, 1) + ' Wh</div>';
   const good = o.kind === 'stopped';
@@ -74,7 +84,7 @@ export function logRun(s) {
     '<div class="stat"><small>Slowest corner</small><strong>' + fmt(slowest * 3.6) + '</strong> <em>km/h</em></div></div>' +
     '<h3 style="font-size:20px;margin-bottom:2px">Where the energy went</h3><div class="flow">' +
     row('Pushing through air', o.drag, '#3b8fc4') + row('Rolling the tires', o.roll, '#8a97a3') + row('Tires scrubbing in corners', o.scrub, '#9b6fc0') + row('Brake heat', o.heat, '#d9552b') + row('Lost in the engine or motor', o.loss, '#c9a227') +
-    '</div><h3 style="font-size:20px;margin-bottom:2px">Test driver notes</h3><ul>' + notes(o, c).map(n => '<li>' + n + '</li>').join('') + '</ul></div>';
+    '</div><h3 style="font-size:20px;margin-bottom:2px">Test driver notes</h3><ul>' + notes(o, c, s.drv).map(n => '<li>' + n + '</li>').join('') + '</ul></div>';
 }
 
 export function resetSim() { app.sim = null; $('#result').innerHTML = ''; updateHud(); }
@@ -98,9 +108,12 @@ export function buildBin() {
     '<div class="grp"><h3>Brakes</h3>' + optBtns('brake', BRAKE, 'brake') + '</div>' +
     '<div class="grp"><h3>Suspension</h3>' + optBtns('susp', SUSP, 'susp') + '</div>' +
     '<div class="grp"><h3>Cruise speed</h3><div class="row"><span>Driver aims for</span><output id="vcOut"></output></div><input class="rng" id="vc" type="range" min="30" max="140" step="5" value="' + st.vc + '"></div>' +
+    '<div class="grp"><h3>Test driver</h3><div class="row"><span>Boldness in bends</span><output id="boldOut"></output></div><input class="rng" id="bold" type="range" min="60" max="130" step="5" value="' + st.bold + '" aria-label="Driver boldness">' +
+    '<div class="row"><span>Skill</span><output id="skillOut"></output></div><input class="rng" id="skill" type="range" min="0" max="100" step="10" value="' + st.skill + '" aria-label="Driver skill"></div>' +
     '<div class="spec"><h3 style="font-size:15px;color:var(--muted);text-transform:uppercase;letter-spacing:.07em;font-family:var(--body);font-weight:600">Spec sheet</h3>' +
     '<div class="stats"><div class="stat"><small>Mass</small><strong id="sM"></strong> <em>kg</em></div><div class="stat"><small>Drag Cd</small><strong id="sC"></strong></div><div class="stat"><small>Front area</small><strong id="sA"></strong> <em>m\u00b2</em></div></div>' +
     '<div class="row"><span>Sideways grip in corners</span><output id="sG"></output></div>' +
+    '<div class="row"><span>Tips over at</span><output id="sT"></output></div>' +
     '<div class="row"><span>Centre of mass height</span><output id="sH"></output></div>' +
     '<div class="row"><span>Ride comfort</span><output id="sR"></output></div>' +
     '<div class="row" style="margin-top:6px"><span>Power to hold <b id="sV"></b> on flat road</span><output id="sP"></output></div>' +
@@ -113,6 +126,8 @@ export function buildBin() {
   }));
   $('#size').addEventListener('input', e => { st.size = +e.target.value; resetSim(); refreshSpec(); });
   $('#vc').addEventListener('input', e => { st.vc = +e.target.value; resetSim(); refreshSpec(); });
+  $('#bold').addEventListener('input', e => { st.bold = +e.target.value; resetSim(); refreshSpec(); });
+  $('#skill').addEventListener('input', e => { st.skill = +e.target.value; resetSim(); refreshSpec(); });
 }
 
 export function refreshSpec() {
@@ -126,6 +141,11 @@ export function refreshSpec() {
   $('#sP').textContent = fmt(tot / 1000, 1) + ' kW';
   $('#sG').textContent = (c.aLat / G).toFixed(2) + ' g';
   $('#sH').textContent = c.hcg.toFixed(2) + ' m';
+  const topHeavy = c.aTip < c.aLat;
+  $('#sT').textContent = (c.aTip / G).toFixed(2) + ' g' + (topHeavy ? ' \u2014 before it slides!' : '');
+  $('#sT').style.color = topHeavy ? 'var(--warn)' : '';
+  $('#boldOut').textContent = st.bold + '% of the limit \u00b7 ' + boldWord(st.bold / 100);
+  $('#skillOut').textContent = st.skill + '% \u00b7 ' + skillWord(st.skill / 100);
   $('#sR').textContent = '\u2605'.repeat(c.Su.ride) + '\u2606'.repeat(3 - c.Su.ride);
   $('#sR').setAttribute('aria-label', c.Su.ride + ' of 3 stars');
   $('#sAir').style.width = (pa / Math.max(tot, 1) * 100) + '%'; $('#sRoll').style.width = (pr / Math.max(tot, 1) * 100) + '%';

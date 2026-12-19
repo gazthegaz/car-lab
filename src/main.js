@@ -3,7 +3,7 @@ import { PRESETS, COLORS } from './tuning.js';
 import { presetPx } from './body.js';
 import { Sim } from './sim.js';
 import { $, $$ } from './dom.js';
-import { st, app, spec } from './state.js';
+import { st, app, spec, driver } from './state.js';
 import { drawSketch, say } from './sketch.js';
 import { drawTunnel } from './tunnel.js';
 import { drawDrive } from './drive.js';
@@ -29,7 +29,7 @@ COLORS.forEach((col, i) => {
   b.addEventListener('click', () => { st.mult = m; $$('#mults .chip').forEach(o => o.setAttribute('aria-pressed', o === b)); });
   $('#mults').appendChild(b); $('#mults').style.display = 'inline-flex'; $('#mults').style.gap = '6px';
 });
-$('#run').addEventListener('click', () => { $('#result').innerHTML = ''; app.sim = new Sim(spec(), st.vc / 3.6, logRun); acc = 0; });
+$('#run').addEventListener('click', () => { $('#result').innerHTML = ''; app.sim = new Sim(spec(), st.vc / 3.6, logRun, driver()); acc = 0; });
 $('#stop').addEventListener('click', resetSim);
 
 /* ---------- main loop ---------- */

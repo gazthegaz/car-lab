@@ -1,11 +1,31 @@
 // Test drive view: side scene plus the track overview strip.
-import { STOP_X, TRACK, G } from './tuning.js';
+import { STOP_X, TRACK, G, CORNER } from './tuning.js';
 import { trackH, trackGrade } from './sim.js';
 import { $, cssv, hi } from './dom.js';
 import { st, app, spec } from './state.js';
 import { drawWheel } from './draw.js';
 
 const xd = hi($('#cd'), 760, 300), xo = hi($('#co'), 760, 76);
+
+/* small inset: the car seen from behind, leaning in bends (soft springs lean more) */
+function drawRearView(x, s, c, a) {
+  const X = 646, Y = 12, W = 102, H = 84, sc = 22, gy = Y + H - 14;
+  x.save();
+  x.fillStyle = cssv('--cv'); x.strokeStyle = cssv('--cv-grid'); x.lineWidth = 1;
+  x.fillRect(X, Y, W, H); x.strokeRect(X + .5, Y + .5, W - 1, H - 1);
+  x.strokeStyle = cssv('--cv-ink'); x.beginPath(); x.moveTo(X + 6, gy); x.lineTo(X + W - 6, gy); x.stroke();
+  const k = s && s.corner >= 0 ? TRACK.corners[s.corner] : null, rolled = s && s.done && s.out.kind === 'rolled';
+  const side = (rolled ? TRACK.corners[s.out.corner] : k)?.dir === 'right' ? -1 : 1; // body leans to the outside
+  const lean = rolled ? Math.PI / 2 : s ? Math.min(s.alat, c.aLat) / G * (3 + 14 * c.Su.k) * Math.PI / 180 : 0;
+  const tw = CORNER.trackWidth * sc, bh = Math.min(a.H * sc, 50), cx = X + W / 2;
+  x.translate(cx + side * tw / 2, gy); x.rotate(side * lean); x.translate(-(cx + side * tw / 2), -gy);
+  x.fillStyle = '#1b2329'; x.fillRect(cx - tw / 2 - 4, gy - 12, 8, 12); x.fillRect(cx + tw / 2 - 4, gy - 12, 8, 12);
+  x.fillStyle = st.color; x.strokeStyle = 'rgba(10,20,28,.8)'; x.lineWidth = 1.5;
+  x.beginPath(); x.roundRect(cx - tw / 2 - 2, gy - 8 - bh, tw + 4, bh, 5); x.fill(); x.stroke();
+  x.restore();
+  x.fillStyle = s && s.tipUse > 0.9 ? cssv('--warn') : cssv('--muted'); x.font = '11px Barlow,sans-serif'; x.textAlign = 'center';
+  x.fillText(rolled ? 'tipped over!' : 'rear view', X + W / 2, Y + 13); x.textAlign = 'left';
+}
 
 export function drawDrive() {
   const x = xd, a = st.info, c = spec(), s = app.sim, v = s ? s.v : 0, px = s ? s.x : 0;
@@ -26,6 +46,11 @@ export function drawDrive() {
   x.fillStyle = '#5d6a75'; x.fillRect(-500, 0, 1500, 3);
   x.fillStyle = '#e8eef2'; const ph = (px * 14) % 90; for (let X = -500 - ph; X < 1000; X += 90)x.fillRect(X, 28, 44, 4);
   const sc = 46, Ox = -a.L * sc * 0.5, bodyBottom = -0.2 * sc;
+  const ended = s && s.done ? s.out.kind : '';
+  if (ended === 'rolled' || ended === 'spun') { // on its roof, or knocked sideways
+    const cy = bodyBottom - a.H * sc * 0.5;
+    x.translate(0, cy); x.rotate(ended === 'rolled' ? Math.PI : 0.45); x.translate(0, -cy + (ended === 'rolled' ? -a.H * sc * 0.3 : 0));
+  }
   x.beginPath(); a.m.forEach(([mx, my], i) => { const X = Ox + mx * sc, Y = bodyBottom - my * sc; i ? x.lineTo(X, Y) : x.moveTo(X, Y); }); x.closePath();
   x.fillStyle = st.color; x.fill(); x.lineWidth = 1.8; x.lineJoin = 'round'; x.strokeStyle = 'rgba(10,20,28,.8)'; x.stroke();
   const ang = s ? s.wheelAng : 0;
@@ -35,6 +60,7 @@ export function drawDrive() {
   x.fillStyle = cssv('--cv-ink'); x.font = '600 14px Barlow,sans-serif';
   const label = { drive: 'power on', regen: 'regenerative braking', brake: 'friction brakes', coast: 'coasting' }[s ? s.mode : 'coast'];
   if (s && !s.done) x.fillText(label, 14, 24);
+  drawRearView(x, s, c, a);
   if (s && !s.done && s.corner >= 0) {
     const k = TRACK.corners[s.corner];
     x.fillStyle = s.gripUse > 0.9 ? cssv('--warn') : cssv('--accent');

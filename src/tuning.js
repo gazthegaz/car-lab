@@ -39,16 +39,20 @@ export const STOP_X = TRACK.length;
 export const CORNER = {
   trackWidth: 1.6,       // m, distance between the left and right wheels
   clearance: 0.2,        // m, gap under the body
-  bodyCg: 0.4,           // the body's own mass sits this share of its height above the bottom
+  bodyCg: 0.3,           // the body's own mass sits this share of its height above the bottom
   powertrainHeight: 0.45,// m, height of the engine or motor's centre
   seatHeight: 0.55,      // m, height of the driver's centre
   refTireLoad: 350,      // kg on each tyre where grip is "normal"
   loadSens: 0.2,         // how fast grip per kg drops as tyres are loaded more (0 = never)
   maxLoadBonus: 1.05,    // light cars can gain at most this much grip
-  driverUse: 0.85,       // the test driver uses this share of the grip limit in corners
   cornerMargin: 5,       // m, driver aims to be at corner speed this far before the bend
   scrub: 0.04,           // at the limit, this share of the sideways force is lost as tyre scrub
   slideScrub: 2,         // when sliding, how hard the extra sideways force scrubs speed
+  spinAt: 1.4,           // asking the tyres for more than this share of their grip spins the car off
+  /* Tipping over: a car lifts its inside wheels when the sideways push (in g) beats
+     (track width / 2) / centre-of-mass height. Soft suspension lets the body lean out,
+     which brings that point closer by up to rollTip × the suspension's k. */
+  rollTip: 0.3,
 };
 
 /* ---------- Suspension ----------
@@ -114,6 +118,12 @@ export const DRIVER = {
   panicGain: 1.15,     // brake this much harder than the bare minimum when panicking
   panicExtra: 0.3,     // m/s², plus this much extra
   panicMargin: 8,      // m, panic braking aims to stop this far before the wall
+  /* Boldness (slider): share of the limit the driver aims for in bends, 0.6 to 1.3.
+     Above 1 the driver asks for more grip than the tyres have. Bold drivers also brake later and harder. */
+  boldness: 0.85,      // the default, and the boldness planBrake is set for
+  /* Skill (slider, 0 to 1): 1 = judges grip and brakes perfectly. Lower skill means: */
+  misjudge: 0.2,       // a skill-0 driver thinks the car has 20 % more grip than it does
+  reactSlow: 0.4,      // s, a skill-0 driver reacts this much later than a pro
 };
 
 /* ---------- Power systems ----------

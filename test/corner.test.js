@@ -95,17 +95,26 @@ test('cornering costs energy: tyres scrub in every bend', () => {
 
 /* ---------- running out of grip ---------- */
 
-test('a wet patch in the tight bend makes the car slide, and the energy books still balance', () => {
+/* the road turns slippery just before the tight bend: grip drops to `keep` of normal */
+function wetPatch(keep) {
   const bend = TRACK.corners[tight];
   let wet = false;
-  const { out, sim, spec, W } = drive({ vc: 140 }, {
-    onStep(s) { // just before the bend, the road turns slippery: grip drops by 40 %
-      if (!wet && s.x > bend.at - 3) { s.c = { ...s.c, aLat: s.c.aLat * 0.6 }; wet = true; }
-    }
+  return drive({ vc: 140, skill: 1 }, {
+    onStep(s) { if (!wet && s.x > bend.at - 3) { s.c = { ...s.c, aLat: s.c.aLat * keep }; wet = true; } }
   });
+}
+
+test('a small wet patch makes the car slide wide, and the energy books still balance', () => {
+  const { out, sim, spec, W } = wetPatch(0.8);
   assert.ok(out.slides >= 1, 'should slide');
   assert.ok(out.maxUse > 1);
   const drivetrain = W * (1 / spec.eff - 1) + spec.acc * out.t + (sim.regenMech - out.regen);
   assert.ok(relErr(out.loss, drivetrain) < 1e-4);
   assert.equal(out.kind, 'stopped');
+});
+
+test('a big wet patch spins the car off the road', () => {
+  const { out } = wetPatch(0.5);
+  assert.equal(out.kind, 'spun');
+  assert.equal(out.corner, tight);
 });
