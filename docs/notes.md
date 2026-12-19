@@ -63,6 +63,7 @@ Builds Car Lab for their kids, and maybe later other kids, as edutainment about 
 (One line each: brief, date, commit.)
 
 - B01 (the engine builder), 2026-12-19, aecab7e. The review found an empty-tank hybrid energy leak and a missing hybrid C-rate; fixes are in B01c (hybrid fixes). Later: the spec-sheet 0–100 includes gear changes but the track one doesn't; a hybrid's "estimated range" mixes its two stores.
+- B16 (save builds, Start over), B18 (page order, Chassis page, trophies on the side, phone polish), B14 (What if panel), B20 (market prices: 11 real cars within 20 %, M3 $90k): 2026-12-19. Author to judge: priceWord calls a $67k Corvette 'premium' (sports car starts at $80k, in report.js); a $90k M3 gets Cost F.
 - B13b (snap drawing and the driver): 2026-12-19. The wave is complete. Author to judge: driver figure and glow, a very low drawing becomes a turret cabin, the wedge's roof clears the driver's head by 2.6 cm.
 - B13a (chassis), B02b (Customise as data), B11 (badges), B12b (lab sedan, ranked tiles, run log): 2026-12-19. Note: B12b's lab sedan copies st at load; when saving builds to localStorage lands (feature c), take the copy from DEFAULTS instead. Author to judge: shelf height on desktop, real-world bands faint in light mode.
 - B02a (parts pages), B12a (speed trace and energy bars), B06 (brakes): 2026-12-19. Author to judge: tab strip wraps to two rows at laptop width; trace colours; brake hints and notes.
