@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| Status | ready (start after B02a (parts pages) is merged) |
+| Status | done 2026-12-19, merged c11a6fa |
 | Depends on | B01 (the engine builder), B02a (parts pages) |
 | Check | npm test, Verify in the browser. No physics change, so no full review |
 
@@ -52,3 +52,11 @@ B02a renders every quick pick from `GROUPS`, but B01's engine builder is still h
 
 - **Where does the Customise expander sit when the power type changes?** Default: it stays open, and only the groups for the new type show.
 - **Can a slider group show the deltas too?** Default: no. The summary flash covers sliders.
+- *Implementer's choices:*
+  - **The preset key** is `power.preset`, not `powerPreset`, so B01's `st.power.preset` (and the run log name) keep working.
+  - **All B01 sub-part tables use `look: 'chips'`**, as B01 did. A greyed chip shows its reason ("1.0 L is too small for 8 cylinders") where the delta would go, so it can be read on a phone.
+  - **Group shape:** the parts use B13a's `value(st)` (they read the quick pick's bundle while `st.power` is null); one new optional field, `note(c, st)` (a hint line under a group: the hybrid's "simple hybrid" line).
+  - **"Custom" for Power** means `st.power` differs from the quick pick's bundle, so re-picking the part that is already on does not tag it. Suspension and Wheels already carried `custom(st)`; the tag now draws for them too.
+  - **The one-line power summary** stays under the Customise parts (`powerLine` in `src/groups/power.js`).
+  - **A hidden group skips its delta labels** (`groupDeltas`), so an electric car never reads engine parts it doesn't have.
+

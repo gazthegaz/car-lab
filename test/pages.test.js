@@ -1,8 +1,9 @@
 // The parts pages as data (src/pages.js and src/groups/): short tests of each rule.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { PAGES, GROUPS, groupHtml, groupDeltas, getPath, setPath, pageShown } from '../src/pages.js';
-import { SYS } from '../src/tuning.js';
+import { PAGES, GROUPS, groupHtml, groupDeltas, getPath, setPath, pageShown, pickEntry } from '../src/pages.js';
+import { SYS, POWER_PRESETS, FUEL, LAYOUT, ASPIRATION, TUNE, GEARBOX, MOTOR, BATTERY, FC_STACK, H2_TANK } from '../src/tuning.js';
+import { SIZES } from '../src/groups/power.js';
 import { buildSpec } from '../src/sim.js';
 import { analyze, presetPx } from '../src/body.js';
 import { st as defaults } from '../src/state.js';
@@ -60,4 +61,58 @@ test('working out delta labels never changes the real car, even for a pick that 
   const s = { ...car(), suspC: { type: 'coil' } }, g = { page: 'suspension', n: 'Type', key: 'suspC.type', table: { coil: { n: 'Coil' }, air: { n: 'Air' } }, pick: (x, k) => { x.suspC.type = k; } };
   groupDeltas(g, s, buildSpec(s), () => buildSpec(car()));
   assert.equal(s.suspC.type, 'coil');
+});
+
+/* ---------- B02b: B01's power Customise as groups ---------- */
+const powerG = key => GROUPS.find(g => g.page === 'power' && g.key === key);
+const shownKeys = s => GROUPS.filter(g => g.page === 'power' && g.depth === 'custom' && (!g.show || g.show(s))).map(g => g.key);
+
+test('every B01 sub-part table is the table of some Power group, and each shows 0\u2013100 in its deltas', () => {
+  for (const t of [POWER_PRESETS, FUEL, SIZES, LAYOUT, ASPIRATION, TUNE, GEARBOX, MOTOR, BATTERY, FC_STACK, H2_TANK]) {
+    const g = GROUPS.find(x => x.page === 'power' && x.table === t);
+    assert.ok(g, Object.keys(t).join(','));
+    assert.ok(g.delta.includes('t100'), g.key);
+  }
+  assert.ok(powerG('power.motorKW').slider && powerG('power.battKWh').slider);
+});
+
+test('a gasoline car shows no motor or battery group; an electric one shows no engine group', () => {
+  const gas = shownKeys({ ...car(), sys: 'gas' }), ev = shownKeys({ ...car(), sys: 'ev' });
+  for (const k of ['power.motor', 'power.battery', 'power.motorKW', 'power.battKWh']) assert.ok(!gas.includes(k), k);
+  assert.ok(gas.includes('power.layout'));
+  for (const k of ['power.fuel', 'power.L', 'power.layout', 'power.asp', 'power.tune', 'power.gearbox']) assert.ok(!ev.includes(k), k);
+  assert.ok(ev.includes('power.motor'));
+});
+
+test('at 1.0 L the cylinders group greys out V12 and says why', () => {
+  const s = { ...car(), sys: 'gas' };
+  pickEntry(powerG('power.L'), s, '1.0');
+  const h = groupHtml(powerG('power.layout'), s, buildSpec(s));
+  assert.match(h, /data-k="v12" aria-pressed="false" disabled title="1\.0 L is too small for 12 cylinders"/);
+  assert.match(h, /data-k="i3" aria-pressed="(true|false)" title/);
+});
+
+test('picking the Big V8 preset and then a small turbo clears the preset chip', () => {
+  const s = { ...car(), sys: 'gas' }, pre = powerG('power.preset');
+  pickEntry(pre, s, 'v8');
+  assert.match(groupHtml(pre, s, buildSpec(s)), /data-k="v8" aria-pressed="true"/);
+  pickEntry(powerG('power.asp'), s, 'turboS');
+  assert.ok(!groupHtml(pre, s, buildSpec(s)).includes('aria-pressed="true"'));
+  assert.equal(s.power.asp, 'turboS');
+});
+
+test('a hybrid preset tags the Hybrid card "Custom"; clicking Hybrid again resets it', () => {
+  const s = { ...car(), chassis: { mount: 'rear' } }, sys = powerG('sys');
+  pickEntry(powerG('power.preset'), s, 'f1_2026');
+  assert.equal(s.sys, 'hyb');
+  assert.equal(s.chassis.mount, null); // the preset's own engine position applies
+  assert.match(groupHtml(sys, s, buildSpec(s)), /data-k="hyb" aria-pressed="true"><b>Hybrid <em class="tag">Custom<\/em>/);
+  pickEntry(sys, s, 'hyb');
+  assert.equal(s.power, null);
+  assert.ok(!groupHtml(sys, s, buildSpec(s)).includes('Custom'));
+});
+
+test('an electric car can draw every Power group without reading engine parts it doesn\u2019t have', () => {
+  const s = car(), c = buildSpec(s);
+  for (const g of GROUPS.filter(x => x.page === 'power')) groupHtml(g, s, c, groupDeltas(g, s, c));
 });

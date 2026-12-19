@@ -52,6 +52,7 @@ run the same car again.
 | `src/spec/aero.js` | Spec piece: rear wing and aero add-ons (Cd change, downforce area ClA, the DRS flap) |
 | `src/pages.js` | The parts pages as data: `PAGES` (the nav), `GROUPS`, `getPath`/`setPath`, delta labels and `groupHtml`. Pure: no DOM |
 | `src/groups/<page>.js` | One file per page (body, materials, power, suspension, wheels, brakes, aero, driver), each exporting that page's option groups (`GROUPS`) |
+| `src/groups/power.js` | The Power page's groups: the power system and storage quick picks, then Customise (famous-engine presets, engine, hybrid, motor, battery and fuel cell parts) |
 | `src/groups/index.js` | Collects every page file's groups into one list |
 | `src/groups/aero.js` | The Aero page's option groups (`GROUPS`) |
 | `src/spec/extras.js` | Spec piece: stability control, roll cage and comfort extras (air conditioning, sound deadening) |
@@ -61,13 +62,9 @@ run the same car again.
 | `src/sketch.js` | Drawing the body |
 | `src/tunnel.js` | Wind tunnel smoke |
 | `src/drive.js` | Test drive scene and track strip |
-<<<<<<< HEAD
+| `src/bin.js` | Builds each page from its groups (quick picks, then one Customise expander), `refreshSpec()` and `PRICE_ROWS` |
 | `src/trace.js` | The speed trace under the track strip (this run, the last run as a ghost, the best trial), and the x scale `sx` the strip shares |
-| `src/bin.js` | Parts bin and spec sheet |
-=======
-| `src/bin.js` | Builds each page from its groups, `refreshSpec()`, B01's power Customise panel and `PRICE_ROWS` |
 | `src/summary.js` | The car summary on every page: picture, five stats with a change flash, the full spec sheet; a bottom bar on a phone |
->>>>>>> main
 | `src/hud.js` | The HUD during a drive |
 | `src/report.js` | The report: verdict, report card, result grid, energy bars (this run and the last, on one scale) and test driver notes |
 | `src/grades.js` | The A to F report card: two hidden standard tests (90 km/h cruise, time trial), seven grades and a personality name. Pure: no DOM |
@@ -93,7 +90,7 @@ Add to a list; don't edit a long function. The first comment line of every file 
 - **A result-grid stat** is one function in `STATS` (`src/report.js`): `(out, spec, ctx) → { label, value, unit } | null`.
   `ctx` is `{ best }` (best trial time, s, or `null`). `value` is already formatted text.
 - **An option group** is one entry in `GROUPS` in `src/groups/<page>.js` (the shape is in `src/pages.js`): `page`, `n`, `key` (a `st` path, dots allowed), and a `table`, a `slider` or `multi`.
-  Optional: `depth: 'custom'` (inside the page's Customise), `look: 'seg'`, `show(st)`, `only(entry, st)`, `off(entry, st)`, `pick(st, k)`, `delta: ['m', 'cost', …]`, `label`, `out(c, st)`.
+  Optional: `depth: 'custom'` (inside the page's Customise), `look: 'seg'` or `'chips'`, `show(st)`, `value(st)` (the current value, when it isn't simply at `key`), `custom(st)` (true puts a "Custom" tag on the picked quick pick), `note(c, st)` (a hint line under the group), `only(entry, st)`, `off(entry, st)`, `pick(st, k)`, `delta: ['m', 'cost', …]`, `label`, `out(c, st)`.
   A page with no groups and no view is hidden from the nav. A new option in an existing table needs no UI code.
 - **New numbers** go in `src/tuning.js`, in real units with a kid comment: a new table per option area (like `SUSP`), note thresholds in `NOTES`, sim limits in `SIM`.
   Add new tables at the end of the file, so parallel briefs don't collide.

@@ -231,3 +231,7 @@ td.empty{color:var(--muted);white-space:normal}
 .newbadge .bhint{display:block;color:var(--muted);font-size:14px;margin-left:30px}
 .newbadge a{color:var(--accent);font-weight:600}
 @keyframes badgepop{from{transform:scale(.85);opacity:0}to{transform:none;opacity:1}}
+
+/* B02b: the "Custom" tag on a quick pick whose Customise parts differ from its bundle */
+.opt .tag{display:inline-block;margin-left:6px;padding:0 6px;border-radius:999px;background:var(--accent);color:var(--accent-ink);font-size:11px;font-style:normal;font-weight:600;letter-spacing:.03em;vertical-align:2px}
+.seg .opt .tag{margin-left:3px;padding:0 4px;font-size:10px}
