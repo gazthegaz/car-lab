@@ -34,6 +34,18 @@ export function pickGhosts(sim, log, mode) {
   return { ghost, best };
 }
 
+/* the hill's lowest and highest points (m), and where its label goes (m along the track). Worked out once. */
+let hillMemo = null;
+function hill() {
+  if (hillMemo) return hillMemo;
+  let hMin = Infinity, hMax = -Infinity;
+  for (let d = 0; d <= STOP_X; d += 10) { const h = trackH(d); hMin = Math.min(hMin, h); hMax = Math.max(hMax, h); }
+  const onHill = []; for (let d = 0; d <= STOP_X; d += 10) if (trackH(d) > (hMin + hMax) / 2) onHill.push(d);
+  const clear = d => Math.min(...TRACK.corners.map(k => d < k.at ? k.at - d : d > k.at + k.len ? d - k.at - k.len : 0));
+  const hAt = onHill.reduce((a, d) => clear(d) > clear(a) ? d : a); // inside the hill, as far from the corners (and their speed labels) as it gets
+  return (hillMemo = { hMin, hMax, hAt });
+}
+
 /* x: the #ctr canvas context; sim: this run (or null); ghost, best: from pickGhosts (or null) */
 export function drawTrace(x, sim, ghost, best) {
   const runs = [sim && points(sim.trace, sim), ghost && points(ghost.trace), best && points(best.trace)];
@@ -44,14 +56,13 @@ export function drawTrace(x, sim, ghost, best) {
   x.save(); x.lineCap = 'round'; x.lineJoin = 'round';
 
   // 1. the hill, quiet, in the bottom of the plot
-  let hMin = Infinity, hMax = -Infinity, hAt = 0;
-  for (let d = 0; d <= STOP_X; d += 10) { const h = trackH(d); hMin = Math.min(hMin, h); if (h > hMax) { hMax = h; hAt = d; } }
+  const { hMin, hMax, hAt } = hill();
   const hy = h => BOT - (h - hMin) / Math.max(hMax - hMin, 1) * EL * (BOT - TOP);
   x.fillStyle = cssv('--cv-grid'); x.beginPath(); x.moveTo(sx(0), BOT);
   for (let d = 0; d <= STOP_X; d += 10) x.lineTo(sx(d), hy(trackH(d)));
   x.lineTo(sx(STOP_X), BOT); x.closePath(); x.fill();
   x.font = '11px Barlow,sans-serif'; x.fillStyle = cssv('--muted'); x.textAlign = 'center';
-  x.fillText('hill ' + fmt(hMax - hMin) + ' m', sx(hAt), hy(hMax) - 4);
+  x.fillText('hill ' + fmt(hMax - hMin) + ' m', sx(hAt), BOT - 6); // low down, where the speed lines rarely go
 
   // 2. the corners, as on the strip
   x.fillStyle = cssv('--accent'); x.globalAlpha = .18;
@@ -71,9 +82,9 @@ export function drawTrace(x, sim, ghost, best) {
     x.strokeStyle = col; x.lineWidth = w; x.setLineDash(dash); x.beginPath();
     p.forEach(([d, v], i) => i ? x.lineTo(sx(d), vy(v)) : x.moveTo(sx(d), vy(v))); x.stroke(); x.setLineDash([]);
   };
-  const tag = (p, text, col) => { const [d, v] = p[p.length - 1]; x.fillStyle = col; x.textAlign = d > STOP_X * .9 ? 'right' : 'left'; x.fillText(text, sx(d) + (d > STOP_X * .9 ? -4 : 4), vy(v) - 5); };
-  if (runs[2]) { line(runs[2], cssv('--good'), 1, []); tag(runs[2], 'best', cssv('--good')); }
-  if (runs[1]) { line(runs[1], cssv('--muted'), 1.5, [4, 3]); tag(runs[1], 'run ' + ghost.n, cssv('--muted')); }
+  const tag = (p, text, col, up) => { const [d, v] = p[p.length - 1]; x.fillStyle = col; x.textAlign = d > STOP_X * .9 ? 'right' : 'left'; x.fillText(text, sx(d) + (d > STOP_X * .9 ? -6 : 4), vy(v) - 5 - up); };
+  if (runs[2]) { line(runs[2], cssv('--good'), 1, []); tag(runs[2], 'best', cssv('--good'), runs[1] ? 13 : 0); }
+  if (runs[1]) { line(runs[1], cssv('--muted'), 1.5, [4, 3]); tag(runs[1], 'run ' + ghost.n, cssv('--muted'), 0); }
 
   if (!sim) {
     x.font = '13px Barlow,sans-serif'; x.fillStyle = cssv('--muted'); x.textAlign = 'center';
@@ -105,10 +116,14 @@ export function drawTrace(x, sim, ghost, best) {
   }).filter(q => q);
   const slowest = sim.done && dips.length ? dips.reduce((a, q) => q.v < a.v ? q : a) : null;
   x.font = '600 11px Barlow,sans-serif'; x.textAlign = 'center';
+  let lastEnd = -Infinity, lastY = 0; // corners close together: drop the next label a line lower so they don't overlap
   for (const q of dips) {
     x.fillStyle = cssv('--cv-ink'); x.beginPath(); x.arc(sx(q.d), vy(q.v), 3, 0, 7); x.fill();
-    const text = fmt(q.v * 3.6) + (q === slowest ? ' ' + TRACK.corners[q.i].n : '');
-    x.fillText(text, Math.min(Math.max(sx(q.d), X0 + 30), X1 - 30), vy(q.v) + 15);
+    const text = fmt(q.v * 3.6) + (q === slowest ? ' ' + TRACK.corners[q.i].n : ''), w = x.measureText(text).width;
+    const cx = Math.min(Math.max(sx(q.d), X0 + w / 2), X1 - w / 2);
+    let y = vy(q.v) + 15;
+    if (cx - w / 2 < lastEnd + 3 && Math.abs(y - lastY) < 12) y = lastY + 12;
+    x.fillText(text, cx, y); lastEnd = cx + w / 2; lastY = y;
   }
   x.restore();
 }

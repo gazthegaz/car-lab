@@ -38,7 +38,7 @@ run the same car again.
 | --- | --- |
 | `src/tuning.js` | Every tunable number |
 | `src/body.js` | Turns a drawn outline into length, height, area and Cd |
-| `src/sim.js` | Track shape, `buildSpec` (runs the spec pieces, then totals), and the step-by-step physics |
+| `src/sim.js` | Track shape, `buildSpec` (runs the spec pieces, then totals), and the step-by-step physics (it also records a speed sample every 10 m in `trace`) |
 | `src/spec/body.js` | Spec piece: Cd, frontal area, frame and panel materials |
 | `src/spec/wheels.js` | Spec piece: wheels and tyres |
 | `src/spec/brakes.js` | Spec piece: brakes |
@@ -49,9 +49,10 @@ run the same car again.
 | `src/sketch.js` | Drawing the body |
 | `src/tunnel.js` | Wind tunnel smoke |
 | `src/drive.js` | Test drive scene and track strip |
+| `src/trace.js` | The speed trace under the track strip (this run, the last run as a ghost, the best trial), and the x scale `sx` the strip shares |
 | `src/bin.js` | Parts bin and spec sheet |
 | `src/hud.js` | The HUD during a drive |
-| `src/report.js` | The report: verdict, result grid, energy flow and test driver notes |
+| `src/report.js` | The report: verdict, result grid, energy bars (this run and the last, on one scale) and test driver notes |
 | `src/log.js` | The run log |
 | `src/main.js` | Startup, tabs and the frame loop |
 

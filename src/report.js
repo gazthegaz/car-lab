@@ -96,9 +96,9 @@ const used = o => SLICES.reduce((a, [, k]) => a + Math.max(o[k], 0), 0);
 
 function energyBars(o, prev, prevN) {
   const runs = [[o, 'this run'], ...(prev ? [[prev, 'run ' + prevN]] : [])], most = Math.max(...runs.map(([r]) => used(r)), 1);
-  const bar = ([r, label]) => '<div class="erun"><small>' + label + '</small><div class="erow"><div class="ebar" style="width:calc((100% - 6.5em) * ' + (used(r) / most).toFixed(4) + ')">' +
+  const bar = ([r, label]) => '<div class="erun"><small>' + label + '</small><div class="ebar" style="width:calc((100% - 6.5em) * ' + (used(r) / most).toFixed(4) + ')">' +
     SLICES.map(([n, k, col]) => r[k] > 0 ? '<i style="flex-grow:' + r[k] + ';background:var(' + col + ')" data-label="' + sliceName(r, n) + ' ' + fmt(r[k] / 3600) + '"><span>' + sliceName(r, n) + ' ' + fmt(r[k] / 3600) + '</span></i>' : '').join('') +
-    '</div><b>' + fmt(used(r) / 3600) + ' Wh</b>' + (r.regen > 0 ? '<em>+' + fmt(r.regen / 3600) + ' Wh back from regen</em>' : '') + '</div><div class="eunder"></div></div>';
+    '</div><b>' + fmt(used(r) / 3600) + ' Wh</b>' + (r.regen > 0 ? '<em>+' + fmt(r.regen / 3600) + ' Wh back from regen</em>' : '') + '<div class="eunder"></div></div>';
   let grew = null; // the slice that grew most, if it more than doubled
   if (prev) for (const [n, k] of SLICES) {
     const was = prev[k] / 3600, now = o[k] / 3600, x = now / was;
@@ -116,26 +116,48 @@ const textOn = bg => { const L = lum(bg); return (1.05) / (L + 0.05) >= (L + 0.0
 /* Slices too thin for their name get it underneath, on a short line, in their colour. Needs the page laid out. */
 export function fitEnergyLabels(root = document) {
   for (const run of root.querySelectorAll('.erun')) {
-    const under = run.querySelector('.eunder'), lanes = []; under.innerHTML = '';
-    const left = run.querySelector('.ebar').getBoundingClientRect().left, room = run.getBoundingClientRect().width;
+    const under = run.querySelector('.eunder'); under.innerHTML = '';
+    const left = run.querySelector('.ebar').getBoundingClientRect().left, room = run.getBoundingClientRect().width, thin = [];
     for (const i of run.querySelectorAll('.ebar i')) {
       i.classList.remove('thin');
       const r = i.getBoundingClientRect(), fits = r.width >= Math.max(ENERGY_BARS.insidePx, i.firstChild.scrollWidth + 8);
       i.classList.toggle('thin', !fits); i.style.color = textOn(getComputedStyle(i).backgroundColor);
-      if (fits) continue;
-      const mid = r.left - left + r.width / 2, tag = document.createElement('span');
-      tag.textContent = i.dataset.label; tag.style.color = i.style.background; under.appendChild(tag);
-      const w = tag.getBoundingClientRect().width + 4, flip = mid + w > room; // runs off the right: put it left of the line
-      const a = flip ? mid - w : mid, lane = lanes.findIndex(end => a > end + 4);
-      const L = lane < 0 ? lanes.length : lane; lanes[L] = a + w;
-      tag.style.left = (flip ? a : mid + 4) + 'px'; tag.style.top = (4 + L * 15) + 'px'; tag.style.setProperty('--x', (mid - (flip ? a : mid + 4)) + 'px');
-      tag.style.setProperty('--h', (4 + L * 15 + 7) + 'px');
+      if (!fits) thin.push({ i, mid: r.left - left + r.width / 2 });
     }
-    under.style.height = (lanes.length ? 4 + lanes.length * 15 + 4 : 0) + 'px';
+    // Each label hangs on a leader from its slice: right of the leader or left of it, on line 0, 1, 2...
+    // Labels may not overlap on a line, and no leader may cross a label. Search for the fewest lines that works.
+    const tags = thin.map(({ i, mid }) => {
+      const tag = document.createElement('span'); tag.textContent = i.dataset.label; tag.style.color = i.style.background; under.appendChild(tag);
+      return { tag, mid, w: tag.getBoundingClientRect().width };
+    });
+    const ok = (p, q) => !(p.L === q.L && p.a < q.b + 6 && p.b > q.a - 6) && !(q.L > p.L && q.mid > p.a - 3 && q.mid < p.b + 3) && !(p.L > q.L && p.mid > q.a - 3 && p.mid < q.b + 3);
+    const spots = t => [mid => mid + 4, mid => mid - 4 - t.w].map(f => f(t.mid)).filter(a => a >= 0 && a + t.w <= room);
+    const fit = (k, lines, placed) => {
+      if (k === tags.length) return placed;
+      const t = tags[k];
+      for (let L = 0; L < lines; L++) for (const a of spots(t)) {
+        const p = { a, b: a + t.w, L, mid: t.mid };
+        if (placed.every(q => ok(p, q))) { const got = fit(k + 1, lines, [...placed, p]); if (got) return got; }
+      }
+      return null;
+    };
+    let placed = null;
+    for (let lines = 1; !placed && lines <= tags.length; lines++) placed = fit(0, lines, []);
+    placed = placed || tags.map((t, L) => ({ a: Math.max(0, Math.min(t.mid + 4, room - t.w)), L, mid: t.mid })); // no tidy fit: one per line
+    placed.forEach((p, k) => {
+      const tag = tags[k].tag;
+      tag.style.left = p.a + 'px'; tag.style.top = (4 + p.L * 15) + 'px';
+      tag.style.setProperty('--x', (p.mid - p.a) + 'px'); tag.style.setProperty('--h', (4 + p.L * 15 + 7) + 'px');
+    });
+    const lanes = placed.length ? Math.max(...placed.map(p => p.L)) + 1 : 0;
+    under.style.height = (lanes ? 4 + lanes * 15 + 4 : 0) + 'px';
   }
 }
 let fitting = false;
-const watchFit = () => { if (fitting) return; fitting = true; addEventListener('resize', () => fitEnergyLabels()); };
+const watchFit = () => { // fit again when the page changes width or the theme flips (the text colour depends on it)
+  if (fitting) return; fitting = true;
+  addEventListener('resize', () => fitEnergyLabels()); matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => fitEnergyLabels());
+};
 
 /* the headline: how the drive ended */
 function head(o, newBest, prevBest) {
