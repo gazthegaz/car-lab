@@ -10,7 +10,7 @@ export const bundle = key => {
 };
 
 /* What a set of suspension parts adds up to. parts: a SUSP quick pick or { type, springs, dampers, bars, height, stiff, drop, firm }.
-   Returns { n, type, k, kRoll, mass (kg), cost ($), ride (bumpiness points), drop (m lower than standard), air, stiff }.
+   Returns { n, label (for sentences), type, k, kRoll, mass (kg), cost ($), ride (bumpiness points), drop (m lower than standard), air, stiff }.
    k and kRoll here leave out the frame (apply takes the frame's stiffness off). */
 export function suspension(parts) {
   const type = parts.type ?? 'parts', T = SUSP_TYPE[type], bar = ANTIROLL[parts.bars ?? 'none'];
@@ -28,7 +28,8 @@ export function suspension(parts) {
   }
   const sum = f => tidy(items.reduce((x, it) => x + (it[f] ?? 0), 0));
   return {
-    n: parts.n ?? T.n, type, stiff: type === 'coil' ? (parts.stiff ?? SUSP_CUSTOM.stiff) : null,
+    n: parts.n ?? T.n, type,
+    label: parts.n ? parts.n + ' suspension' : type === 'parts' ? 'Custom springs and dampers' : T.n, // 'Sport suspension', 'Coilovers' stiff: type === 'coil' ? (parts.stiff ?? SUSP_CUSTOM.stiff) : null,
     k: tidy(SUSP_BASE.k - sum('dk')), kRoll: tidy(SUSP_BASE.kRoll - sum('dRoll')),
     mass: sum('mass'), cost: sum('cost'), ride: sum('ride'), drop, air: type === 'air',
   };

@@ -6,6 +6,7 @@ import { suspension, bundle } from '../src/spec/suspension.js';
 import { Sim, buildSpec } from '../src/sim.js';
 import { analyze, presetPx } from '../src/body.js';
 import { notes } from '../src/report.js';
+import { gradeBuild } from '../src/grades.js';
 
 /* a Customise build, starting from a quick pick's parts */
 const custom = (from, x) => ({ susp: from, suspC: { ...bundle(from), ...x } });
@@ -86,4 +87,13 @@ test('air suspension with an active wing (B05 aero): both drag changes are booke
   assert.ok(relErr(out.net, out.drag + out.roll + out.scrub + out.heat + out.loss) < 1e-9);
   const drivetrain = W * (1 / spec.eff - 1) + spec.acc * out.t + (sim.regenMech - out.regen);
   assert.ok(relErr(out.loss, drivetrain) < 1e-4, `loss ${out.loss} vs drivetrain ${drivetrain}`);
+});
+
+test('report card Comfort: the quick picks keep their old grades, and the line counts 5 stars', () => {
+  const tests = { cruise: drive({ vc: 90 }).out, trial: drive({ trial: true }).out }; // Comfort only reads the car, so one set of drives does
+  const comfort = susp => gradeBuild(makeSpec({ susp }), 'ev', tests).g.comfort;
+  assert.equal(comfort('sport').letter, 'B');
+  assert.match(comfort('sport').line, /^Comfort B: Sport suspension \(3 of 5 stars\)/);
+  assert.equal(comfort('soft').letter, 'A');
+  assert.equal(comfort('race').letter, 'C');
 });
