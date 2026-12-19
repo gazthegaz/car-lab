@@ -149,7 +149,7 @@ const labTime = L => 'lab sedan ' + (L.kind !== 'stopped' ? VERDICT[L.kind].toLo
    sub: muted lines under the number (a string, or a list; empty ones are skipped).
    ctx: { best, lab } (the best trial time so far, s, or null; lab: { o: the lab sedan's drive, same: is this run the lab sedan? }). */
 export const STATS = [
-  (o, c, x) => o.trial ? { label: 'Trial time', value: o.finishT === null ? 'DNF' : fmt(o.finishT, 1), unit: o.finishT === null ? 'did not finish' : 's', sub: [x.best === null || x.best === undefined ? null : 'best ' + fmt(x.best, 1) + ' s', labLine(x, labTime)] }
+  (o, c, x) => o.trial ? { label: 'Trial time', value: o.finishT === null ? 'DNF' : fmt(o.finishT, 1), unit: o.finishT === null ? 'did not finish' : 's', sub: [x.best === null || x.best === undefined || x.best === o.finishT ? null : 'best ' + fmt(x.best, 1) + ' s', labLine(x, labTime)] }
     : { label: 'Time', value: fmt(o.t), unit: 's to stop', sub: labLine(x, labTime) },
   o => ({ label: 'Energy', value: fmt(o.whkm), unit: 'Wh per km' }), // the lab sedan's is on the scale under the tiles
   (o, c, x) => ({ label: 'Car price', value: money(c.cost), unit: priceWord(c.cost), sub: labLine(x, () => 'lab sedan ' + money(labSpec().cost)) }),
@@ -183,8 +183,8 @@ function effScale(o, lab) {
   const L = lab && lab.o.kind === 'stopped' && lab.o.dist > 0 ? lab.o : null;
   return '<div class="escale"><small>Efficiency compared, Wh per km</small><div class="estrack">' +
     '<div class="eslane up">' + bands.map(b => b.tag).join('') + '</div>' +
-    '<span class="esend">0</span><div class="esbar">' + bands.map(b => b.bar).join('') +
-      (L ? '<i class="estick" style="left:' + pc(L.whkm) + '"></i>' : '') + '<i class="esdot" style="left:' + pc(o.whkm) + '"></i></div><span class="esend">' + fmt(Math.round(max / 100) * 100) + '</span>' +
+    '<span class="esend lo">0</span><div class="esbar">' + bands.map(b => b.bar).join('') +
+      (L ? '<i class="estick" style="left:' + pc(L.whkm) + '"></i>' : '') + '<i class="esdot" style="left:' + pc(o.whkm) + '"></i></div><span class="esend hi">' + fmt(Math.round(max / 100) * 100) + '</span>' +
     '<div class="eslane down"><span class="you" data-x="' + at(o.whkm) + '" data-a="mid">your car</span>' +
       (L ? '<span data-x="' + at(L.whkm) + '" data-a="mid">' + (lab.same ? 'this is the lab sedan' : 'lab sedan ' + fmt(L.whkm)) + '</span>' : '') + '</div>' +
     '</div><p class="note">Our course is hilly with ' + TRACK.corners.length + ' corners, so every car uses more here than on a normal road.</p></div>';
@@ -276,9 +276,12 @@ export function fitEnergyLabels(root = document) {
 }
 const fitReport = root => { fitEnergyLabels(root); fitScale(root); };
 let fitting = false;
-const watchFit = () => { // fit again when the page changes width or the theme flips (the text colour depends on it)
+const watchFit = () => { // fit again when the page changes width, the report comes into view, or the theme flips (the text colour depends on it)
   if (fitting) return; fitting = true;
-  addEventListener('resize', () => fitReport()); matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => fitReport());
+  addEventListener('resize', () => fitReport());
+  let w = -1; // also when the Test drive page shows again after the report was drawn out of sight (only a width change, so fitting can't loop)
+  new ResizeObserver(([e]) => { if (e.contentRect.width !== w) { w = e.contentRect.width; fitReport($('#result')); } }).observe($('#result'));
+  matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => fitReport());
 };
 
 /* the headline: how the drive ended */

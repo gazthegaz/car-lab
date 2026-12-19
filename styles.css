@@ -97,6 +97,7 @@ canvas.draw{cursor:crosshair;touch-action:none}
 .escale>small{display:block;font-size:12px;color:var(--muted);text-transform:uppercase;letter-spacing:.05em}
 .estrack{display:grid;grid-template-columns:auto minmax(0,1fr) auto;column-gap:6px;align-items:center;font-size:11px;color:var(--muted);font-variant-numeric:tabular-nums}
 .eslane{grid-column:2;position:relative;min-height:2px}
+.eslane.up{grid-row:1} .eslane.down{grid-row:3} .esbar{grid-row:2;grid-column:2} .esend{grid-row:2} .esend.lo{grid-column:1} .esend.hi{grid-column:3}
 .eslane span{position:absolute;white-space:nowrap;line-height:14px}
 .eslane .you{color:var(--accent);font-weight:600;font-size:12px}
 .esbar{position:relative;height:14px}
