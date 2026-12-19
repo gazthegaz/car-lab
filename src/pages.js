@@ -73,7 +73,7 @@ const scratch = st => Object.fromEntries(Object.entries(st).map(([k, v]) => [k, 
 /* the delta label for each entry of a table group: { key: html } (empty when nothing changes).
    c: the car as it is now (buildSpec(st)). build: swap in a cheaper builder in tests if needed. */
 export function groupDeltas(g, st, c, build = buildSpec) {
-  if (!g.table) return {};
+  if (!g.table || (g.show && !g.show(st))) return {}; // a hidden group needs no labels (and its parts may not exist)
   const fields = g.delta || ['m', 'cost'], out = {};
   for (const [k] of entries(g, st)) {
     if (!g.multi && isOn(g, st, k)) { out[k] = ''; continue; }

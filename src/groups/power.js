@@ -69,7 +69,7 @@ export const GROUPS = [
     show: st => Object.values(POWER_PRESETS).some(v => v.sys === st.sys), only: (v, st) => v.sys === st.sys, pick: pickPreset },
   // fuel-burning engines (the gasoline quick pick and the hybrid)
   part('Fuel', 'fuel', FUEL, isEngine),
-  part('Engine size', 'L', SIZES, isEngine, { get: st => powerPicks(st).L.toFixed(1), pick: (st, k) => setPart(st, 'L', +k) }),
+  part('Engine size', 'L', SIZES, isEngine, { get: st => powerPicks(st).L?.toFixed(1), pick: (st, k) => setPart(st, 'L', +k) }),
   part('Cylinders', 'layout', LAYOUT, isEngine, { off: layoutOff }),
   part('Air intake', 'asp', ASPIRATION, isEngine),
   part('Tune', 'tune', TUNE, isEngine),

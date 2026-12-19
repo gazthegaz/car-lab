@@ -111,3 +111,8 @@ test('a hybrid preset tags the Hybrid card "Custom"; clicking Hybrid again reset
   assert.equal(s.power, null);
   assert.ok(!groupHtml(sys, s, buildSpec(s)).includes('Custom'));
 });
+
+test('an electric car can draw every Power group without reading engine parts it doesn\u2019t have', () => {
+  const s = car(), c = buildSpec(s);
+  for (const g of GROUPS.filter(x => x.page === 'power')) groupHtml(g, s, c, groupDeltas(g, s, c));
+});
