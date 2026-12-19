@@ -365,7 +365,8 @@ export const BRAKE = {
 export const PRESETS = {
   sedan: { n: 'Sedan', p: [[0.1, 0.25], [0.4, 0.05], [4.0, 0.05], [4.4, 0.25], [4.4, 0.5], [3.5, 0.78], [2.85, 1.33], [1.7, 1.38], [0.8, 1.0], [0.1, 0.8]] },
   brick: { n: 'Brick', p: [[0, 0], [4, 0], [4, 1.4], [0, 1.4]] },
-  wedge: { n: 'Wedge', p: [[0, 0], [4.4, 0], [4.4, 0.3], [3.0, 0.5], [0, 1.25]] },
+  // B13b: a mid-engine wedge with a cabin bubble, tall enough for a seated driver (the old flat wedge had no room for one)
+  wedge: { n: 'Wedge', p: [[0, 0], [4.4, 0], [4.4, 0.3], [3.3, 0.6], [2.7, 1.22], [1.9, 1.25], [0, 0.95]] },
   tear: { n: 'Teardrop', p: [[0, 0.5], [0.9, 0.22], [1.9, 0.05], [2.8, 0], [3.6, 0.02], [4.3, 0.12], [4.8, 0.3], [4.85, 0.5], [4.5, 0.8], [3.9, 1.15], [3.1, 1.35], [2.3, 1.38], [1.5, 1.15], [0.7, 0.85], [0.2, 0.62]] },
   truck: { n: 'Truck', wb: 'long', p: [[0, 0], [5.6, 0], [5.6, 0.9], [5.2, 1.0], [4.6, 1.05], [4.5, 1.9], [0, 1.9]] }
 };
@@ -796,4 +797,36 @@ export const MOUNT = {
     hint: 'Electric motors are small, so the battery under the floor sets the balance.' },
   motorAWD: { n: 'A motor at each end', for: ['ev'], drive: 'all', hip: 1.25, eng: { axle: 'both', at: 0, edge: 'centre' }, tank: 'mid', kg: 0, cost: 0, awd: true,
     hint: 'Twin motors: one on each axle, so all four wheels push. Set by the motor pick.' },
+};
+
+/* ---------- Hard points (B13b) ----------
+   The solid things inside the car that the body you draw has to wrap around.
+   Metres: x forward from the back axle, y up from the ground.
+   If your drawing cuts into one, the line is pushed out to clear it. */
+export const HARD = {
+  margin: 0.05,      // m, the gap the body must leave around every hard point (5 cm)
+  step: 0.05,        // m, the outline is checked every 5 cm along the car
+  endRound: 0.1,     // m, how far a rounded end sticks out where the body had to grow past your line
+  glowS: 1.5,        // s, how long the pushed-out parts of the line glow
+  /* The driver: everyone gets one */
+  hip: 0.40,         // m, the driver's hip above the ground (sitting on the seat)
+  head: 0.85,        // m, the top of the head above the hip
+  headBack: 0.3,     // m, the head and back reach this far behind the hip
+  legs: 0.9,         // m, the knees and dashboard reach this far ahead of the hip
+  knee: 0.55,        // m, the knees and dashboard above the ground
+  /* Electric cars: the battery is a flat slab under the floor, between the wheels */
+  slabEnd: 0.1,      // m, the slab stops this far inside each axle
+  slabBase: 0.08,    // m, the slab's thickness with no battery cells (case and cooling)
+  slabKWhPerM: 600,  // kWh per metre of slab height: 64 kWh adds about 11 cm
+  /* Hybrid battery: a small box under the back seat */
+  hybL: 0.4, hybH: 0.2, // m, length and height
+  /* Fuel tank on the floor: (tankBase + kWh / tankKWhPerM) long, tankH tall */
+  tankBase: 0.3, tankKWhPerM: 400, tankH: 0.25, // m, kWh per m of length, m
+  /* Hydrogen: a long tank in a tunnel down the middle, and a round tank over the back axle */
+  h2TunnelL: 1.2, h2TunnelH: 0.3, // m
+  h2Round: { b350: 0.50, b700: 0.40 }, // m across: 350 bar needs a bigger tank for the same hydrogen
+  h2RoundY: 0.55,    // m, the round tank's centre above the ground
+  motorD: 0.3,       // m across, an electric motor (it sits inside the wheel, so it never pushes the body)
+  /* Engine block height = factor × s (s grows with the size of each cylinder, see CHASSIS.eng) */
+  engH: { i: 0.65, v: 0.55, f: 0.40 }, // inline engines are tall; flat ones lie down
 };

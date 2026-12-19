@@ -37,7 +37,7 @@ run the same car again.
 | File | What it does |
 | --- | --- |
 | `src/tuning.js` | Every tunable number |
-| `src/body.js` | Turns a drawn outline into length, height, area and Cd |
+| `src/body.js` | Turns a drawn outline into length, height, area and Cd; the hard points (`hardPoints`, `hardOf`: wheels, driver, engine, battery, tanks) and `snap`, which pushes the outline out to clear them |
 | `src/sim.js` | Track shape, `buildSpec` (runs the spec pieces, then totals), and the step-by-step physics (it also records a speed sample every 10 m in `trace`) |
 | `src/spec/body.js` | Spec piece: Cd, frontal area, frame and panel materials |
 | `src/spec/wheels.js` | Spec piece: wheels and tyres (tyre size, rims, compounds, spinning mass, spin limit, wear) |
@@ -59,7 +59,7 @@ run the same car again.
 | `src/groups/driver.js` | Option groups for the Driver page: cruise speed, boldness and skill sliders, and stability control |
 | `src/groups/extras.js` | Option groups for the roll cage (Materials page) and comfort extras (Body page) |
 | `src/groups/body.js` | Option groups for the Body page (the chassis picks), in B02a's `GROUPS` shape, plus spec sheet rows |
-| `src/sketch.js` | Drawing the body |
+| `src/sketch.js` | Drawing the body: the hard-point ghosts, snapping (`setStroke`, and `resnap` when the parts change, from the kid's own line in `st.stroke`), the glow and the note |
 | `src/tunnel.js` | Wind tunnel smoke |
 | `src/drive.js` | Test drive scene and track strip |
 | `src/bin.js` | Builds each page from its groups (quick picks, then one Customise expander), `refreshSpec()` and `PRICE_ROWS` |

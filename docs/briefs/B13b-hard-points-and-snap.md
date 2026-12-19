@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| Status | ready (start after B13a (chassis and engine position) and B02a (the parts pages) are merged) |
+| Status | in review (brief/B13b-hard-points-and-snap) |
 | Depends on | B13a: `layout(state)` and the chassis picks. B02a: the Body page that holds the sketch canvas |
 | Check | npm test, Verify in the browser at 1280 px and 375 px. No physics change beyond the body outline, so no full review |
 
@@ -104,3 +104,11 @@ Today a kid can draw a 30 cm-tall racer with nobody inside and wheels that poke 
 - **Should cabin length depend on the wheelbase?** Default: no separate rule. The driver sits at B13a's hip position for the chosen wheelbase and mount, and the kid draws the cabin over them. A longer wheelbase simply leaves room for a longer cabin or a bigger engine.
 - **Should snapped pushes cost something besides mass?** Default: no. Mass and drag from the bigger shape are the cost.
 - **Should hard points show while the kid is drawing?** Default: yes. The ghosts stay visible under the live stroke, so kids can draw around them first time.
+- **Implementer's choices (B13b build):**
+  - *Floor sit for presets:* only drawings are sat on the floor line. Presets keep their own heights, so the sedan's belly stays 5 cm up (`info.gap`, and the wheels are drawn to match). Sitting the sedan down made the one-click Gasoline and Hybrid sedans snap 1–3 cm, which would break rule 6.
+  - *Bottom line:* a hard point only pulls the belly down when its bottom (less the margin) is above the floor: the raised driver's seat. Shapes on the floor (battery slab, tanks) and the round hydrogen tank only push the top up, so the teardrop's curved underside is kept for every quick pick.
+  - *Wheels:* the arch only pushes the top up (the top half of the wheel must be covered); the body must also reach over the whole arch, or it grows there.
+  - *Hybrid battery:* under the back seat with a front engine; with a mid or rear engine there is no back seat, so it goes under the driver's seat.
+  - *Moves under 1 cm* are not reported or glowed (smoothing noise). The note names the biggest move: the roof over the head, the bonnet (or the back) over an engine.
+  - *Glow:* accent colour over a pale halo, because the default paint is the accent colour and the glow vanished on it.
+  - *Quick picks that change:* only the wedge (as the brief says). With the one-click Gasoline or Hybrid the new wedge's nose snaps up 18–20 cm, and with Large wheels on Electric or Hydrogen it grows 13 cm over the front wheels.

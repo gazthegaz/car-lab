@@ -15,3 +15,5 @@ export const driver = () => ({ boldness: st.bold / 100, skill: st.skill / 100 })
 Object.assign(st, { esc: [], cage: [], comfort: [] });
 // B06 brakes: cooling ducts off ([] or ['ducts'])
 Object.assign(st, { brakeX: [] });
+// B13b: the kid's own outline before snapping (px, sat on the floor); changing parts snaps again from it
+Object.assign(st, { stroke: null });
