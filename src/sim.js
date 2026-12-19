@@ -1,7 +1,7 @@
 // Physics core: track, car spec and the time-stepped simulation.
 // Pure: no DOM, safe to test in Node.
 import { MATERIAL, COST, G, RHO, KWH, STOP_X, TRACK, MASS, ROLLING, GRIP, BRAKE_HEAT, DRIVER, CORNER, SYS, WHEEL, TIRE, BRAKE, SUSP, EV, HYBRID, SIM } from './tuning.js';
-import { powerPicks, powerUnit, powerName } from './build.js';
+import { powerPicks, powerUnit, powerName } from './spec/power.js';
 import { clamp, sm } from './util.js';
 
 export const trackH = x => TRACK.hillHeight * sm(clamp((x - TRACK.climbStart) / TRACK.rampLength, 0, 1)) - TRACK.hillHeight * sm(clamp((x - TRACK.descentStart) / TRACK.rampLength, 0, 1));
