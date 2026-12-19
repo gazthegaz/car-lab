@@ -55,7 +55,7 @@ B02a renders every quick pick from `GROUPS`, but B01's engine builder is still h
 - *Implementer's choices:*
   - **The preset key** is `power.preset`, not `powerPreset`, so B01's `st.power.preset` (and the run log name) keep working.
   - **All B01 sub-part tables use `look: 'chips'`**, as B01 did. A greyed chip shows its reason ("1.0 L is too small for 8 cylinders") where the delta would go, so it can be read on a phone.
-  - **Two small additions to the group shape:** `get(st)` (the current value when it isn't at `key`: the parts read the quick pick's bundle while `st.power` is null) and `note(c, st)` (a hint line under a group: the hybrid's "simple hybrid" line).
+  - **Group shape:** the parts use B13a's `value(st)` (they read the quick pick's bundle while `st.power` is null); one new optional field, `note(c, st)` (a hint line under a group: the hybrid's "simple hybrid" line).
   - **"Custom" for Power** means `st.power` differs from the quick pick's bundle, so re-picking the part that is already on does not tag it. Suspension and Wheels already carried `custom(st)`; the tag now draws for them too.
   - **The one-line power summary** stays under the Customise parts (`powerLine` in `src/groups/power.js`).
   - **A hidden group skips its delta labels** (`groupDeltas`), so an electric car never reads engine parts it doesn't have.

@@ -105,7 +105,7 @@ test('a hybrid preset tags the Hybrid card "Custom"; clicking Hybrid again reset
   const s = { ...car(), chassis: { mount: 'rear' } }, sys = powerG('sys');
   pickEntry(powerG('power.preset'), s, 'f1_2026');
   assert.equal(s.sys, 'hyb');
-  assert.equal(s.chassis.mount, undefined); // the preset's own engine position applies
+  assert.equal(s.chassis.mount, null); // the preset's own engine position applies
   assert.match(groupHtml(sys, s, buildSpec(s)), /data-k="hyb" aria-pressed="true"><b>Hybrid <em class="tag">Custom<\/em>/);
   pickEntry(sys, s, 'hyb');
   assert.equal(s.power, null);

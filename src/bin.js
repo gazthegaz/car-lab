@@ -14,7 +14,7 @@ export function setBody(px) {
   st.pts = px; st.info = analyze(px); resetSim(); refreshSpec(); buildTunnel();
 }
 
-const PRICE_ROWS = [['car', 'Basic car (seats, glass, lights)'], ['frame', 'Frame'], ['panels', 'Body panels'], ['power', 'Power system and storage'], ['wheels', 'Wheels and tyres'], ['brakes', 'Brakes'], ['suspension', 'Suspension'], ['aero', 'Aero parts'], ['extras', 'Safety and comfort extras']];
+const PRICE_ROWS = [['car', 'Basic car (seats, glass, lights)'], ['frame', 'Frame'], ['panels', 'Body panels'], ['power', 'Power system and storage'], ['wheels', 'Wheels and tyres'], ['brakes', 'Brakes'], ['suspension', 'Suspension'], ['aero', 'Aero parts'], ['extras', 'Safety and comfort extras'], ['chassis', 'Chassis (engine position, track)']];
 
 /* ---------- The parts pages ---------- */
 

@@ -5,6 +5,7 @@ import { st } from './state.js';
 import { drawCar } from './draw.js';
 import { money, priceWord } from './report.js';
 import { PRICE_ROWS } from './bin.js';
+import { SPEC_ROWS } from './groups/body.js'; // B13a
 
 /* The five stats. pre/post: the short labels in the narrow bar. better: +1 when a bigger number is better, −1 when smaller is better. */
 const STATS = [
@@ -33,6 +34,7 @@ export function buildSummary() {
         '<div class="row"><span>Tips over at</span><output id="sT"></output></div>' +
         '<div class="row"><span>Centre of mass height</span><output id="sH"></output></div>' +
         '<div class="row"><span>Ride comfort</span><output id="sR"></output></div>' +
+        SPEC_ROWS.map((r, i) => '<div class="row"><span>' + r.label + '</span><output id="sX' + i + '"></output></div>').join('') + // B13a: weight balance
         '<div class="row" style="margin-top:6px"><span><b>Price</b></span><output id="sPrice" style="font-weight:700"></output></div>' +
         '<div id="sCostRows"></div>' +
         '<div class="row" style="margin-top:6px"><span>Power to hold <b id="sV"></b> on flat road</span><output id="sP"></output></div>' +
@@ -94,6 +96,7 @@ export function refreshSummary(c) {
   $('#sH').textContent = c.hcg.toFixed(2) + ' m';
   $('#sR').textContent = '\u2605'.repeat(c.ride) + '\u2606'.repeat(5 - c.ride);
   $('#sR').setAttribute('aria-label', c.ride + ' of 5 stars');
+  SPEC_ROWS.forEach((r, i) => { $('#sX' + i).textContent = r.value(c); });
   $('#sPrice').textContent = money(c.cost) + ' \u00b7 ' + priceWord(c.cost);
   $('#sCostRows').innerHTML = PRICE_ROWS.filter(([k]) => k in c.costParts).map(([k, label]) => '<div class="row"><span>' + label + (k === 'frame' ? ' (' + MATERIAL[st.frame].n.toLowerCase() + ', ' + fmt(c.frameM) + ' kg)' : k === 'panels' ? ' (' + MATERIAL[st.panels].n.toLowerCase() + ', ' + fmt(c.panelM) + ' kg)' : '') + '</span><output>' + money(c.costParts[k]) + '</output></div>' +
     (k === 'power' ? c.powerCosts.filter(x => x[1] > 0).map(([n, d]) => '<div class="row sub"><span>' + n + '</span><output>' + money(d) + '</output></div>').join('') : '')).join('');

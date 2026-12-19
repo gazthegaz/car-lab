@@ -45,8 +45,9 @@ export function pickEntry(g, st, k) {
   else setPath(st, g.key, typeof cur === 'number' ? Number(k) : k);
 }
 
-/* the group's current value: get(st) when it has one (B01's power parts read the quick pick's bundle while st.power is null) */
-export const current = (g, st) => g.get ? g.get(st) : getPath(st, g.key);
+/* the group's current value. value(st): for a group whose state isn't simply at key, or can be null for 'the default'
+   (B13a's engine position; B01's power parts read the quick pick's bundle while st.power is null) */
+export const current = (g, st) => g.value ? g.value(st) : getPath(st, g.key);
 export const isOn = (g, st, k) => { const cur = current(g, st); return g.multi ? Array.isArray(cur) && cur.includes(k) : String(cur) === String(k); };
 const entries = (g, st) => Object.entries(g.table).filter(([, v]) => !g.only || g.only(v, st));
 
@@ -106,7 +107,7 @@ export function groupHtml(g, st, c, deltas = {}) {
     const tag = g.custom && g.custom(st);
     h += '<div class="' + look + '">' + list.map(([k, v]) => {
       const why = g.off ? g.off(v, st) : null, hint = why || v.hint, on = isOn(g, st, k);
-      const dl = look === 'chips' && why ? why : deltas[k]; // a greyed chip shows its reason where the delta would go
+      const dl = why ? (small ? why : '') : deltas[k]; // a greyed button shows why (on a card, in its hint line), not a delta
       return '<button class="opt" data-k="' + esc(k) + '" aria-pressed="' + on + '"' + (why ? ' disabled' : '') + (small && hint ? ' title="' + esc(hint) + '"' : '') + '><b>' + (v.n || v.name) +
         (on && tag ? ' <em class="tag">Custom</em>' : '') + '</b>' +
         (!small && hint ? '<span>' + hint + '</span>' : '') + (dl ? '<small class="dl">' + dl + '</small>' : '') + '</button>';

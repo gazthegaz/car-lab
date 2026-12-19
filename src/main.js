@@ -57,7 +57,7 @@ window.addEventListener('hashchange', () => showPage(location.hash.slice(1)));
 
 Object.entries(PRESETS).forEach(([k, v]) => {
   const b = document.createElement('button'); b.className = 'chip'; b.textContent = v.n; b.setAttribute('aria-pressed', k === 'sedan');
-  b.addEventListener('click', () => { $$('#presets .chip').forEach(o => o.setAttribute('aria-pressed', o === b)); setBody(presetPx(k)); say(); });
+  b.addEventListener('click', () => { $$('#presets .chip').forEach(o => o.setAttribute('aria-pressed', o === b)); st.chassis.wb = st.chassis.bodyWb = v.wb || 'medium'; setBody(presetPx(k)); say(); });
   $('#presets').appendChild(b);
 });
 COLORS.forEach((col, i) => {

@@ -24,7 +24,7 @@ export function setPart(st, f, v) {
 export function pickPreset(st, k) {
   const pre = POWER_PRESETS[k];
   st.sys = pre.sys; st.power = { ...pre.power, preset: k, presetName: pre.n };
-  if (st.chassis) { const { mount, ...rest } = st.chassis; st.chassis = rest; }
+  if (st.chassis) st.chassis = { ...st.chassis, mount: null }; // null = the power system's own position (B13a)
 }
 
 /* true when the power parts are not exactly the quick pick's bundle (the quick pick card shows "Custom") */
@@ -46,9 +46,9 @@ const layoutOff = (v, st) => {
 const D = ['m', 'cost', 't100'];
 /* one part group inside Customise: its key is st.power.f, its value comes from the picks (the quick pick's bundle when st.power is null) */
 const part = (n, f, table, show, more = {}) => ({ page: 'power', depth: 'custom', n, key: 'power.' + f, table, look: 'chips', show,
-  get: st => powerPicks(st)[f], pick: (st, k) => setPart(st, f, k), delta: D, ...more });
+  value: st => powerPicks(st)[f], pick: (st, k) => setPart(st, f, k), delta: D, ...more });
 const knob = (n, f, min, max, step, unit, d, more = {}) => ({ page: 'power', depth: 'custom', n, key: 'power.' + f, slider: { min, max, step }, show: isHybrid,
-  get: st => powerPicks(st)[f], pick: (st, v) => setPart(st, f, +v), out: (c, st) => (+powerPicks(st)[f]).toFixed(d) + ' ' + unit, ...more });
+  value: st => powerPicks(st)[f], pick: (st, v) => setPart(st, f, +v), out: (c, st) => (+powerPicks(st)[f]).toFixed(d) + ' ' + unit, ...more });
 
 /* the one-line summary at the bottom of Customise */
 export function powerLine(c) {
@@ -69,7 +69,7 @@ export const GROUPS = [
     show: st => Object.values(POWER_PRESETS).some(v => v.sys === st.sys), only: (v, st) => v.sys === st.sys, pick: pickPreset },
   // fuel-burning engines (the gasoline quick pick and the hybrid)
   part('Fuel', 'fuel', FUEL, isEngine),
-  part('Engine size', 'L', SIZES, isEngine, { get: st => powerPicks(st).L?.toFixed(1), pick: (st, k) => setPart(st, 'L', +k) }),
+  part('Engine size', 'L', SIZES, isEngine, { value: st => powerPicks(st).L?.toFixed(1), pick: (st, k) => setPart(st, 'L', +k) }),
   part('Cylinders', 'layout', LAYOUT, isEngine, { off: layoutOff }),
   part('Air intake', 'asp', ASPIRATION, isEngine),
   part('Tune', 'tune', TUNE, isEngine),
