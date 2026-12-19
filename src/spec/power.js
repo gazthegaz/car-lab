@@ -1,5 +1,6 @@
-// Turns power-system part picks into the numbers the physics needs. Pure: no DOM.
-import { SYS, ENGINE, LAYOUT, FUEL, ASPIRATION, TUNE, GEARBOX, HYBRID, MOTOR, BATTERY, EV, FC_STACK, H2_TANK, FC, GRIP } from './tuning.js';
+// Spec piece: apply(state, spec) adds the power system (picks, push, efficiency, storage), its two mass items and costParts.power. Pure: no DOM.
+// Also the composer that turns power-system part picks into the numbers the physics needs.
+import { SYS, ENGINE, LAYOUT, FUEL, ASPIRATION, TUNE, GEARBOX, HYBRID, MOTOR, BATTERY, EV, FC_STACK, H2_TANK, FC, GRIP, KWH, CORNER } from '../tuning.js';
 
 /* the picks to use: the kid's custom picks, or the quick pick's bundle */
 export const powerPicks = state => state.power ?? SYS[state.sys].power;
@@ -81,4 +82,20 @@ export function powerName(state) {
   if (p.type === 'h2') return FC_STACK[p.stack].n + ' fuel cell';
   const e = p.L.toFixed(1) + ' L ' + LAYOUT[p.layout].n + (p.asp === 'na' ? '' : ' ' + ASPIRATION[p.asp].n.toLowerCase()) + (p.fuel === 'diesel' ? ' diesel' : '');
   return p.type === 'hybrid' ? e + ' + ' + Math.round(p.motorKW) + ' kW hybrid' : e;
+}
+
+/* Spec piece. Reads state.sys, state.power and state.size. Mass items: the powertrain
+   (engine, motor, gearbox) and the energy store (battery or tank), each at its own height. */
+export function apply(state, c) {
+  const picks = powerPicks(state), pu = powerUnit(picks, state.size), capKWh = pu.capKWh, storeM = capKWh * pu.mk;
+  Object.assign(c, {
+    picks, name: powerName(state), S: { ...SYS[state.sys], storeH: pu.storeH }, capKWh, E0: capKWh * KWH,
+    Pmax: pu.P * 1000, Fmax: pu.F, Plow: pu.Plow * 1000, Flow: pu.Flow, boostV: pu.boostV, drive: pu.drive,
+    mot: pu.mot && { P: pu.mot.P * 1000, F: pu.mot.F, eff: pu.mot.eff, kWh: pu.mot.kWh, B0: pu.mot.kWh * KWH },
+    eff: pu.eff, regen: pu.regen, acc: pu.acc * 1000, storeM, storeH: pu.storeH, pt: pu.pt,
+    powerCosts: pu.costs, price: pu.price, shifts: pu.shifts, shiftTime: pu.shiftTime, motorP: pu.motorP,
+    powerRide: pu.ride, // added to the suspension's ride stars (a rough engine shakes the seat)
+  });
+  c.massItems.push({ n: 'powertrain', kg: pu.pt, h: CORNER.powertrainHeight + pu.dh }, { n: 'energy store', kg: storeM, h: pu.storeH });
+  c.costParts.power = pu.costs.reduce((x, y) => x + y[1], 0);
 }

@@ -38,10 +38,38 @@ run the same car again.
 | --- | --- |
 | `src/tuning.js` | Every tunable number |
 | `src/body.js` | Turns a drawn outline into length, height, area and Cd |
-| `src/build.js` | Turns power-system part picks (engine, motor, battery, fuel cell) into the numbers the physics needs |
-| `src/sim.js` | Track shape, car spec and the step-by-step physics |
+| `src/sim.js` | Track shape, `buildSpec` (runs the spec pieces, then totals), and the step-by-step physics |
+| `src/spec/body.js` | Spec piece: Cd, frontal area, frame and panel materials |
+| `src/spec/wheels.js` | Spec piece: wheels and tyres |
+| `src/spec/brakes.js` | Spec piece: brakes |
+| `src/spec/power.js` | Spec piece: the power system, plus the composer that turns part picks (engine, motor, battery, fuel cell) into numbers |
+| `src/spec/driver.js` | Spec piece: the driver's mass and seat height |
+| `src/spec/suspension.js` | Spec piece: suspension |
+| `src/spec/aero.js` | Spec piece: aero options (empty for now) |
 | `src/sketch.js` | Drawing the body |
 | `src/tunnel.js` | Wind tunnel smoke |
 | `src/drive.js` | Test drive scene and track strip |
-| `src/ui.js` | Parts bin, spec sheet, HUD, results and run log |
+| `src/bin.js` | Parts bin and spec sheet |
+| `src/hud.js` | The HUD during a drive |
+| `src/report.js` | The report: verdict, result grid, energy flow and test driver notes |
+| `src/log.js` | The run log |
 | `src/main.js` | Startup, tabs and the frame loop |
+
+`test/fixtures/spec-before-split.json` holds `buildSpec` numbers for 14 builds from before the split.
+If a test says one changed, your brief changed an old car's numbers: make sure it meant to.
+
+## Contracts for adding features
+
+Add to a list; don't edit a long function. The first comment line of every file states its contract.
+
+- **A spec piece** (`src/spec/name.js`) exports `apply(state, spec)`, then gets one line in `PIECES` in `src/sim.js`.
+  - Reads `state` (never writes it) and fields earlier pieces set (say which in its first line).
+  - Writes its own fields on `spec`, pushes each mass as `spec.massItems.push({ n, kg, h })` (`h`: height of its centre above the road, m) and sets `spec.costParts.key = $`.
+  - Never sets the totals: `buildSpec` works out `m`, `hcg`, `aLat`, `aTip`, `cost` and `t100` after all pieces. No DOM.
+  - A new `costParts` key also needs a row in `PRICE_ROWS` in `src/bin.js`.
+- **A report note** is one function in `NOTE_RULES` (`src/report.js`): `(out, spec, drv) → string | null`.
+  `out` is `Sim.out`, `spec` is `buildSpec`'s result, `drv` is `{ boldness, skill }` (0.6 to 1.3, 0 to 1). Return `null` to stay quiet. Place it where it should read in the list.
+- **A result-grid stat** is one function in `STATS` (`src/report.js`): `(out, spec, ctx) → { label, value, unit } | null`.
+  `ctx` is `{ best }` (best trial time, s, or `null`). `value` is already formatted text.
+- **New numbers** go in `src/tuning.js`, in real units with a kid comment: a new table per option area (like `SUSP`), note thresholds in `NOTES`, sim limits in `SIM`.
+  Add new tables at the end of the file, so parallel briefs don't collide.

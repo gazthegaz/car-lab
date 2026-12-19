@@ -1,4 +1,4 @@
-// Shared app state. power: null = the quick pick's parts, or the kid's own power-system picks (see build.js).
+// Shared app state. power: null = the quick pick's parts, or the kid's own power-system picks (see spec/power.js).
 import { COLORS } from './tuning.js';
 import { buildSpec } from './sim.js';
 

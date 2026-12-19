@@ -4,7 +4,7 @@ import { smoothStroke } from './body.js';
 import { $, $$, cssv, hi } from './dom.js';
 import { st, app } from './state.js';
 import { drawCar } from './draw.js';
-import { setBody } from './ui.js';
+import { setBody } from './bin.js';
 
 const cs = $('#cs'), xs = hi(cs, 760, 340);
 let stroke = null;

@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { drive, makeSpec, relErr, DT } from './helpers.js';
 import { SYS, POWER_PRESETS, LAYOUT, ENGINE, HYBRID, KWH } from '../src/tuning.js';
 import { zeroTo100 } from '../src/sim.js';
-import { layoutFits, snapLayout } from '../src/build.js';
+import { layoutFits, snapLayout } from '../src/spec/power.js';
 
 const P = POWER_PRESETS;
 const custom = (sys, power, more = {}) => ({ sys, power, ...more });

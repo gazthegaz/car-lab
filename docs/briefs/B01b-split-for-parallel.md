@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| Status | ready (start right after B01 (the engine builder) merges; finish before B02a, B03 and B10 start) |
+| Status | in review (brief/B01b-split-for-parallel) |
 | Depends on | B01 (the engine builder). Runs beside B01c (hybrid fixes), which only touches `Sim` and `tuning.js` tables: leave `Sim` alone |
 | Check | npm test, plus the default car and a few builds giving identical numbers before and after (pure refactor). No review. |
 
@@ -59,3 +59,7 @@ The app looks and behaves exactly as before. Run one cruise and one time trial a
 ## Questions
 
 - **Should the fixture stay?** Default: yes, as `test/fixtures/spec-before-split.json`, so later briefs can see whether they changed old numbers.
+  - Taken: kept, with 14 builds (default car, the six engine presets, carbon, gas, simple hybrid, hydrogen, two EVs, an own-battery diesel hybrid). Checked again after B01c (hybrid fixes) merged: no spec number changed.
+- **Where does the driver's mass go?** Not in the brief. Taken: its own tiny piece, `src/spec/driver.js`, so B13 (driver and chassis) has a home for it. The piece order (body, wheels, brakes, power, driver, suspension, aero) adds the masses in the old order, so the numbers match to the last digit.
+- **Where do resetSim, setBody and money live?** Taken: `resetSim` in `hud.js`, `setBody` in `bin.js`, `money`, `priceWord`, `boldWord`, `skillWord` and the verdict words in `report.js`. `ui.js` is gone; `sketch.js` imports `setBody` from `bin.js` (import path only).
+- **Should the carbon note still read the app state?** Taken: no. The body piece puts `frame`, `panels` and `area` on the spec, so every note rule only reads `(out, spec, drv)`.

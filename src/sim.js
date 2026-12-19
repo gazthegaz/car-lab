@@ -1,7 +1,13 @@
 // Physics core: track, car spec and the time-stepped simulation.
 // Pure: no DOM, safe to test in Node.
-import { MATERIAL, COST, G, RHO, KWH, STOP_X, TRACK, MASS, ROLLING, GRIP, BRAKE_HEAT, DRIVER, CORNER, SYS, WHEEL, TIRE, BRAKE, SUSP, EV, HYBRID, SIM } from './tuning.js';
-import { powerPicks, powerUnit, powerName } from './build.js';
+import { COST, G, RHO, KWH, STOP_X, TRACK, GRIP, BRAKE_HEAT, DRIVER, CORNER, EV, HYBRID, SIM } from './tuning.js';
+import * as body from './spec/body.js';
+import * as power from './spec/power.js';
+import * as driver from './spec/driver.js';
+import * as wheels from './spec/wheels.js';
+import * as brakes from './spec/brakes.js';
+import * as suspension from './spec/suspension.js';
+import * as aero from './spec/aero.js';
 import { clamp, sm } from './util.js';
 
 export const trackH = x => TRACK.hillHeight * sm(clamp((x - TRACK.climbStart) / TRACK.rampLength, 0, 1)) - TRACK.hillHeight * sm(clamp((x - TRACK.descentStart) / TRACK.rampLength, 0, 1));
@@ -34,35 +40,23 @@ export function cornerSpeed(c, radius, drv = DEFAULT_DRIVER) {
   return Math.sqrt(drv.boldness * believed * radius);
 }
 
-/* state: {info, sys, power, size, wheel, tire, brake, susp, frame, panels}. power: null = the quick pick's parts. */
+/* The spec pieces, in order. Each one's apply(state, spec) adds its own fields, mass items and costParts entry
+   (contract: README "Contracts for adding features"). A new option area is a new piece plus one line here. */
+const PIECES = [body, wheels, brakes, power, driver, suspension, aero];
+// Order matters: brakes need wheels' mu, suspension needs body's frameStiff, power's powerRide and wheels' r.
+// This order also adds the masses up in the same order as before the split, so the numbers match to the last digit.
+
+/* state: {info, sys, power, size, wheel, tire, brake, susp, frame, panels}. power: null = the quick pick's parts.
+   Runs the pieces, then works out the totals: m, hcg, aLat, aTip, cost and t100. */
 export function buildSpec(state) {
-  const a = state.info, W = WHEEL[state.wheel], T = TIRE[state.tire], B = BRAKE[state.brake], Su = SUSP[state.susp ?? 'sport'];
-  const picks = powerPicks(state), pu = powerUnit(picks, state.size), capKWh = pu.capKWh;
-  const S = { ...SYS[state.sys], storeH: pu.storeH };
-  const Fr = MATERIAL[state.frame ?? 'steel'], Pa = MATERIAL[state.panels ?? 'steel'];
-  const frameM = MASS.frame * Fr.mul, panelM = MASS.bodyPerArea * a.area * Pa.mul;
-  const bodyM = MASS.interior + frameM + panelM, wheelM = 4 * (MASS.wheelBase + MASS.wheelPerRadius * (W.r - MASS.wheelRefRadius)), storeM = capKWh * pu.mk;
-  const m = bodyM + wheelM + pu.pt + storeM + MASS.driver + Su.mass;
+  const c = { massItems: [], costParts: { car: COST.base } };
+  for (const piece of PIECES) piece.apply(state, c);
+  c.m = c.massItems.reduce((x, it) => x + it.kg, 0);
   // centre of mass height: each part's mass times its height, averaged
-  const hcg = (bodyM * (CORNER.clearance + CORNER.bodyCg * a.H) + (wheelM + Su.mass) * W.r + pu.pt * (CORNER.powertrainHeight + pu.dh) +
-    storeM * pu.storeH + MASS.driver * CORNER.seatHeight) / m;
-  const k = Su.k - Fr.stiff; // a stiff frame helps the suspension
-  const aLat = cornerGrip({ mu: T.mu, m, hcg, k }), aTip = tipLimit({ hcg, k });
+  c.hcg = c.massItems.reduce((x, it) => x + it.kg * it.h, 0) / c.m;
+  c.aLat = cornerGrip(c); c.aTip = tipLimit(c);
   // the price tag, part by part ($)
-  const powerCosts = pu.costs;
-  const costParts = {
-    car: COST.base, frame: frameM * Fr.costPerKg, panels: panelM * Pa.costPerKg,
-    power: powerCosts.reduce((x, y) => x + y[1], 0), wheels: W.cost + T.cost, brakes: B.cost, suspension: Su.cost
-  };
-  const cost = Object.values(costParts).reduce((x, y) => x + y, 0);
-  const mot = pu.mot && { P: pu.mot.P * 1000, F: pu.mot.F, eff: pu.mot.eff, kWh: pu.mot.kWh, B0: pu.mot.kWh * KWH };
-  const c = {
-    m, Cd: a.Cd, A: a.A, Crr: T.crr * Math.pow(ROLLING.refRadius / W.r, ROLLING.exponent), mu: T.mu, r: W.r, S, B, capKWh, E0: capKWh * KWH,
-    Pmax: pu.P * 1000, Fmax: pu.F, Plow: pu.Plow * 1000, Flow: pu.Flow, boostV: pu.boostV, drive: pu.drive, mot,
-    eff: pu.eff, regen: pu.regen, acc: pu.acc * 1000, bdec: Math.min(B.dec, T.mu * G * GRIP.brakeLimit), storeM, storeH: pu.storeH, pt: pu.pt, Su, hcg, aLat, aTip,
-    frameM, panelM, costParts, powerCosts, cost, price: pu.price, shifts: pu.shifts, shiftTime: pu.shiftTime, motorP: pu.motorP,
-    ride: clamp(Math.round(Su.ride + pu.ride), 1, 3), picks, name: powerName(state)
-  };
+  c.cost = Object.values(c.costParts).reduce((x, y) => x + y, 0);
   c.t100 = zeroTo100(c);
   return c;
 }
@@ -86,12 +80,12 @@ export const motorPush = (c, v) => Math.min(c.mot.F, c.mot.P / Math.max(v, 2));
 
 /* 0 to 100 km/h on flat road, flat out, s: the sim's own forces plus time lost changing gear.
    Infinity if the car never gets there. */
-export function zeroTo100(c, dt = 0.01) {
+export function zeroTo100(c, dt = SIM.t100Step) {
   let v = 0, t = 0;
   while (v < 100 / 3.6) {
     const Fd = Math.min(pushAt(c, v), c.mu * c.drive * c.m * G);
     const a = (Fd - 0.5 * RHO * c.Cd * c.A * v * v - c.Crr * c.m * G) / c.m;
-    if (a <= 0 || t > 60) return Infinity;
+    if (a <= 0 || t > SIM.t100Cap) return Infinity;
     v += a * dt; t += dt;
   }
   return t + c.shifts * c.shiftTime;
