@@ -7,5 +7,6 @@ import { GROUPS as wheels } from './wheels.js';
 import { GROUPS as brakes } from './brakes.js';
 import { GROUPS as aero } from './aero.js';
 import { GROUPS as driver } from './driver.js';
+import { GROUPS as extras } from './extras.js'; // B07: the roll cage (Materials) and comfort extras (Body)
 
-export const GROUPS = [...body, ...materials, ...power, ...suspension, ...wheels, ...brakes, ...aero, ...driver];
+export const GROUPS = [...body, ...materials, ...power, ...suspension, ...wheels, ...brakes, ...aero, ...driver, ...extras];

@@ -92,8 +92,8 @@ export function refreshSummary(c) {
   $('#sT').textContent = (c.aTip / G).toFixed(2) + ' g' + (topHeavy ? ' \u2014 before it slides!' : '');
   $('#sT').style.color = topHeavy ? 'var(--warn)' : '';
   $('#sH').textContent = c.hcg.toFixed(2) + ' m';
-  $('#sR').textContent = '\u2605'.repeat(c.ride) + '\u2606'.repeat(3 - c.ride);
-  $('#sR').setAttribute('aria-label', c.ride + ' of 3 stars');
+  $('#sR').textContent = '\u2605'.repeat(c.ride) + '\u2606'.repeat(5 - c.ride);
+  $('#sR').setAttribute('aria-label', c.ride + ' of 5 stars');
   $('#sPrice').textContent = money(c.cost) + ' \u00b7 ' + priceWord(c.cost);
   $('#sCostRows').innerHTML = PRICE_ROWS.filter(([k]) => k in c.costParts).map(([k, label]) => '<div class="row"><span>' + label + (k === 'frame' ? ' (' + MATERIAL[st.frame].n.toLowerCase() + ', ' + fmt(c.frameM) + ' kg)' : k === 'panels' ? ' (' + MATERIAL[st.panels].n.toLowerCase() + ', ' + fmt(c.panelM) + ' kg)' : '') + '</span><output>' + money(c.costParts[k]) + '</output></div>' +
     (k === 'power' ? c.powerCosts.filter(x => x[1] > 0).map(([n, d]) => '<div class="row sub"><span>' + n + '</span><output>' + money(d) + '</output></div>').join('') : '')).join('');

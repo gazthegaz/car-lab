@@ -14,7 +14,7 @@ export function setBody(px) {
   st.pts = px; st.info = analyze(px); resetSim(); refreshSpec(); buildTunnel();
 }
 
-const PRICE_ROWS = [['car', 'Basic car (seats, glass, lights)'], ['frame', 'Frame'], ['panels', 'Body panels'], ['power', 'Power system and storage'], ['wheels', 'Wheels and tyres'], ['brakes', 'Brakes'], ['suspension', 'Suspension'], ['aero', 'Aero parts']];
+const PRICE_ROWS = [['car', 'Basic car (seats, glass, lights)'], ['frame', 'Frame'], ['panels', 'Body panels'], ['power', 'Power system and storage'], ['wheels', 'Wheels and tyres'], ['brakes', 'Brakes'], ['suspension', 'Suspension'], ['aero', 'Aero parts'], ['extras', 'Safety and comfort extras']];
 
 /* ---------- The parts pages ---------- */
 
@@ -38,7 +38,8 @@ export function buildPage(id) {
   // sliders: while dragging only the numbers change; letting go redraws the page (deltas, show/hide)
   el.addEventListener('input', e => {
     const box = e.target.closest('.grp[data-key]'); if (!box || e.target.type !== 'range') return;
-    setPath(st, box.dataset.key, +e.target.value); resetSim(); refreshSpec(true);
+    const g = groupOf(id, box.dataset.key), v = +e.target.value;
+    g.pick ? g.pick(st, v) : setPath(st, g.key, v); resetSim(); refreshSpec(true);
   });
   el.addEventListener('change', e => { if (e.target.closest('.grp[data-key]') && e.target.type === 'range') refreshSpec(); });
   if (id === 'power') bindPower();

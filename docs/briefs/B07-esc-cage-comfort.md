@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| Status | ready (after B04 (wheels and tyres), which adds the per-car `spinAt`) |
+| Status | done 2026-12-19, merged 8c3e3f2 |
 | Depends on | B01b (spec pieces), B02a (`GROUPS`), B04 (wheels and tyres) |
 | Check | npm test, Verify in the browser, **full review** (stability control adds a braking force in `Sim.step`) |
 
@@ -117,3 +117,8 @@ If B02a has no `toggle`, use a one-entry `multi` table.
 
 - **ESC on or off by default?** Default: off, so the default car and every test stay as today. Real new cars have it on.
 - **Should a cage let a rolled car carry on?** Default: no. The run still ends; only the report text and the Safety grade change.
+- **(implementer) Where do the pieces live?** One new spec piece, `src/spec/extras.js`, last in `PIECES` (after suspension and power, so it can adjust `k`, `acc` and `ride`), instead of editing `driver.js` and `body.js`.
+- **(implementer) On/off without a `toggle` in B02a (the parts pages):** one-entry `multi` tables, `{ on: ESC }` and `{ on: CAGE }`, so `st.esc` and `st.cage` are `[]` or `['on']`. The spec piece also accepts `true`. Groups are in `src/groups/driver.js` and `src/groups/extras.js`.
+- **(implementer) Spin limit:** ESC adds 0.25 to B04's (wheels and tyres) `spec.spinAdd` total; `buildSpec` turns it into `spinAt`.
+- **(implementer) Comfort:** sound deadening adds −0.3 to B03's (suspension parts) `spec.rideP`; `buildSpec` turns it into 1 to 5 stars (default car 3 → 4).
+- **(implementer) Price row:** `costParts.extras` is only set when an extra is picked. It needs a row in the spec sheet's price list (`PRICE_ROWS`), which was out of bounds for this brief.

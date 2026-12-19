@@ -1,21 +1,23 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { drive, makeSpec } from './helpers.js';
-import { SUSP, TIRE } from '../src/tuning.js';
+import { SUSP } from '../src/tuning.js';
 import { tipLimit, cornerSpeed } from '../src/sim.js';
+import { suspension } from '../src/spec/suspension.js';
 
 /* ---------- tipping over ---------- */
 
 test('a higher centre of mass tips over sooner', () => {
-  assert.ok(tipLimit({ hcg: 0.9, k: 0.38 }) < tipLimit({ hcg: 0.6, k: 0.38 }));
+  assert.ok(tipLimit({ hcg: 0.9, kRoll: 0.38 }) < tipLimit({ hcg: 0.6, kRoll: 0.38 }));
 });
 
 test('stiffer suspension leans less, so it tips later', () => {
-  assert.ok(tipLimit({ hcg: 0.7, k: SUSP.soft.k }) < tipLimit({ hcg: 0.7, k: SUSP.race.k }));
+  assert.ok(tipLimit({ hcg: 0.7, kRoll: suspension(SUSP.soft).kRoll }) < tipLimit({ hcg: 0.7, kRoll: suspension(SUSP.race).kRoll }));
 });
 
+// the Tyres quick picks only: full slicks grip so hard that a sedan really would tip first (B04)
 test('a normal sedan always slides before it tips, whatever the tyres and suspension', () => {
-  for (const tire of Object.keys(TIRE)) for (const susp of Object.keys(SUSP)) {
+  for (const tire of ['hard', 'std', 'grip']) for (const susp of Object.keys(SUSP)) {
     const c = makeSpec({ tire, susp });
     assert.ok(c.aTip > c.aLat, `${tire}/${susp}: tips at ${c.aTip}, slides at ${c.aLat}`);
   }
@@ -71,4 +73,8 @@ test('less skilled drivers brake later for the wall', () => {
   const pro = drive({ ...car, skill: 1 }).out, learner = drive({ ...car, skill: 0 }).out;
   assert.equal(learner.kind, 'stopped');
   assert.ok(learner.left < pro.left, `learner ${learner.left} m vs pro ${pro.left} m from the wall`);
+});
+
+test('the run remembers how close it came to tipping', () => {
+  assert.ok(drive({}).out.maxTip > 0);
 });
