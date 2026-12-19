@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| Status | in progress (brief/B20-market-prices) |
+| Status | in review |
 | Depends | everything merged so far (B01 to B13b). Runs beside B14, B16 and B18. |
 | Owns | the `$` numbers in `src/tuning.js` (COST, ENGINE cost fields, MATERIAL, part `cost` fields), `test/prices.test.js` (new), the fixture's `cost` values |
 
