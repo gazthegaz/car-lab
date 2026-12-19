@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| Status | in progress (brief/B01c-hybrid-fixes) |
+| Status | in review |
 | Depends on | B01 (the engine builder), merged |
 | Runs beside | B01b (split the code). Stay out of `buildSpec`, `src/ui.js` and `src/build.js`; touch only `Sim` in `src/sim.js`, `src/tuning.js` and tests |
 | Check | npm test; no review (small and covered by tests) |
@@ -53,3 +53,8 @@ UI text, report notes and the spec-sheet vs track 0–100 difference (B01b moves
 ## Questions
 
 - **C-rate value:** default as above. Keep both F1 presets at their motor power.
+  - Chose `HYBRID.cRate: 320` (1.1 kWh × 320 = 352 kW, just above the 2026 preset's 350 kW motor).
+- **zeroTo100's 60 s cap and 0.01 s step:** `SIM.t100Cap` and `SIM.t100Step` are in `tuning.js`, but `zeroTo100` still uses its literals, because B01b (split the code) is moving it and this brief may touch only `Sim`. Wire them up after B01b merges.
+- **C-rate and the spec sheet:** the cap lives in `Sim` (`sim.motP`), so the spec sheet's 0–100 and power for a capped build (say 400 kW on 0.5 kWh) still show the uncapped motor. Only builds below 320 C are affected.
+- **Regen on a capped battery:** a hybrid's regen also uses the capped motor power (the battery can't soak up charge faster than it can give it).
+- **Non-hybrid cars** also pay for each push from what's left in the store this step, so no car's store goes below 0. The quick picks' runs are unchanged to the bit.
