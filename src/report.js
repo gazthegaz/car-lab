@@ -108,3 +108,9 @@ export function showReport(s, { best, newBest, prevBest }) {
     '<h3 style="font-size:20px;margin-bottom:2px">Where the energy went</h3><div class="flow">' + FLOW.map(row).join('') +
     '</div><h3 style="font-size:20px;margin-bottom:2px">Test driver notes</h3><ul>' + notes(o, c, s.drv).map(n => '<li>' + n + '</li>').join('') + '</ul></div>';
 }
+
+/* The A to F report card (from grades.js reportCard): big overall letter, the car's personality, then one row per grade. */
+const chip = L => '<b class="chip-grade g' + L + '">' + L + '</b>';
+export const cardHtml = r => '<div class="rcard"><div class="rcard-top">' + chip(r.overall).replace('chip-grade', 'chip-grade big') +
+  '<div><strong>' + r.persona.n + '</strong><em>' + r.persona.hint + '</em></div></div><div class="rcard-rows">' +
+  Object.values(r.g).map(x => chip(x.letter) + '<div>' + x.line + '</div>').join('') + '</div></div>';
