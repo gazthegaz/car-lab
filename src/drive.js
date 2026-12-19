@@ -42,8 +42,8 @@ function drawThin(o, T, s) {
   if (T.lap) { o.strokeStyle = cssv('--muted'); o.lineWidth = 1; o.setLineDash([3, 3]); for (let d = T.lap; d < T.finish; d += T.lap) { o.beginPath(); o.moveTo(X(d), 3); o.lineTo(X(d), H); o.stroke(); } o.setLineDash([]); } // lap marks
   if (st.mode === 'trial') for (let j = 0; j < 6; j++) for (let i = 0; i < 2; i++) { o.fillStyle = (i + j) % 2 ? cssv('--cv-ink') : cssv('--cv'); o.fillRect(X(T.finish) - 4 + i * 4, 6 + j * 5, 4, 5); }
   o.fillStyle = cssv('--warn'); o.fillRect(X(T.length) - 3, 4, 6, H - 4);
-  const px = s ? s.x : 0;
-  o.fillStyle = st.color; o.strokeStyle = cssv('--cv-ink'); o.lineWidth = 2; o.beginPath(); o.arc(X(px), sy(trackH(px, T)) - 6, 6, 0, 7); o.fill(); o.stroke();
+  const px = s ? s.x : 0, r = 5 * Math.min(K, 2); // the dot grows a little on a phone, where the strip is drawn small
+  o.fillStyle = st.color; o.strokeStyle = cssv('--cv-ink'); o.lineWidth = 2; o.beginPath(); o.arc(X(px), sy(trackH(px, T)) - r, r, 0, 7); o.fill(); o.stroke();
 }
 /* the name lines' clocks and the thin strips (the Hill circuit's own strip is drawn in drawDrive) */
 function drawStrips() {
