@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| Status | in progress (brief/B05-aero) |
+| Status | in review |
 | Depends on | B01b (the code split: `src/spec/aero.js`, note rules in `src/report.js`), B02a (`GROUPS`) |
 | Check | npm test, Verify in the browser, **full review** (downforce changes rolling, grip, tipping and the driver's corner speed) |
 
