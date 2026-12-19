@@ -6,6 +6,7 @@ import { st } from './state.js';
 import { VERDICT, money, skillWord, showReport, cardHtml } from './report.js';
 import { reportCard } from './grades.js';
 import { awardBadges } from './shelf.js'; // B11 badges
+import { challengeResult } from './challengeview.js'; // B17 challenges
 import { LOG } from './tuning.js';
 
 /* the change since the last run, small, green when better (lower), orange when worse. Nothing if it rounds to zero. */
@@ -36,6 +37,7 @@ export function logRun(s) {
   showReport(s, { best: st.best, newBest, prevBest, prev: st.log[st.log.length - 2] ?? null, prevN: st.log.length - 1 });
   $('#result .grid')?.insertAdjacentHTML('beforebegin', cardHtml(o.card));
   $('#result .res')?.insertAdjacentHTML('afterbegin', awardBadges(s)); // B11: "New badge!" above the card
+  $('#result .res')?.insertAdjacentHTML('afterbegin', challengeResult(s)); // B17 challenges: the result card at the top, above the badges
 }
 
 /* the best (lowest) number in a column goes green; only that one */

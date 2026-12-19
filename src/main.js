@@ -15,6 +15,7 @@ import { updateHud, resetSim } from './hud.js';
 import { logRun } from './log.js';
 import { shelfSeen, wireShelf } from './shelf.js'; // B11 trophy shelf
 import { startCar, scheduleSave, wireSaves } from './saves.js'; // B16 saves
+import { wireChallenges } from './challengeview.js'; // B17 challenges
 
 /* ---------- the page nav ---------- */
 const shown = () => PAGES.filter(p => pageShown(p));
@@ -114,6 +115,7 @@ buildSummary();
 wireShelf();
 buildNav();
 PAGES.forEach(p => buildPage(p.id));
+wireChallenges(); // B17 challenges: the Challenges button and dialog, and the banner if one is active
 wireSaves(); startCar(); // B16 saves: the autosaved car, or the default car (the body snapped to the hard points, B13b)
 showPage(location.hash.slice(1) || shown()[0].id); // B18 layout: the app opens on page 1 (Power); old #body links still work
 requestAnimationFrame(frame);

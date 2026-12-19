@@ -22,7 +22,7 @@ npm test
 ```
 
 Uses Node's built-in test runner (Node 20 or newer). The tests check the physics core:
-the energy books balance, shape changes drag, badges are earnable (and the default car earns none), regen works on the downhill,
+the energy books balance, shape changes drag, badges are earnable (and the default car earns none), each challenge's starting car fails and its recipe passes, regen works on the downhill,
 heavier cars heat their brakes more, cornering grip responds to weight, height and suspension, turbos lag, a hybrid's battery can run flat, the quick picks keep their old numbers, wings add grip in fast bends but cost drag, and the default car stops before the wall.
 
 ## Tweak it
@@ -75,6 +75,8 @@ run the same car again.
 | `src/store.js` | `loadJSON(key, fallback)`, `saveJSON(key, value) → true \| false` and `storageWorks()`: localStorage helpers that never throw (private mode, a full quota, Node) |
 | `src/builds.js` | Saved builds, pure: `toSaved(st)`, `fromSaved(obj)` / `readBuild(obj)` (safe loading: unknown keys dropped, bad picks back to the default, sliders clamped, missing fields from `DEFAULTS`), `bodyOf(state)`, `stateFor(partial)`, and the slot functions on the stored object (`carlab.builds.v1`) |
 | `src/saves.js` | `applyBuild` (the one way to load a whole car), autosave (`scheduleSave`, `saveNow`, `startCar`), Start over with its Undo, and the "My cars" dialog (`#saves`) |
+| `src/challenges.js` | Challenges, pure: `checkChallenge(ch, r)` → `{ pass, stars, score, rules }`, `starsFor`, `record` (stars and the best only go up), and the safe `loadChallenges`/`saveChallenges` (localStorage `carlab.challenges.v1`, separate from the badges). The challenges themselves are `CHALLENGES` in `src/tuning.js` |
+| `src/challengeview.js` | The Challenges button (under My cars in the car summary) and dialog (`#challengesDlg`), Start (loads the challenge's car with `applyBuild`), the banner above the page tabs (`#chBanner`, with Stop challenge), and the result card at the top of the report |
 | `src/main.js` | Startup (opens on page 1, Power), the page nav (with the back button), Back/Next and the frame loop |
 
 `test/fixtures/spec-before-split.json` holds `buildSpec` numbers for 14 builds from before the split.

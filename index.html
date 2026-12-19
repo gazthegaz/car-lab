@@ -19,6 +19,7 @@
 
 <main class="lab">
   <section class="card stage" aria-label="Build and test">
+    <div class="chbanner" id="chBanner" role="status" hidden></div> <!-- B17 challenges: the active challenge -->
     <nav class="pnav" id="pnav" role="tablist" aria-label="Pages"></nav>
 
     <div class="view" id="page-power" role="tabpanel" aria-labelledby="tab-power"></div>
@@ -93,6 +94,7 @@
 </div>
 
 <dialog id="saves" class="saves" aria-label="My cars"></dialog> <!-- B16 saves: filled by src/saves.js -->
+<dialog id="challengesDlg" class="saves chdlg" aria-label="Challenges"></dialog> <!-- B17 challenges: filled by src/challengeview.js -->
 
 <script type="module" src="src/main.js"></script>
 </body>

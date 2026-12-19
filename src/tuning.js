@@ -858,3 +858,91 @@ export const SAVES = {
   picW: 160, picH: 64, // px, the little picture of each saved car
   undoMs: 10000,  // ms: after Start over, the Undo button waits 10 s (or until you change something)
 };
+
+/* ---------- B17 challenges: set tasks with 1 to 3 stars ----------
+   Each challenge hands you a car (start: the fields that differ from the default car), a goal and some rules to keep.
+   It is checked on one of the two hidden tests (test: 'trial', 'cruise', or 'both' for the report card).
+   r is the badges' { c, cruise, trial, card, run } plus st (the car's settings when it ran) and lab (the lab sedan's price, $).
+   score(r): the number the stars are about, or null if the test didn't end with a safe stop.
+   stars: what 1, 2 and 3 stars need. lower: true when a smaller number is better (times, Wh per km, heat).
+   unit and dp: how the score reads ("114.6 s"). A rule's say can be words, or words made from { lab }; now(r) says how the car is doing.
+   Prices are "the lab sedan plus $X", so they move with the part prices. Every challenge's starting car fails, and the recipe in
+   test/challenges.test.js passes. Numbers measured with the default driver (boldness 85 %, skill 80) unless the challenge sets one. */
+const okEnd = o => !!o && o.kind === 'stopped';          // the drive ended with a safe stop
+const usd = d => '$' + (Math.round(d / 100) * 100).toLocaleString('en-US');
+const capAt = (lab, extra) => Math.round((lab + extra) / 100) * 100; // $, the price limit: the lab sedan plus extra, to the nearest $100
+const priceRule = extra => ({ say: x => 'Price ' + usd(capAt(x.lab, extra)) + ' or less (the lab sedan plus ' + usd(extra) + ')',
+  ok: r => Math.round(r.c.cost / 100) * 100 <= capAt(r.lab, extra), now: r => 'Price is ' + usd(r.c.cost) });
+const isType = (types, say) => ({ say, ok: r => types.includes(r.c.picks?.type), now: r => 'Power is ' + r.c.name });
+export const CHALLENGES = [
+  // 115.1 s at the start. Sport tyres alone: 106.7 s, $31,200 (2 stars).
+  // 3 stars: sport tyres, battery 50 %, race suspension: 103.3 s, $30,500.
+  { id: 'quickCheap', n: 'Quick and cheap', icon: '\u{1F4A8}', start: {}, test: 'trial',
+    goal: 'A time trial in 110 s or less', keep: [priceRule(1200)], // $1,200 more than the lab sedan, at most
+    score: r => okEnd(r.trial) ? r.trial.finishT : null, unit: 's', dp: 1, lower: true,
+    stars: [110, 107, 104], // s for 1, 2 and 3 stars
+    hint: 'The tyres are the only part touching the road. Which part would let it corner faster without costing much?' },
+  // 243 km at the start. Teardrop, aluminium frame and panels, eco tyres: 361 km (2 stars).
+  // 3 stars: the same with the battery at 100 %: 423 km.
+  { id: 'longCharge', n: '300 km on one charge', icon: '\u{1F50B}', start: {}, test: 'cruise',
+    goal: 'A range of 300 km or more at 90 km/h', keep: [isType(['ev'], 'Battery electric')],
+    score: r => okEnd(r.cruise) ? r.cruise.range : null, unit: 'km', dp: 0, lower: false,
+    stars: [300, 340, 380], // km for 1, 2 and 3 stars
+    hint: 'Range is how much energy you carry divided by how fast you use it. What does the car push against at 90 km/h?' },
+  // 994 Wh per km at the start. The Diesel 4 engine and the teardrop: 749 Wh per km (2 stars).
+  // 3 stars: Diesel 4, teardrop, aluminium frame and panels, eco tyres: 656 Wh per km.
+  { id: 'thrifty', n: 'Thrifty petrol', icon: '\u26FD', start: { sys: 'gas' }, test: 'cruise',
+    goal: 'Cruise on 800 Wh per km or less', keep: [isType(['ice'], 'An engine only (no electric motor)')],
+    score: r => okEnd(r.cruise) ? r.cruise.whkm : null, unit: 'Wh per km', dp: 0, lower: true,
+    stars: [800, 750, 700], // Wh per km for 1, 2 and 3 stars
+    hint: 'Some engines waste less of their fuel as heat. And a smoother shape needs less push at 90 km/h.' },
+  // Rolls over at the start. Sport tyres, race suspension, wide track: 114.6 s (2 stars). Sport tyres alone: 116.1 s (1 star).
+  // 3 stars: the same with an aluminium frame and panels: 109.5 s.
+  { id: 'truck', n: 'Tame the truck', icon: '\u{1F69A}', start: { preset: 'truck', chassis: { wb: 'long', bodyWb: 'long' }, tire: 'slick', bold: 100 }, test: 'trial',
+    goal: 'A time trial in 118 s or less',
+    keep: [{ say: 'Keep the truck body', ok: r => r.st.preset === 'truck', now: () => 'The body is not the truck' },
+      { say: 'Keep boldness at 100 % or more', ok: r => r.st.bold >= 100, now: r => 'Boldness is ' + r.st.bold + ' %' }], // %
+    score: r => okEnd(r.trial) ? r.trial.finishT : null, unit: 's', dp: 1, lower: true,
+    stars: [118, 115, 112], // s for 1, 2 and 3 stars
+    hint: 'Grippy tyres alone tip it over. What keeps a tall car flat in bends, and what makes it harder to tip?' },
+  // 607 °C (and a 120.5 s lap) at the start. Plain discs: 323 °C, not yet. Discs and ducts: 269 °C (1 star).
+  // Big vented discs on large wheels: 192 °C, 118.0 s (2 stars). 3 stars: the same with cooling ducts: 162 °C.
+  { id: 'coolBrakes', n: 'Cool brakes', icon: '\u{1F9CA}', start: { sys: 'gas', brake: 'drum' }, test: 'trial',
+    goal: 'Peak brake heat of 300 \u00b0C or less on the time trial',
+    keep: [isType(['ice'], 'An engine only (no electric motor)'),
+      { say: 'A lap of 120 s or less', ok: r => okEnd(r.trial) && r.trial.finishT <= 120, now: r => okEnd(r.trial) ? 'The lap is ' + r.trial.finishT.toFixed(1) + ' s' : 'No lap time' }], // s
+    score: r => okEnd(r.trial) ? r.trial.maxT : null, unit: '\u00b0C', dp: 0, lower: true,
+    stars: [300, 220, 170], // °C for 1, 2 and 3 stars
+    hint: 'An engine car can\u2019t charge a battery when it slows, so all that speed becomes brake heat. How could the brakes hold more heat, or lose it faster?' },
+  // 380 Wh per km at the start. Aluminium frame and panels, eco tyres: 312 Wh per km (1 star).
+  // 3 stars: aluminium, eco tyres, narrow track, battery 50 %: 278 Wh per km.
+  { id: 'brick', n: 'Slippery brick', icon: '\u{1F9F1}', start: { preset: 'brick' }, test: 'cruise',
+    goal: 'Cruise on 320 Wh per km or less',
+    keep: [{ say: 'Stay boxy: drag Cd 0.75 or more', ok: r => r.c.Cd >= 0.75, now: r => 'Drag Cd is ' + r.c.Cd.toFixed(2) }], // Cd, a brick is about 0.86
+    score: r => okEnd(r.cruise) ? r.cruise.whkm : null, unit: 'Wh per km', dp: 0, lower: true,
+    stars: [320, 300, 285], // Wh per km for 1, 2 and 3 stars
+    hint: 'You can\u2019t fix the shape, so the air drag stays. What else uses energy on a flat cruise?' },
+  // 115.1 s at the start. Full slicks alone: 100.9 s, not yet. Teardrop, battery 50 %, aluminium, full slicks, race suspension: 95.8 s, $37,300 (2 stars).
+  // 3 stars: the same with the wide track: 93.5 s, $38,100.
+  { id: 'sprint', n: 'Electric sprint', icon: '\u26A1', start: {}, test: 'trial',
+    goal: 'A time trial in 100 s or less',
+    keep: [isType(['ev'], 'Battery electric'), priceRule(9000)], // $9,000 more than the lab sedan, at most
+    score: r => okEnd(r.trial) ? r.trial.finishT : null, unit: 's', dp: 1, lower: true,
+    stars: [100, 97, 95], // s for 1, 2 and 3 stars
+    hint: 'Grip helps in the bends, but every kilogram has to be pushed up the hill and slowed for the corners.' },
+  // 220 km at the start. Teardrop, aluminium frame and panels, eco tyres, tank 100 %: 372 km (2 stars).
+  // 3 stars: the same in carbon fibre: 421 km.
+  { id: 'hydrogen', n: 'Hydrogen highway', icon: '\u{1F4A7}', start: { sys: 'h2' }, test: 'cruise',
+    goal: 'A range of 300 km or more at 90 km/h', keep: [isType(['h2'], 'Hydrogen fuel cell')],
+    score: r => okEnd(r.cruise) ? r.cruise.range : null, unit: 'km', dp: 0, lower: false,
+    stars: [300, 340, 380], // km for 1, 2 and 3 stars
+    hint: 'A bigger tank carries more, but it\u2019s heavy. What else makes each kilometre cheaper?' },
+  // C (2.00 points) at the start. Diesel 4, teardrop, sport tyres, comfort suspension: B, 2.43 points, $30,200 (1 star).
+  // 3 stars: the gasoline engine, teardrop, semi-slicks, comfort, aluminium frame and panels, tank 100 %: 2.71 points, $30,000.
+  { id: 'petrolPass', n: 'Top marks for petrol', icon: '\u{1F393}', start: { sys: 'gas' }, test: 'both',
+    goal: 'An overall grade of B or better (2.4 points)',
+    keep: [isType(['ice', 'hybrid'], 'An engine or a hybrid'), priceRule(1200)], // $1,200 more than the lab sedan, at most
+    score: r => okEnd(r.trial) && okEnd(r.cruise) ? r.card.gpa : null, unit: 'points', dp: 2, lower: false,
+    stars: [GRADES.overall[1], 2.55, 2.7], // average grade points for 1, 2 and 3 stars (A = 4 … F = 0; a B needs 2.4)
+    hint: 'The card has seven grades. Which ones can an engine car still lift without costing much?' },
+];
