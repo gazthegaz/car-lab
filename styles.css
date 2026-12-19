@@ -229,3 +229,32 @@ td.empty{color:var(--muted);white-space:normal}
 .chip-grade.big{width:56px;height:56px;font-size:40px;border-radius:12px}
 .chip-grade.gA,.chip-grade.gB{background:var(--good)} .chip-grade.gD,.chip-grade.gF{background:var(--warn)}
 .grade{font-weight:700} .grade.gA,.grade.gB{color:var(--good)} .grade.gD,.grade.gF{color:var(--warn)}
+
+/* B11: the trophy shelf (Body page) and the "New badge!" banner */
+.shelf{margin:0 0 12px}
+.shelf-h{font-size:20px;margin-bottom:6px}
+.shelf-row{display:flex;flex-wrap:wrap;gap:6px}
+.badge{position:relative;display:flex;flex-direction:column;align-items:center;gap:1px;width:118px;padding:6px 6px 7px;border:1px solid var(--line);border-radius:14px;background:var(--bg);text-align:center;cursor:default;opacity:.62;filter:grayscale(1)}
+.badge .bicon{font-size:22px;line-height:1.1}
+.badge b{font-size:13.5px;font-weight:600;line-height:1.15}
+.badge .bhint{font-size:11.5px;line-height:1.2;color:var(--muted)}
+.badge.got{opacity:1;filter:none;cursor:pointer;background:var(--panel);border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent)}
+.badge.got[aria-pressed="true"]{background:var(--accent);color:var(--accent-ink)}
+.badge .dot{position:absolute;top:5px;right:7px;width:9px;height:9px;border-radius:50%;background:var(--warn)}
+.shelf-info{margin:6px 0 0;font-size:14px;color:var(--muted);min-height:1.2em}
+.shelf-info:empty{display:none}
+.shelf-reset{margin-top:4px;padding:0;border:0;background:none;color:var(--muted);font-size:13px;text-decoration:underline;cursor:pointer}
+@media (max-width:939px){.shelf-row{flex-wrap:nowrap;overflow-x:auto;padding-bottom:4px;scrollbar-width:thin}.badge{flex:none}}
+.newbadge{margin:0 0 12px;padding:10px 12px;border:2px solid var(--good);border-radius:10px;background:var(--panel);animation:badgepop .45s cubic-bezier(.2,1.4,.4,1)}
+.newbadge strong{font-family:var(--display);font-size:22px;color:var(--good)}
+.newbadge ul{list-style:none;margin:4px 0 6px;padding:0}
+.newbadge li{margin:4px 0}
+.newbadge .bicon{font-size:20px;margin-right:6px}
+.newbadge em{color:var(--muted);font-size:14px}
+.newbadge .bhint{display:block;color:var(--muted);font-size:14px;margin-left:30px}
+.newbadge a{color:var(--accent);font-weight:600}
+@keyframes badgepop{from{transform:scale(.85);opacity:0}to{transform:none;opacity:1}}
+
+/* B02b: the "Custom" tag on a quick pick whose Customise parts differ from its bundle */
+.opt .tag{display:inline-block;margin-left:6px;padding:0 6px;border-radius:999px;background:var(--accent);color:var(--accent-ink);font-size:11px;font-style:normal;font-weight:600;letter-spacing:.03em;vertical-align:2px}
+.seg .opt .tag{margin-left:3px;padding:0 4px;font-size:10px}

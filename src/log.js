@@ -1,10 +1,11 @@
-// The run log: logRun(sim) is the Sim's onFinish. It grades the build (the report card), adds a row, keeps the best trial time, then shows the report.
+// The run log: logRun(sim) is the Sim's onFinish. It grades the build (the report card), adds a row, keeps the best trial time, then shows the report and any new badges.
 // B12b: the row shows the experiment. Inputs that changed since the last run are dark, the rest muted; Wh per km and the trial time
 // show the change since the last run in the same mode; the best of each column is green.
 import { $, $$, fmt } from './dom.js';
 import { st } from './state.js';
 import { VERDICT, money, skillWord, showReport, cardHtml } from './report.js';
 import { reportCard } from './grades.js';
+import { awardBadges } from './shelf.js'; // B11 badges
 import { LOG } from './tuning.js';
 
 /* the change since the last run, small, green when better (lower), orange when worse. Nothing if it rounds to zero. */
@@ -34,6 +35,7 @@ export function logRun(s) {
   if (newBest) st.best = o.finishT;
   showReport(s, { best: st.best, newBest, prevBest, prev: st.log[st.log.length - 2] ?? null, prevN: st.log.length - 1 });
   $('#result .grid')?.insertAdjacentHTML('beforebegin', cardHtml(o.card));
+  $('#result .res')?.insertAdjacentHTML('afterbegin', awardBadges(s)); // B11: "New badge!" above the card
 }
 
 /* the best (lowest) number in a column goes green; only that one */

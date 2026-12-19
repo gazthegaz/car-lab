@@ -125,6 +125,7 @@ export class Sim {
     this.lowT = 0; // s the air suspension spent sunk low
     this.dfMax = 0; this.drsT = 0; this.drs = false; this.dragAero = 0; // B05 aero: peak downforce (N), DRS open time (s), is it open now, drag energy from the aero parts (J, part of drag)
     this.escT = 0; // B07: seconds stability control spent braking a slide
+    this.climbE0 = null; this.climbE1 = null; // B11: energy stored (J, both stores) at the foot of the hill and at its top. Bookkeeping only.
   }
   /* the engine's push at speed v, N: its own force and power limits (a hybrid's engine is the total minus the motor) */
   enginePush(v) {
@@ -235,6 +236,9 @@ export class Sim {
       this.wasFlat = flat;
     } else this.E = Math.min(c.E0, this.E + rg);
     this.T += Qh / c.B.C - (this.T - BRAKE_HEAT.ambient) * (c.B.k0 + c.B.k1 * vm) * dt; this.maxT = Math.max(this.maxT, this.T);
+    // B11: note the stored energy at the foot of the hill and at the top, to count what the climb cost
+    if (this.climbE0 === null && this.x >= TRACK.climbStart) this.climbE0 = this.E + this.B;
+    if (this.climbE1 === null && this.x >= TRACK.climbStart + TRACK.rampLength) this.climbE1 = this.E + this.B;
     this.top = Math.max(this.top, vn); this.wheelAng += vn * dt / c.r; this.air += vn * dt;
     this.mode = Freg > 50 ? 'regen' : (Ffric > 50 ? 'brake' : (Fd > 50 ? 'drive' : 'coast'));
     while (Math.floor(this.x / TRACE_EVERY_M) > this.trace.length) this.trace.push({ v: vn, mode: this.mode }); // record only
@@ -258,7 +262,8 @@ export class Sim {
       range: net > 0 ? c.E0 / net * dist / 1000 : 0, drag: this.drag, roll: this.roll, scrub: this.scrub, heat: this.heat, loss, regen: this.regenGain, maxT: this.maxT, left: STOP_X - dist,
       trial: this.trial, finishT: this.finishT, fillCost: fuel / KWH * c.price + batt / KWH * EV.price, fuel, batt, flats: this.flats, flatX: this.flatX, tyreWear: c.tyre.cost * dist / (c.tyre.life * 1000) /* B04: $ of rubber worn off */, t100: this.t100, lowT: this.lowT, maxUse: this.maxUse, maxTip: this.maxTip, slides: this.slides, corner: this.lastCorner, cornerV: this.cornerV.map(v => isFinite(v) ? v : 0), trace: this.trace.slice(),
       escT: this.escT, accUsed: this.accUsed, // B07 extras
-      dfMax: this.dfMax, drsT: this.drsT, dragAero: this.dragAero // B05 aero
+      dfMax: this.dfMax, drsT: this.drsT, dragAero: this.dragAero, // B05 aero
+      climbWh: this.climbE1 === null ? null : (this.climbE0 - this.climbE1) / 3600 // B11: Wh taken from the stores on the climb, null if it never got to the top
     };
     this.out.slideAt = this.slideAt; // B13a: where it first slid (for the understeer note)
     if (this.onFinish) this.onFinish(this);

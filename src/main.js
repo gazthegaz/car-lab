@@ -13,6 +13,7 @@ import { PAGES, pageShown } from './pages.js';
 import { buildSummary, drawSummaryCar } from './summary.js';
 import { updateHud, resetSim } from './hud.js';
 import { logRun } from './log.js';
+import { shelfOpened, wireShelf } from './shelf.js'; // B11 trophy shelf
 
 /* ---------- the page nav ---------- */
 const shown = () => PAGES.filter(p => pageShown(p));
@@ -49,6 +50,7 @@ function showPage(id) {
   if (prev) $('#prevPg').textContent = '\u2190 ' + prev.n;
   if (next) $('#nextPg').textContent = 'Next: ' + next.n + ' \u2192';
   if ($('.stage').getBoundingClientRect().top < 0) $('.stage').scrollIntoView();
+  if (p.id === 'body') shelfOpened(); // B11: the trophy shelf, with dots on new badges
   refreshSpec();
 }
 $('#prevPg').addEventListener('click', () => { const l = shown(); go(l[l.indexOf(pageOf(st.page)) - 1].id); });
@@ -100,6 +102,7 @@ function frame(now) {
   requestAnimationFrame(frame);
 }
 buildSummary();
+wireShelf();
 buildNav();
 PAGES.forEach(p => buildPage(p.id));
 setBody(presetPx('sedan'));
