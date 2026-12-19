@@ -13,7 +13,7 @@ export function makeSpec(opts = {}) {
    Also adds up the work done at the wheels (W), which the sim doesn't store. */
 export function drive(opts = {}, { spec = makeSpec(opts), onStep } = {}) {
   const o = { ...DEFAULTS, ...opts };
-  const sim = new Sim(spec, o.vc / 3.6, null, { boldness: o.boldness, skill: o.skill });
+  const sim = new Sim(spec, o.trial ? Infinity : o.vc / 3.6, null, { boldness: o.boldness, skill: o.skill });
   let W = 0, maxX = 0, steps = 0;
   while (!sim.done) {
     sim.step(DT); W += sim.P * DT; maxX = Math.max(maxX, sim.x); steps++;

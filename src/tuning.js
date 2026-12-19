@@ -14,6 +14,7 @@ export const KWH = 3.6e6;   // joules in one kilowatt-hour (fixed, don't change)
    Flat start, a smooth hill up, a flat top, a smooth hill down, then a wall. */
 export const TRACK = {
   length: 3600,       // m, distance from start to the wall
+  finish: 3200,       // m, time trial finish line (the rest is run-off to stop before the wall)
   hillHeight: 45,     // m, how high the hill climbs
   climbStart: 700,    // m, where the climb begins
   descentStart: 2000, // m, where the way down begins
@@ -121,6 +122,7 @@ export const DRIVER = {
   /* Boldness (slider): share of the limit the driver aims for in bends, 0.6 to 1.3.
      Above 1 the driver asks for more grip than the tyres have. Bold drivers also brake later and harder. */
   boldness: 0.85,      // the default, and the boldness planBrake is set for
+  trialAccel: 10,      // m/s², time trial: the driver floors it (power and grip still limit it)
   /* Skill (slider, 0 to 1): 1 = judges grip and brakes perfectly. Lower skill means: */
   misjudge: 0.2,       // a skill-0 driver thinks the car has 20 % more grip than it does
   reactSlow: 0.4,      // s, a skill-0 driver reacts this much later than a pro

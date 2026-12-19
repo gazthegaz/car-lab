@@ -76,6 +76,10 @@ export function drawDrive() {
     o.font = '600 11px Barlow,sans-serif'; o.textAlign = 'center'; o.fillText('bend ' + (i + 1) + ' \u00b7 R' + k.radius, sx(k.at + k.len / 2), 14); o.textAlign = 'left';
   });
   o.fillStyle = cssv('--warn'); o.fillRect(sx(STOP_X) - 3, 18, 6, 52);
+  if (st.mode === 'trial') { // checkered finish line
+    for (let j = 0; j < 8; j++) for (let i = 0; i < 2; i++) { o.fillStyle = (i + j) % 2 ? cssv('--cv-ink') : cssv('--cv'); o.fillRect(sx(TRACK.finish) - 4 + i * 4, 22 + j * 5, 4, 5); }
+    o.fillStyle = cssv('--muted'); o.font = '11px Barlow,sans-serif'; o.fillText('finish', sx(TRACK.finish) + 7, 34);
+  }
   o.fillStyle = cssv('--muted'); o.font = '12px Barlow,sans-serif'; o.textAlign = 'right'; o.fillText('wall', sx(STOP_X) - 8, 30); o.textAlign = 'left'; o.fillText('start', X0, 14);
   o.fillStyle = st.color; o.strokeStyle = cssv('--cv-ink'); o.lineWidth = 2; o.beginPath(); o.arc(sx(px), sy(trackH(px)) - 7, 7, 0, 7); o.fill(); o.stroke();
 }

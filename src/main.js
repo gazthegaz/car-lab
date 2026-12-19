@@ -7,7 +7,7 @@ import { st, app, spec, driver } from './state.js';
 import { drawSketch, say } from './sketch.js';
 import { drawTunnel } from './tunnel.js';
 import { drawDrive } from './drive.js';
-import { buildBin, setBody, resetSim, updateHud, logRun } from './ui.js';
+import { buildBin, setBody, resetSim, updateHud, logRun, refreshSpec } from './ui.js';
 
 function showTab(t) {
   st.tab = t;
@@ -29,7 +29,15 @@ COLORS.forEach((col, i) => {
   b.addEventListener('click', () => { st.mult = m; $$('#mults .chip').forEach(o => o.setAttribute('aria-pressed', o === b)); });
   $('#mults').appendChild(b); $('#mults').style.display = 'inline-flex'; $('#mults').style.gap = '6px';
 });
-$('#run').addEventListener('click', () => { $('#result').innerHTML = ''; app.sim = new Sim(spec(), st.vc / 3.6, logRun, driver()); acc = 0; });
+[['cruise', 'Cruise test'], ['trial', 'Time trial']].forEach(([m, label]) => {
+  const b = document.createElement('button'); b.className = 'chip'; b.textContent = label; b.setAttribute('aria-pressed', m === st.mode);
+  b.addEventListener('click', () => { st.mode = m; $$('#modes .chip').forEach(o => o.setAttribute('aria-pressed', o === b)); resetSim(); refreshSpec(); });
+  $('#modes').appendChild(b); $('#modes').style.display = 'inline-flex'; $('#modes').style.gap = '6px';
+});
+$('#run').addEventListener('click', () => {
+  $('#result').innerHTML = '';
+  app.sim = new Sim(spec(), st.mode === 'trial' ? Infinity : st.vc / 3.6, logRun, driver()); acc = 0;
+});
 $('#stop').addEventListener('click', resetSim);
 
 /* ---------- main loop ---------- */

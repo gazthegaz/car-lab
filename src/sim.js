@@ -51,7 +51,7 @@ export class Sim {
     this.c = c; this.vt = vt; this.onFinish = onFinish; this.drv = drv; this.x = 0; this.v = 0; this.t = 0; this.E = c.E0;
     this.drag = 0; this.roll = 0; this.heat = 0; this.regenMech = 0; this.regenGain = 0; this.T = BRAKE_HEAT.ambient; this.maxT = BRAKE_HEAT.ambient; this.top = 0;
     this.P = 0; this.slow = 0; this.done = false; this.out = null; this.wheelAng = 0; this.air = 0; this.fade = 1; this.mode = '';
-    this.scrub = 0; this.corner = -1; this.alat = 0; this.gripUse = 0; this.maxUse = 0; this.slides = 0; this.sliding = false; this.tipUse = 0; this.maxTip = 0; this.lastCorner = -1;
+    this.scrub = 0; this.corner = -1; this.alat = 0; this.gripUse = 0; this.maxUse = 0; this.slides = 0; this.sliding = false; this.trial = !isFinite(vt); this.finishT = null; this.tipUse = 0; this.maxTip = 0; this.lastCorner = -1;
     this.cornerV = TRACK.corners.map(() => Infinity);
   }
   step(dt) {
@@ -75,7 +75,7 @@ export class Sim {
       const vk = cornerSpeed(c, k.radius, drv), d = k.at - this.x + late;
       vt = Math.min(vt, d <= 0 ? vk : Math.sqrt(vk * vk + 2 * aStop * Math.max(d - CORNER.cornerMargin, 0)));
     }
-    let aCmd = clamp(DRIVER.gain * (vt - v), -c.bdec * DRIVER.brakeUse, DRIVER.maxAccel);
+    let aCmd = clamp(DRIVER.gain * (vt - v), -c.bdec * DRIVER.brakeUse, this.trial ? DRIVER.trialAccel : DRIVER.maxAccel);
     const aReq = v * v / (2 * Math.max(dist + late - DRIVER.panicMargin, 0.5));
     if (v > 0.5 && aReq > DRIVER.panicAt * bnow) aCmd = -Math.min(c.bdec * DRIVER.brakeUse, aReq * DRIVER.panicGain + DRIVER.panicExtra);
     let Fneed = c.m * aCmd + Fdrag + Froll + Fscrub + Fgrade;
@@ -93,6 +93,7 @@ export class Sim {
     let vn = Math.max(0, v + Fnet / c.m * dt);
     if (v === 0 && Fnet < 0) vn = 0;
     const dx = vn * dt, vm = 0.5 * (v + vn);
+    if (this.finishT === null && this.x + dx >= TRACK.finish) this.finishT = this.t + dt * (TRACK.finish - this.x) / Math.max(dx, 1e-9);
     this.x += dx; this.v = vn; this.t += dt;
     const Pw = Fd * vm; this.P = Pw;
     this.E -= (Pw / c.eff * dt) + c.acc * dt;
@@ -123,7 +124,7 @@ export class Sim {
     this.out = {
       kind, vImpact, t: this.t, dist, avg: this.t > 0 ? dist / this.t : 0, top: this.top, net, whkm: dist > 50 ? net / 3600 / (dist / 1000) : 0,
       range: net > 0 ? c.E0 / net * dist / 1000 : 0, drag: this.drag, roll: this.roll, scrub: this.scrub, heat: this.heat, loss, regen: this.regenGain, maxT: this.maxT, left: STOP_X - dist,
-      maxUse: this.maxUse, maxTip: this.maxTip, slides: this.slides, corner: this.lastCorner, cornerV: this.cornerV.map(v => isFinite(v) ? v : 0)
+      trial: this.trial, finishT: this.finishT, maxUse: this.maxUse, maxTip: this.maxTip, slides: this.slides, corner: this.lastCorner, cornerV: this.cornerV.map(v => isFinite(v) ? v : 0)
     };
     if (this.onFinish) this.onFinish(this);
   }

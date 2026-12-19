@@ -13,6 +13,7 @@ $('#hud').innerHTML =
   '<div class="stat"><small>Power at wheels</small><strong id="hPw">0</strong> <em>kW</em></div>' +
   '<div class="stat"><small>Energy left</small><strong id="hEn">100</strong> <em>%</em><div class="meter"><i id="mEn"></i></div></div>' +
   '<div class="stat"><small>Brake heat</small><strong id="hBt">20</strong> <em>\u00b0C</em><div class="meter hot"><i id="mBt"></i></div></div>' +
+  '<div class="stat"><small>Clock</small><strong id="hTm">0.0</strong> <em>s</em></div>' +
   '<div class="stat"><small>Sideways grip used</small><strong id="hGr">0</strong> <em>%</em><div class="meter"><i id="mGr"></i></div></div>';
 
 export function updateHud() {
@@ -25,6 +26,7 @@ export function updateHud() {
   const T = s ? s.T : 20; $('#hBt').textContent = fmt(T); $('#mBt').style.width = clamp((T - 20) / 480 * 100, 0, 100) + '%';
   const gu = s ? s.gripUse * 100 : 0; $('#hGr').textContent = fmt(gu); $('#mGr').style.width = clamp(gu, 0, 100) + '%';
   $('#mGr').parentNode.classList.toggle('hot', gu > 90);
+  $('#hTm').textContent = s ? fmt(s.finishT ?? s.t, 1) : '0.0';
 }
 
 export const boldWord = b => b < 0.75 ? 'Timid' : b < 0.95 ? 'Careful' : b <= 1.0 ? 'Bold' : 'Reckless';
@@ -43,6 +45,7 @@ function notes(o, c, drv) {
   else L.push('About ' + fmt(c.eff * 100) + '% of the stored energy reaches the wheels. Most of the losses are in the air, the tires and the brakes.');
   const cv = o.cornerV.map(v => fmt(v * 3.6)), tight = TRACK.corners.reduce((a, k, i) => k.radius < TRACK.corners[a].radius ? i : a, 0);
   if (o.kind === 'stopped') L.push('Corners: you took the ' + TRACK.corners.length + ' bends at ' + cv.join(', ') + ' km/h. The tightest bend (' + TRACK.corners[tight].radius + ' m) needs the most grip, so the driver slows right down for it.');
+  if (o.trial && o.kind === 'stopped') L.push('Time trial: flat out on the straights (top speed ' + fmt(o.top * 3.6) + ' km/h), braking hard for every bend. Then ' + fmt(Math.max(o.left, 0)) + ' m to spare at the wall. Going fast costs energy: ' + fmt(o.whkm) + ' Wh per km.');
   const bend = 'bend ' + (o.corner + 1);
   if (o.kind === 'rolled') L.push('Top heavy! The centre of mass is ' + c.hcg.toFixed(2) + ' m up, but the wheels are only ' + CORNER.trackWidth + ' m apart. In ' + bend + ' the sideways push got bigger than the car could take without lifting its inside wheels (it tips at ' + (c.aTip / G).toFixed(2) + ' g). Try a lower body, stiffer suspension, or a calmer driver.');
   else if (o.kind === 'spun') L.push('The driver asked the tyres for about ' + fmt(o.maxUse * 100) + ' % of their grip in ' + bend + '. Past ' + fmt(CORNER.spinAt * 100) + ' % the car cannot hold its line and spins off. A calmer or more skilled driver would slow down more before the bend.');
@@ -64,10 +67,12 @@ export function logRun(s) {
   const verdict = { stopped: 'Stopped safely', crash: 'Crashed', empty: 'Out of energy', stuck: "Couldn't climb", slow: 'Too slow', rolled: 'Rolled over', spun: 'Spun off' }[o.kind];
   if ($('#log td.empty')) $('#log').innerHTML = '';
   const tr = document.createElement('tr');
-  tr.innerHTML = '<td>' + (st.log.length + 1) + '</td><td>' + c.S.name + '</td><td>' + c.Cd.toFixed(2) + '</td><td>' + fmt(c.m) + ' kg</td><td>' + fmt(s.vt * 3.6) + ' km/h</td><td>' + (o.dist >= 1000 ? fmt(o.whkm) : '\u2013') + '</td><td>' + fmt(o.maxT) + ' \u00b0C</td><td>' + fmt(s.drv.boldness * 100) + '% \u00b7 ' + skillWord(s.drv.skill) + '</td><td>' + verdict + '</td>';
+  tr.innerHTML = '<td>' + (st.log.length + 1) + '</td><td>' + c.S.name + '</td><td>' + c.Cd.toFixed(2) + '</td><td>' + fmt(c.m) + ' kg</td><td>' + (o.trial ? 'Time trial' : fmt(s.vt * 3.6) + ' km/h') + '</td><td>' + (o.dist >= 1000 ? fmt(o.whkm) : '\u2013') + '</td><td>' + fmt(o.maxT) + ' \u00b0C</td><td>' + fmt(s.drv.boldness * 100) + '% \u00b7 ' + skillWord(s.drv.skill) + '</td><td>' + (o.trial && o.kind === 'stopped' ? fmt(o.finishT, 1) + ' s' : verdict) + '</td>';
   $('#log').prepend(tr); st.log.push(o);
+  const prevBest = st.best, newBest = o.trial && o.kind === 'stopped' && (prevBest === null || o.finishT < prevBest);
+  if (newBest) st.best = o.finishT;
   const head = {
-    stopped: 'Stopped ' + fmt(Math.max(o.left, 0)) + ' m before the wall', crash: 'Hit the wall at ' + fmt(o.vImpact * 3.6) + ' km/h',
+    stopped: o.trial ? 'Time trial: ' + fmt(o.finishT, 1) + ' s' + (newBest && prevBest !== null ? ', a new best!' : '') : 'Stopped ' + fmt(Math.max(o.left, 0)) + ' m before the wall', crash: 'Hit the wall at ' + fmt(o.vImpact * 3.6) + ' km/h',
     empty: 'Ran out of energy after ' + fmt(o.dist) + ' m', stuck: 'Could not get up the hill (' + fmt(o.dist) + ' m)', slow: 'Took too long',
     rolled: 'Rolled over in bend ' + (o.corner + 1) + ' at ' + fmt(o.vImpact * 3.6) + ' km/h', spun: 'Spun off in bend ' + (o.corner + 1) + ' at ' + fmt(o.vImpact * 3.6) + ' km/h'
   }[o.kind];
@@ -76,6 +81,9 @@ export function logRun(s) {
   const reached = o.cornerV.filter(v => v > 0), slowest = reached.length ? Math.min(...reached) : 0;
   $('#result').innerHTML = '<div class="res"><h3 class="' + (good ? 'ok' : 'bad') + '">' + head + '</h3>' +
     '<div class="grid">' +
+    (o.trial ? '<div class="stat"><small>Trial time</small><strong>' + (o.finishT === null ? 'DNF' : fmt(o.finishT, 1)) + '</strong> <em>' + (o.finishT === null ? 'did not finish' : 's') + '</em></div>' +
+      '<div class="stat"><small>Best time</small><strong>' + (st.best === null ? '\u2013' : fmt(st.best, 1)) + '</strong> <em>s</em></div>' +
+      '<div class="stat"><small>Top speed</small><strong>' + fmt(o.top * 3.6) + '</strong> <em>km/h</em></div>' : '') +
     '<div class="stat"><small>Time</small><strong>' + fmt(o.t) + '</strong> <em>s</em></div>' +
     '<div class="stat"><small>Average</small><strong>' + fmt(o.avg * 3.6) + '</strong> <em>km/h</em></div>' +
     '<div class="stat"><small>Energy used</small><strong>' + fmt(o.net / 3600) + '</strong> <em>Wh</em></div>' +
@@ -136,7 +144,7 @@ export function refreshSpec() {
   $('#sM').textContent = fmt(c.m); $('#sC').textContent = c.Cd.toFixed(2); $('#sA').textContent = c.A.toFixed(1);
   $('#sizeLbl').textContent = S.name.indexOf('Battery') === 0 ? 'Battery' : 'Fuel or tank';
   $('#sizeOut').textContent = fmt(c.capKWh) + ' kWh \u00b7 ' + fmt(c.storeM) + ' kg';
-  $('#vcOut').textContent = st.vc + ' km/h'; $('#sV').textContent = st.vc + ' km/h';
+  $('#vcOut').textContent = st.mode === 'trial' ? 'flat out (time trial)' : st.vc + ' km/h'; $('#sV').textContent = st.vc + ' km/h';
   const pa = 0.5 * RHO * c.Cd * c.A * v * v * v, pr = c.Crr * c.m * G * v, tot = pa + pr;
   $('#sP').textContent = fmt(tot / 1000, 1) + ' kW';
   $('#sG').textContent = (c.aLat / G).toFixed(2) + ' g';
