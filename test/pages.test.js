@@ -160,5 +160,5 @@ test('B18: the READS table matches what the groups and the drawing really read',
 test('B18: the app opens on Power, and Chassis holds the wheelbase, track and engine position', () => {
   assert.equal(PAGES[0].id, 'power');
   assert.equal(defaults.page, 'power');
-  assert.deepEqual(GROUPS.filter(g => g.page === 'chassis').map(g => g.key), ['chassis.wb', 'chassis.track', 'chassis.mount']);
+  assert.deepEqual(GROUPS.filter(g => g.page === 'chassis').map(g => g.key), ['chassis.wb', 'chassis.track', 'chassis.mount', 'chassis.drive']); // B21 adds which wheels push
 });

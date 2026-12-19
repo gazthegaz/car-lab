@@ -858,3 +858,39 @@ export const SAVES = {
   picW: 160, picH: 64, // px, the little picture of each saved car
   undoMs: 10000,  // ms: after Start over, the Undo button waits 10 s (or until you change something)
 };
+
+/* ---------- B21: which wheels push (front, rear or all four) ----------
+   All-wheel drive (4WD) sends some of the engine's push to every wheel through a transfer box, an extra shaft
+   and a front (or back) differential. All four tyres push, so it launches harder and pulls out of bends better.
+   The price: more weight, more money, and a little energy lost turning the extra gears.
+   Electric cars get all-wheel drive from Twin motors on the Power page (MOTOR.dual). */
+export const DRIVE = {
+  pick: { // the buttons on the Chassis page
+    front: { n: 'Front-wheel drive', hint: 'The front wheels pull the car along. Needs the engine (or motor) at the front.' },
+    rear: { n: 'Rear-wheel drive', hint: 'The back wheels push. Speeding up squashes the back tyres down, so they grip better.' },
+    all: { n: 'All-wheel drive', hint: 'All-wheel drive (4WD): all four tyres push, so it launches hardest. Heavier and dearer, and the extra gears waste a little energy.' },
+  },
+  /* An engine or hybrid car: transfer box, shaft and front differential */
+  awd: {
+    share: 0.9,     // all four tyres can use 90 % of their grip to push (two driven wheels: about 60 %)
+    latBonus: 0.02, // +2 % grip in bends: the push is split four ways, so each tyre has more left for turning
+    kg: 70,         // kg, the transfer box, the extra shaft and the front differential (a real one weighs 60 to 80 kg)
+    h: 0.3,         // m, it sits low, about as high as the wheel centres
+    xShare: 0.6,    // where it sits: 60 % of the way from the back axle to the front (the heavy front diff pulls it forward)
+    spin: 8,        // kg: the extra shafts spin, so speeding up feels like 8 kg more of spinning wheel
+    effMul: 0.97,   // 3 % more of the engine's push is lost in the extra gears
+    cost: 2300,     // $, about what the all-wheel-drive version of a family car costs extra. B20 (market prices) may change it.
+  },
+  /* A hydrogen car: a second small motor on the other axle (no shaft needed, just wires) */
+  h2: {
+    share: 0.9,     // like above: all four tyres push
+    latBonus: 0.02, // +2 % grip in bends
+    kg: 45,         // kg, the second motor and its electronics
+    h: 0.3,         // m, it sits low, between the wheels
+    spin: 3,        // kg of extra spinning mass: a small motor's rotor
+    effMul: 0.98,   // 2 % more lost: two motors working part-time waste a bit more than one
+    cost: 3000,     // $, a second small motor and its electronics. B20 (market prices) may change it.
+  },
+  noteS: 0.1,       // s, say how much faster AWD made the 0-100 only when it saved at least this much
+  noteWh: 1,        // Wh, say what the extra gears used on the cruise only when it was at least this much
+};

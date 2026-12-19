@@ -43,7 +43,7 @@ function migrate(saved) {
     const v = saved[k], d = DEFAULTS[k];
     if (k === 'chassis') { // merged over the default chassis, one field at a time
       if (!plain(v)) continue;
-      for (const [ck, cd] of Object.entries(d)) if (Object.hasOwn(v, ck) && (sameKind(v[ck], cd) || (ck === 'mount' && (v[ck] === null || typeof v[ck] === 'string')))) s.chassis[ck] = v[ck];
+      for (const [ck, cd] of Object.entries(d)) if (Object.hasOwn(v, ck) && (sameKind(v[ck], cd) || ((ck === 'mount' || ck === 'drive') && (v[ck] === null || typeof v[ck] === 'string')))) s.chassis[ck] = v[ck];
     } else if (v === null && NULLABLE.includes(k)) s[k] = null;
     else if (d === null ? NULLABLE.includes(k) && (plain(v) || typeof v === 'string' || Array.isArray(v)) : sameKind(v, d)) s[k] = structuredClone(v);
   }

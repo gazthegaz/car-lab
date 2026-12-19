@@ -125,6 +125,7 @@ export class Sim {
     this.lowT = 0; // s the air suspension spent sunk low
     this.dfMax = 0; this.drsT = 0; this.drs = false; this.dragAero = 0; // B05 aero: peak downforce (N), DRS open time (s), is it open now, drag energy from the aero parts (J, part of drag)
     this.escT = 0; // B07: seconds stability control spent braking a slide
+    this.awdJ = 0; // B21: energy the all-wheel-drive gears wasted, J (already inside the drivetrain loss; bookkeeping only)
     this.climbE0 = null; this.climbE1 = null; // B11: energy stored (J, both stores) at the foot of the hill and at its top. Bookkeeping only.
   }
   /* the engine's push at speed v, N: its own force and power limits (a hybrid's engine is the total minus the motor) */
@@ -217,6 +218,7 @@ export class Sim {
     if (this.finishT === null && this.x + dx >= TRACK.finish) this.finishT = this.t + dt * (TRACK.finish - this.x) / Math.max(dx, 1e-9);
     this.x += dx; this.v = vn; this.t += dt;
     const Pm = Fm * vm, Pe = Fe * vm; this.P = Pm + Pe;
+    if (c.awd) this.awdJ += (Pe / c.eff + (c.mot ? Pm / c.mot.eff : 0)) * c.awd.loss * dt; // B21: what the stores paid beyond the same push without the extra gears
     this.We += Pe * dt; this.Wm += Pm * dt; this.accUsed += accFuel + accBatt;
     if (c.mot) this.B = Math.max(0, Bleft - Pm / c.mot.eff * dt);
     this.E = Math.max(0, Eleft - Pe / c.eff * dt);
@@ -265,6 +267,7 @@ export class Sim {
       dfMax: this.dfMax, drsT: this.drsT, dragAero: this.dragAero, // B05 aero
       climbWh: this.climbE1 === null ? null : (this.climbE0 - this.climbE1) / 3600 // B11: Wh taken from the stores on the climb, null if it never got to the top
     };
+    this.out.awdWh = this.awdJ / 3600; // B21: Wh the all-wheel-drive gears wasted
     this.out.slideAt = this.slideAt; // B13a: where it first slid (for the understeer note)
     if (this.onFinish) this.onFinish(this);
   }
