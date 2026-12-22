@@ -1,16 +1,14 @@
 // The 3D car on the Body page: drag (or the arrow keys) to turn it. The shape and the drawing are in car3d.js.
-import { CAR3D as D, CORNER } from './tuning.js';
-import { build3d, render3d, picture } from './car3d.js';
-import { layout } from './spec/chassis.js';
-import { radius, wheelOf } from './spec/wheels.js';
+import { CAR3D as D } from './tuning.js';
+import { render3d, picture } from './car3d.js';
+import { carMesh } from './draw.js';
 import { liveInfo } from './sketch.js';
-import { st } from './state.js';
 import { $, cssv } from './dom.js';
 
 const cv = $('#c3'), x = cv.getContext('2d'), pic = picture(), sprite = document.createElement('canvas'); // the car, before it goes on the background
 cv.width = sprite.width = D.w; cv.height = sprite.height = D.h; cv.style.aspectRatio = D.w + ' / ' + D.h;
 const xs = sprite.getContext('2d'), view = { yaw: D.yaw, pitch: D.pitch };
-let mesh = null, builtFrom = null, builtKey = '', drawn = '', touched = matchMedia('(prefers-reduced-motion: reduce)').matches, drag = null;
+let mesh = null, drawn = '', touched = matchMedia('(prefers-reduced-motion: reduce)').matches, drag = null;
 
 const turnBy = (yaw, pitch) => { touched = true; view.yaw += yaw; view.pitch = Math.max(D.pitchMin, Math.min(D.pitchMax, view.pitch + pitch)); };
 cv.addEventListener('pointerdown', e => { if (e.button !== 0) return; try { cv.setPointerCapture(e.pointerId); } catch { /* a pointer the page made up */ } drag = [e.clientX, e.clientY]; touched = true; });
@@ -24,12 +22,7 @@ cv.addEventListener('keydown', e => {
 /* called every frame while the Body page shows. The car is only rebuilt when it changed, and only redrawn when something moved */
 export function drawView3d(dt) {
   const info = liveInfo(); if (!info) return;
-  const key = JSON.stringify([st.color, st.wheel, st.wheelC, st.chassis, st.sys, st.power, st.wing, st.aero]);
-  if (info !== builtFrom || key !== builtKey) {
-    builtFrom = info; builtKey = key; drawn = '';
-    const lay = layout(st), wh = wheelOf(st);
-    mesh = build3d({ info, color: st.color, floor: CORNER.clearance + (info.gap || 0), track: lay.track, tyre: wh.width / 1000, r: radius(wh), seat: info.axles.rear + lay.driver.x, wing: st.wing, aero: st.aero });
-  }
+  const m = carMesh(info); if (m !== mesh) { mesh = m; drawn = ''; }
   if (!touched) view.yaw += dt * D.spin;
   const bg = cssv('--cv'), now = [view.yaw, view.pitch, bg].join(); if (now === drawn) return; drawn = now;
   render3d(mesh, view, pic); xs.putImageData(new ImageData(pic.rgba, D.w, D.h), 0, 0);

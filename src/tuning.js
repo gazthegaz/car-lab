@@ -1122,9 +1122,34 @@ export const CAR3D = {
   pxPerM: 56,          // px for 1 m at the car (smaller if the car wouldn't fit)
   yaw: 0.65, pitch: 0.3, // radians, the first view: from the front corner, a little from above
   pitchMin: 0.05, pitchMax: 1.2, // radians, how low and how high you can look from
+  lensNear: 0.4,       // m, nothing nearer to the camera than this is drawn
   spin: 0.35,          // radians a second, the slow turn before you touch it
   dragTurn: 0.01,      // radians for each px you drag
   keyTurn: 0.15,       // radians for each arrow key press
   // paint for the parts that aren't body colour
   glass: '#2a4658', tyre: '#1b2329', rim: '#b8c3cc', spoke: '#59656f', trim: '#20282e', head: '#fff3c4', tail: '#d33a2c', line: '#0a141c',
+};
+
+/* The chase view of the test drive: the same 3D car on a 3D road, seen from behind. Looks only: the sim's numbers stay the same. */
+export const CHASE = {
+  w: 320, h: 126,      // px, the same chunky dots as the 3D car
+  back: 9.5,           // m, the camera follows this far behind the middle of the car...
+  up: 3.1,             // ...this high above the road...
+  tilt: 0.13,          // radians, looking down this much
+  lag: 9,              // m, the camera turns into a bend this much later than the car, so you see the car's side
+  lens: 250,           // px for 1 m at 1 m away: bigger zooms in
+  ahead: 280,          // m of road drawn in front of the car
+  haze: 150,           // m, from here on things fade into the sky
+  hills: 1.5,          // hills are drawn this much steeper than they are, so you can see them
+  step: 4,             // m, the road is made of pieces this long
+  road: 5, edge: 0.3, kerb: 1, grass: 27, // m: half the road's width, the white edge line, the kerb in bends, and the grass on each side
+  insideGrass: 0.8,    // on the inside of a bend the grass reaches this share of the way to the bend's centre
+  trees: 13,           // m between trees
+  chevrons: 9,         // m between the arrow boards in a bend
+  signAhead: 70,       // m before a bend: its yellow warning sign
+  leanMin: 3, leanSoft: 14, // degrees the body leans at 1 g: stiffest springs, and how much soft springs add
+  dive: 2.2, squat: 1.3, // degrees the nose dips when braking, and rises when pushing hard
+  settle: 7,           // how quickly the body follows (bigger = quicker)
+  day: { sky: '#7fc4ea', low: '#d9eff7', hill: '#86aab0', grass: ['#5da24e', '#549646'], road: ['#5c656d', '#57606a'], line: '#f4f6f7', trunk: '#6d5238', tree: '#2f7a44' },
+  night: { sky: '#131c3a', low: '#5a4a72', hill: '#27304c', grass: ['#264a3a', '#214235'], road: ['#363d49', '#323944'], line: '#c9d2de', trunk: '#40342c', tree: '#1c4a38' }, // dark mode: dusk
 };

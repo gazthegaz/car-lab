@@ -6,6 +6,7 @@ import { $, cssv, hi, fmt } from './dom.js';
 import { st, app, spec } from './state.js';
 import { drawWheel } from './draw.js';
 import { X0, X1, sx, textScale } from './trace.js';
+import { chaseOn, drawChaseView } from './chaseview.js'; // the 3D view from behind
 import { courseLabel, ending } from './courses.js'; // B23
 
 const xd = hi($('#cd'), 760, 300), xo = hi($('#co'), 760, 76);
@@ -105,8 +106,8 @@ function coursePlan() {
   plan = { pts, minX: Math.min(...xs), maxX: Math.max(...xs), minY: Math.min(...ys), maxY: Math.max(...ys) };
   return plan;
 }
-function drawMap(x, px) {
-  const X = 536, Y = 12, W = 102, H = 84, P = coursePlan(), pad = 10;
+function drawMap(x, px, X) { // X: its left edge
+  const Y = 12, W = 102, H = 84, P = coursePlan(), pad = 10;
   const k = Math.min((W - 2 * pad) / (P.maxX - P.minX), (H - 2 * pad - 8) / (P.maxY - P.minY));
   const mx = p => X + pad + (p[0] - P.minX) * k + ((W - 2 * pad) - (P.maxX - P.minX) * k) / 2;
   const my = p => Y + pad + 8 + (p[1] - P.minY) * k;
@@ -150,9 +151,8 @@ function drawBendMarkers(x, px) {
   });
 }
 
-export function drawDrive() {
-  const x = xd, a = st.info, c = spec(), s = app.sim, v = s ? s.v : 0, px = s ? s.x : 0;
-  ({ k: K, thin } = textScale(xd.canvas));
+/* the scene from the side */
+function drawSide(x, s, c, a, v, px) {
   const gr = trackGrade(px), tilt = Math.atan(gr) * 2.4;
   const sky = x.createLinearGradient(0, 0, 0, 300); sky.addColorStop(0, cssv('--cv')); sky.addColorStop(1, cssv('--cv-grid'));
   x.fillStyle = sky; x.fillRect(0, 0, 760, 300);
@@ -187,24 +187,35 @@ export function drawDrive() {
   }
   if (s && s.mode === 'brake') { x.fillStyle = 'rgba(255,70,40,.9)'; x.beginPath(); x.arc(Ox + a.axles.front * sc, -c.r * sc, c.r * sc * 0.35, 0, 7); x.fill(); }
   x.restore();
+}
+
+export function drawDrive() {
+  const x = xd, a = st.info, c = spec(), s = app.sim, px = s ? s.x : 0, chase = chaseOn();
+  ({ k: K, thin } = textScale(xd.canvas));
+  if (chase) drawChaseView(x, 760, 300, s, c); else drawSide(x, s, c, a, s ? s.v : 0, px);
   x.fillStyle = cssv('--cv-ink'); x.font = '600 ' + (14 * K).toFixed(1) + 'px Barlow,sans-serif';
   const L1 = 10 + 14 * K, L2 = L1 + 20 * K; // the two text lines, top left
   const label = { drive: 'power on', regen: 'regenerative braking', brake: 'friction brakes', coast: 'coasting' }[s ? s.mode : 'coast'];
-  if (s && !s.done) x.fillText(label, 14, L1);
-  if (s && !s.done && s.drs) { x.fillStyle = cssv('--accent'); x.fillText('DRS open', 14 + x.measureText(label).width + 16, L1); x.fillStyle = cssv('--cv-ink'); } // B05 aero
-  drawRearView(x, s, c, a);
-  drawMap(x, px);
+  /* a line of text; over the chase view it gets a plain strip behind it, so it stays readable in front of trees and signs */
+  const write = (text, X, Y) => {
+    if (chase) { const ink = x.fillStyle; x.fillStyle = cssv('--cv'); x.globalAlpha = 0.85; x.fillRect(X - 6, Y - 14 * K, x.measureText(text).width + 12, 19 * K); x.globalAlpha = 1; x.fillStyle = ink; }
+    x.fillText(text, X, Y);
+  };
+  if (s && !s.done) write(label, 14, L1);
+  if (s && !s.done && s.drs) { x.fillStyle = cssv('--accent'); write('DRS open', 14 + x.measureText(label).width + 16, L1); x.fillStyle = cssv('--cv-ink'); } // B05 aero
+  if (!chase) drawRearView(x, s, c, a); // the chase view already shows the car from behind
+  drawMap(x, px, chase ? 646 : 536); // in the corner when there is no rear view beside it
   const next = TRACK.corners.findIndex(k => k.at > px && k.at - px < 160);
   if (s && !s.done && s.corner < 0 && next >= 0) {
     const k = TRACK.corners[next];
     x.fillStyle = cssv('--warn');
     const aim = Math.round(cornerSpeed(c, k.radius, s.drv) * 3.6), far = Math.round(k.at - px);
-    x.fillText(thin ? k.n + ' in ' + far + ' m: aim ' + aim + ' km/h' : k.n + ' ahead in ' + far + ' m: ' + k.radius + ' m radius, turning ' + k.dir + '. Driver aims for ' + aim + ' km/h', 14, L2); // B18 layout: short on a phone
+    write(thin ? k.n + ' in ' + far + ' m: aim ' + aim + ' km/h' : k.n + ' ahead in ' + far + ' m: ' + k.radius + ' m radius, turning ' + k.dir + '. Driver aims for ' + aim + ' km/h', 14, L2); // B18 layout: short on a phone
   }
   if (s && !s.done && s.corner >= 0) {
     const k = TRACK.corners[s.corner];
     x.fillStyle = s.gripUse > 0.9 ? cssv('--warn') : cssv('--accent');
-    x.fillText(k.n + ' (' + k.radius + ' m, ' + k.dir + '): ' + (s.alat / G).toFixed(2) + ' g' + (thin ? '' : ' sideways'), 14, L2);
+    write(k.n + ' (' + k.radius + ' m, ' + k.dir + '): ' + (s.alat / G).toFixed(2) + ' g' + (thin ? '' : ' sideways'), 14, L2);
   }
   // overview
   const o = xo; o.fillStyle = cssv('--cv'); o.fillRect(0, 0, 760, 76);
