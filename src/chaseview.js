@@ -9,7 +9,7 @@ import { $, $$, cssv } from './dom.js';
 import { st } from './state.js';
 
 const KEY = 'carlab.view';
-let chase = loadJSON(KEY, 'side') === 'chase';
+let chase = loadJSON(KEY, 'chase') !== 'side'; // Chase unless you picked Side
 export const chaseOn = () => chase;
 [['Side', false], ['Chase', true]].forEach(([n, on]) => {
   const b = document.createElement('button'); b.className = 'chip'; b.textContent = n; b.setAttribute('aria-pressed', on === chase);
