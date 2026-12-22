@@ -32,11 +32,11 @@ test('the body leans out of the bend, and the nose dips under braking', () => {
   assert.deepEqual(pose(null, c), { lean: 0, nose: 0 });
 });
 
-test('no strobing: at high sim speed the stripes melt away instead of flashing on and off', () => {
-  const world = course3d(TRACK, CHASE.day), car = picture(CHASE.w, CHASE.h), step = 8; // 8 m a frame is half a stripe pattern: the worst case
-  const flashing = told => {
-    const [a, b, c] = [200, 200 + step, 200 + 2 * step].map(x => { const p = picture(CHASE.w, CHASE.h); drawChase(world, mesh, x, { lean: 0, nose: 0 }, '', 0, p, car, told); return p.rgba; });
-    let n = 0; for (let i = 1; i < a.length; i += 4) if (Math.abs(a[i] - b[i]) > 5 && Math.abs(a[i] - c[i]) < 3) n++; return n / (CHASE.w * CHASE.h);
+test('no flicker: when the road passes quickly the stripes, trees and signs melt instead of flashing', () => {
+  const world = course3d(TRACK, CHASE.day), car = picture(CHASE.w, CHASE.h);
+  const change = speed => { // how much the picture changes over half a grass stripe pattern (8 m), at this speed on screen (m/s)
+    const [a, b] = [200, 208].map(x => { const p = picture(CHASE.w, CHASE.h); drawChase(world, mesh, x, { lean: 0, nose: 0 }, '', 0, p, car, speed); return p.rgba; });
+    let sum = 0; for (let i = 1; i < a.length; i += 4) sum += Math.abs(a[i] - b[i]); return sum / (CHASE.w * CHASE.h);
   };
-  assert.ok(flashing(0) > 0.2, 'sharp stripes would strobe'); assert.ok(flashing(step) < 0.05, 'melted stripes do not');
+  assert.ok(change(160) < 0.6 * change(0), `${change(160).toFixed(1)} against ${change(0).toFixed(1)}`); // 160 m/s: 145 km/h at the x4 sim speed
 });

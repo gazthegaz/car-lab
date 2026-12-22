@@ -22,20 +22,20 @@ const low = canvas(), x = low.getContext('2d'), road = canvas(), rx = road.getCo
    layer = canvas(), lx = layer.getContext('2d'), scene = picture(V.w, V.h), car = picture(V.w, V.h);
 const put = (to, pic) => { lx.putImageData(new ImageData(pic.rgba, V.w, V.h), 0, 0); to.drawImage(layer, 0, 0); };
 const worlds = {}; // the day's and the night's course, each made once
-let lean = 0, nose = 0, lamps = 0, last = 0, lastX = 0, step = 0; // step: m driven per frame, evened out
+let lean = 0, nose = 0, lamps = 0, last = 0, lastX = 0, speed = 0; // speed: m of road per real second, evened out
 
 /* s: the Hill circuit's Sim (null at the start line), c: the spec, late: sim seconds since its last step, so the car glides between steps.
    Draws onto out, a w x h drawing space */
 export function drawChaseView(out, w, h, s, c, late = 0) {
   const time = parseInt(cssv('--cv').slice(1, 3), 16) < 128 ? 'night' : 'day', col = V[time], world = worlds[time] ??= course3d(TRACK, col), mesh = carMesh(st.info);
-  const now = performance.now(), f = 1 - Math.exp(-Math.min(0.1, (now - last) / 1000) * V.settle), to = pose(s, c); last = now;
+  const now = performance.now(), dt = Math.max(0.001, Math.min(0.1, (now - last) / 1000)), f = 1 - Math.exp(-dt * V.settle), to = pose(s, c); last = now;
   lean += (to.lean - lean) * f; nose += (to.nose - nose) * f;
   const ended = s && s.done ? s.out.kind : '', braking = !!s && !s.done && (s.mode === 'brake' || s.mode === 'regen');
   lamps += (braking - lamps) * Math.min(1, 2 * f); // the lamps fade on and off, so they can't flash
   const at = !s ? 0 : s.done ? s.x : Math.min(TRACK.length, s.x + s.v * late), moved = at - lastX; lastX = at;
-  if (moved < 0) step = 0; else step += (moved - step) * 0.3; // a new run starts fresh
-  const view = drawChase(world, mesh, at, { lean, nose }, ended, lamps, scene, car, step), y = Math.round(view.horizon);
-  const keep = moved < 0 ? 0 : V.blurMax * Math.max(0, Math.min(1, (step - V.blurFrom) / (V.blurTo - V.blurFrom))); // how much of the last picture stays: the blur
+  if (moved < 0) speed = 0; else speed += (moved / dt - speed) * f; // a new run starts fresh
+  const view = drawChase(world, mesh, at, { lean, nose }, ended, lamps, scene, car, speed), y = Math.round(view.horizon);
+  const trail = V.blurS * Math.max(0, Math.min(1, (speed - V.blurFrom) / (V.blurTo - V.blurFrom))), keep = moved < 0 || !trail ? 0 : Math.exp(-dt / trail); // how much of the last picture stays: the blur
   const sky = x.createLinearGradient(0, y - V.h * 0.6, 0, y); sky.addColorStop(0, col.sky); sky.addColorStop(1, col.low);
   x.fillStyle = sky; x.fillRect(0, 0, V.w, V.h);
   x.fillStyle = col.hill;

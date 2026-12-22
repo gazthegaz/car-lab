@@ -25,11 +25,12 @@ export function course3d(T, col) {
   let out = [];
   /* a spot d metres along, s metres right of the middle, y above the road */
   const spot = (d, s, y = 0) => { const [x, z] = at(d), h = headingAt(d, T); return [x - s * Math.sin(h), height(d, T) + y, z + s * Math.cos(h)]; };
-  /* stripe { c, len }: this piece is part of a pattern that repeats every len metres, and c is the pattern's average colour */
+  /* stripe { c, len, line, left }: this piece is part of a pattern that repeats every len metres. c: the colour it melts into; line: true for thin lines; left: the share of its own colour it always keeps */
   const fan = (pts, c, flat = true, stripe = null) => { for (let i = 1; i + 1 < pts.length; i++) out.push({ p: [...pts[0], ...pts[i], ...pts[i + 1]], c, flat, stripe }); };
-  const upright = (d, s0, s1, y0, y1, c) => fan([spot(d, s0, y0), spot(d, s1, y0), spot(d, s1, y1), spot(d, s0, y1)], c); // a flat board facing the driver
-  const blend = (a, b, f = 0.5) => a.map((v, i) => v + (b[i] - v) * f), pattern = (a, b, pieces, f) => ({ c: blend(a, b, f), len: pieces * V.step });
-  const grassS = pattern(...C.grass, 4), roadS = pattern(...C.road, 4), kerbS = pattern(RED, WHITE, 2), dashS = pattern(roadS.c, C.line, 3, 1 / 3);
+  const upright = (d, s0, s1, y0, y1, c, stripe) => fan([spot(d, s0, y0), spot(d, s1, y0), spot(d, s1, y1), spot(d, s0, y1)], c, true, stripe); // a flat board facing the driver
+  const blend = (a, b, f = 0.5) => a.map((v, i) => v + (b[i] - v) * f), pattern = (a, b, pieces, f, line = false) => ({ c: blend(a, b, f), len: pieces * V.step, line, left: 0 });
+  const grassS = pattern(...C.grass, 4), roadS = pattern(...C.road, 4), kerbS = pattern(RED, WHITE, 2, 0.5, true), dashS = pattern(roadS.c, C.line, 3, 1 / 3, true);
+  const treeS = { c: grassS.c, len: V.trees, left: V.thingsLeft }, signS = { ...treeS, len: V.chevrons };
   const bend = d => T.corners.find(k => d >= k.at - V.step && d < k.at + k.len + V.step);
   for (let d = START; d < T.length + AFTER; d += V.step) {
     out = []; pieces.push(out);
@@ -46,16 +47,16 @@ export function course3d(T, col) {
     for (let t = Math.ceil(d / V.trees); t * V.trees < e; t++) {
       const right = rand(t) > 0.5, room = (right ? R : L) - 3, s = 10 + rand(t + 0.3) * 16; if (s > room) continue;
       const D = t * V.trees, S = right ? s : -s, tall = 4 + rand(t + 0.6) * 4, r = tall * 0.28, [x, y, z] = spot(D, S, -0.6), ring = [[-r, -r], [r, -r], [r, r], [-r, r]].map(([a, b]) => [x + a, y + 1.4, z + b]);
-      upright(D, S - 0.2, S + 0.2, -0.6, 1.2, C.trunk);
-      ring.forEach((p, j) => fan([p, ring[(j + 1) % 4], [x, y + tall, z]], C.tree, false));
+      upright(D, S - 0.2, S + 0.2, -0.6, 1.2, C.trunk, treeS);
+      ring.forEach((p, j) => fan([p, ring[(j + 1) % 4], [x, y + tall, z]], C.tree, false, treeS));
     }
   }
   const into = d => { out = pieces[Math.max(0, Math.min(pieces.length - 1, Math.floor((d - START) / V.step)))]; };
   for (const k of T.corners) {
     const turn = k.dir === 'right' ? 1 : -1, s = -turn * (V.road + V.kerb + 2);
     for (let d = k.at + 3; d < k.at + k.len + 6; d += V.chevrons) { // arrow boards on the outside, pointing the way the road turns
-      into(d); upright(d, s - 0.1, s + 0.1, -0.2, 0.7, POST); upright(d, s - 1, s + 1, 0.7, 2.3, WHITE);
-      for (const y of [0, 1]) { const a = s - 0.45 * turn, b = s + 0.4 * turn, n = d - 0.05; fan([spot(n, a - 0.25, y ? 2.15 : 0.85), spot(n, a + 0.3, y ? 2.15 : 0.85), spot(n, b + 0.3, 1.5), spot(n, b - 0.25, 1.5)], RED); }
+      into(d); upright(d, s - 0.1, s + 0.1, -0.2, 0.7, POST, signS); upright(d, s - 1, s + 1, 0.7, 2.3, WHITE, signS);
+      for (const y of [0, 1]) { const a = s - 0.45 * turn, b = s + 0.4 * turn, n = d - 0.05; fan([spot(n, a - 0.25, y ? 2.15 : 0.85), spot(n, a + 0.3, y ? 2.15 : 0.85), spot(n, b + 0.3, 1.5), spot(n, b - 0.25, 1.5)], RED, true, signS); }
     }
     const d = k.at - V.signAhead, p = V.road + 2.5; if (d < 0) continue; // the yellow sign before the bend
     into(d); upright(d, p - 0.1, p + 0.1, -0.2, 1.6, POST);
@@ -80,9 +81,9 @@ export function pose(s, c) {
 }
 
 /* Draws the world into scene and the car into car (two pictures of the same size). x: the sim's distance (the car's nose), m.
-   body: { lean, nose }, ended: '' or how the drive ended, braking: 0 to 1, how bright the brake lamps are. step: m driven since the last frame.
+   body: { lean, nose }, ended: '' or how the drive ended, braking: 0 to 1, how bright the brake lamps are. speed: how fast the road passes on screen, m per real second (the sim speed counts).
    Returns { horizon: the dot row where the sky meets the ground, heading: the camera's, screen(x, y, z): where a spot on the car lands }. */
-export function drawChase(world, mesh, x, body, ended, braking, scene, car, step = 0) {
+export function drawChase(world, mesh, x, body, ended, braking, scene, car, speed = 0) {
   const { T, at } = world, mid = x - mesh.L / 2, [cx, cz] = at(mid), cy = height(mid, T), h = headingAt(mid, T);
   const slope = d => trackGrade(Math.max(0, Math.min(T.length, d)), T) * V.hills, here = Math.atan(slope(mid));
   const hc = (headingAt(mid - V.lag, T) + h) / 2, up = (here + Math.atan(slope(mid + 20))) / 2 - V.tilt; // the camera turns late and looks along the slope
@@ -96,7 +97,8 @@ export function drawChase(world, mesh, x, body, ended, braking, scene, car, step
   for (let i = i0; i < Math.min(world.pieces.length, i0 + Math.ceil(V.ahead / V.step)); i++) {
     const far = ramp((i - i0) * V.step, V.stripeFar, V.stripeGone);
     for (const t of world.pieces[i]) {
-      const f = t.stripe ? Math.max(far, ramp(step / t.stripe.len, V.stripeFrom, V.stripeTo)) : 0; // too fast or too far to see: melt into the plain colour
+      const q = t.stripe, hz = q && speed / q.len; // times a second it passes
+      const f = !q ? 0 : Math.max(q.left ? 0 : far, (1 - q.left) * (q.line ? ramp(hz, V.lineFrom, V.lineTo) : ramp(hz, V.meltFrom, V.meltTo)));
       near.push(f ? { ...t, c: t.c.map((v, j) => v + (t.stripe.c[j] - v) * f) } : t);
     }
   }

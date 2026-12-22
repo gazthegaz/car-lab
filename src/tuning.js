@@ -1150,10 +1150,13 @@ export const CHASE = {
   leanMin: 3, leanSoft: 14, // degrees the body leans at 1 g: stiffest springs, and how much soft springs add
   dive: 2.2, squat: 1.3, // degrees the nose dips when braking, and rises when pushing hard
   settle: 7,           // how quickly the body follows (bigger = quicker)
-  // no flashing: stripes that pass too fast for the screen would strobe, so they melt into one plain colour
-  stripeFrom: 0.2, stripeTo: 0.38,  // share of a stripe pattern passed in one frame: from here they start to melt, and here they're gone
+  // no flashing: eyes see anything that blinks more than about 3 times a second as flicker, so patterns that pass faster melt into one plain colour
+  meltFrom: 1.5, meltTo: 3.5,       // times a second, for big things (grass and road stripes, trees, signs): from here they start to melt, and here they're melted
+  lineFrom: 3, lineTo: 7,           // the same for small things: the dashed line and the kerbs
+  thingsLeft: 0.25,                 // melted trees and signs keep this share of their own colour, so you still see them go by
   stripeFar: 35, stripeGone: 85,    // m ahead: far stripes are thinner than a dot, so they melt too
-  blurFrom: 2, blurTo: 12, blurMax: 0.85, // m driven in one frame: from here the road starts to blur, and here it blurs most (share of the last picture kept)
+  blurFrom: 45, blurTo: 200, blurS: 0.14, // m/s on screen: from here the road blurs, and here it blurs most: the picture then trails by this many seconds
+  textS: 0.4,                       // s, the words over the test drive stay at least this long, so they can be read
   day: { sky: '#7fc4ea', low: '#d9eff7', hill: '#86aab0', grass: ['#5da24e', '#549646'], road: ['#5c656d', '#57606a'], line: '#f4f6f7', trunk: '#6d5238', tree: '#2f7a44' },
   night: { sky: '#131c3a', low: '#5a4a72', hill: '#27304c', grass: ['#264a3a', '#214235'], road: ['#363d49', '#323944'], line: '#c9d2de', trunk: '#40342c', tree: '#1c4a38' }, // dark mode: dusk
 };

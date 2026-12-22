@@ -1,6 +1,6 @@
 // Test drive view: side scene plus the track overview strips: the Hill circuit's (its x scale, sx, is shared with the speed trace in trace.js),
 // then B23's thin strips for the other courses (TRACKS), each with its name and its own moving dot.
-import { STOP_X, TRACK, TRACKS, G, CORNER, SCREEN } from './tuning.js';
+import { STOP_X, TRACK, TRACKS, G, CORNER, SCREEN, CHASE } from './tuning.js';
 import { trackH, trackGrade, headingAt, cornerSpeed } from './sim.js';
 import { $, cssv, hi, fmt } from './dom.js';
 import { st, app, spec } from './state.js';
@@ -189,6 +189,7 @@ function drawSide(x, s, c, a, v, px) {
   x.restore();
 }
 
+const shown = [{}, {}]; // the two lines of words on the scene now: { s: whose run, t: since when, line }
 export function drawDrive() {
   const x = xd, a = st.info, c = spec(), s = app.sim, px = s ? s.x : 0, chase = chaseOn();
   ({ k: K, thin } = textScale(xd.canvas));
@@ -201,22 +202,25 @@ export function drawDrive() {
     if (chase) { const ink = x.fillStyle; x.fillStyle = cssv('--cv'); x.globalAlpha = 0.85; x.fillRect(X - 6, Y - 14 * K, x.measureText(text).width + 12, 19 * K); x.globalAlpha = 1; x.fillStyle = ink; }
     x.fillText(text, X, Y);
   };
-  if (s && !s.done) write(label, 14, L1);
-  if (s && !s.done && s.drs) { x.fillStyle = cssv('--accent'); write('DRS open', 14 + x.measureText(label).width + 16, L1); x.fillStyle = cssv('--cv-ink'); } // B05 aero
+  const lines = []; // [text, colour name] for the two lines
+  if (s && !s.done) lines[0] = [label + (s.drs ? ' \u00b7 DRS open' : ''), '--cv-ink'];
   if (!chase) drawRearView(x, s, c, a); // the chase view already shows the car from behind
   drawMap(x, px, chase ? 646 : 536); // in the corner when there is no rear view beside it
   const next = TRACK.corners.findIndex(k => k.at > px && k.at - px < 160);
   if (s && !s.done && s.corner < 0 && next >= 0) {
     const k = TRACK.corners[next];
-    x.fillStyle = cssv('--warn');
-    const aim = Math.round(cornerSpeed(c, k.radius, s.drv) * 3.6), far = Math.round(k.at - px);
-    write(thin ? k.n + ' in ' + far + ' m: aim ' + aim + ' km/h' : k.n + ' ahead in ' + far + ' m: ' + k.radius + ' m radius, turning ' + k.dir + '. Driver aims for ' + aim + ' km/h', 14, L2); // B18 layout: short on a phone
+    const aim = Math.round(cornerSpeed(c, k.radius, s.drv) * 3.6), far = Math.ceil((k.at - px) / 10) * 10;
+    lines[1] = [thin ? k.n + ' in ' + far + ' m: aim ' + aim + ' km/h' : k.n + ' ahead in ' + far + ' m: ' + k.radius + ' m radius, turning ' + k.dir + '. Driver aims for ' + aim + ' km/h', '--warn']; // B18 layout: short on a phone
   }
   if (s && !s.done && s.corner >= 0) {
     const k = TRACK.corners[s.corner];
-    x.fillStyle = s.gripUse > 0.9 ? cssv('--warn') : cssv('--accent');
-    write(k.n + ' (' + k.radius + ' m, ' + k.dir + '): ' + (s.alat / G).toFixed(2) + ' g' + (thin ? '' : ' sideways'), 14, L2);
+    lines[1] = [k.n + ' (' + k.radius + ' m, ' + k.dir + '): ' + (s.alat / G).toFixed(1) + ' g' + (thin ? '' : ' sideways'), s.gripUse > 0.9 ? '--warn' : '--accent'];
   }
+  [L1, L2].forEach((y, i) => { // each line changes at most every CHASE.textS seconds, so it can be read and doesn't flicker
+    const o = shown[i], now = performance.now(), want = lines[i] ?? null;
+    if (!s || s.done || o.s !== s || (now - o.t > CHASE.textS * 1000 && String(want) !== String(o.line))) Object.assign(o, { s, t: now, line: want });
+    if (o.line) { x.fillStyle = cssv(o.line[1]); write(o.line[0], 14, y); }
+  });
   // overview
   const o = xo; o.fillStyle = cssv('--cv'); o.fillRect(0, 0, 760, 76);
   const sy = h => 62 - h * 0.7; // sx: shared with the speed trace below
