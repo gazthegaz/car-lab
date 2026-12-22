@@ -192,7 +192,7 @@ function drawSide(x, s, c, a, v, px) {
 export function drawDrive() {
   const x = xd, a = st.info, c = spec(), s = app.sim, px = s ? s.x : 0, chase = chaseOn();
   ({ k: K, thin } = textScale(xd.canvas));
-  if (chase) drawChaseView(x, 760, 300, s, c); else drawSide(x, s, c, a, s ? s.v : 0, px);
+  if (chase) drawChaseView(x, 760, 300, s, c, app.late); else drawSide(x, s, c, a, s ? s.v : 0, px);
   x.fillStyle = cssv('--cv-ink'); x.font = '600 ' + (14 * K).toFixed(1) + 'px Barlow,sans-serif';
   const L1 = 10 + 14 * K, L2 = L1 + 20 * K; // the two text lines, top left
   const label = { drive: 'power on', regen: 'regenerative braking', brake: 'friction brakes', coast: 'coasting' }[s ? s.mode : 'coast'];

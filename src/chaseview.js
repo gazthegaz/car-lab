@@ -18,30 +18,37 @@ export const chaseOn = () => chase;
 });
 
 const canvas = () => { const c = document.createElement('canvas'); c.width = V.w; c.height = V.h; return c; };
-const low = canvas(), x = low.getContext('2d'), layer = canvas(), lx = layer.getContext('2d'), scene = picture(V.w, V.h), car = picture(V.w, V.h);
-const put = pic => { lx.putImageData(new ImageData(pic.rgba, V.w, V.h), 0, 0); x.drawImage(layer, 0, 0); };
+const low = canvas(), x = low.getContext('2d'), road = canvas(), rx = road.getContext('2d'), // road: the world without the car, which can blur
+   layer = canvas(), lx = layer.getContext('2d'), scene = picture(V.w, V.h), car = picture(V.w, V.h);
+const put = (to, pic) => { lx.putImageData(new ImageData(pic.rgba, V.w, V.h), 0, 0); to.drawImage(layer, 0, 0); };
 const worlds = {}; // the day's and the night's course, each made once
-let lean = 0, nose = 0, last = 0;
+let lean = 0, nose = 0, lamps = 0, last = 0, lastX = 0, step = 0; // step: m driven per frame, evened out
 
-/* s: the Hill circuit's Sim (null at the start line), c: the spec. Draws onto out, a w x h drawing space */
-export function drawChaseView(out, w, h, s, c) {
+/* s: the Hill circuit's Sim (null at the start line), c: the spec, late: sim seconds since its last step, so the car glides between steps.
+   Draws onto out, a w x h drawing space */
+export function drawChaseView(out, w, h, s, c, late = 0) {
   const time = parseInt(cssv('--cv').slice(1, 3), 16) < 128 ? 'night' : 'day', col = V[time], world = worlds[time] ??= course3d(TRACK, col), mesh = carMesh(st.info);
   const now = performance.now(), f = 1 - Math.exp(-Math.min(0.1, (now - last) / 1000) * V.settle), to = pose(s, c); last = now;
   lean += (to.lean - lean) * f; nose += (to.nose - nose) * f;
   const ended = s && s.done ? s.out.kind : '', braking = !!s && !s.done && (s.mode === 'brake' || s.mode === 'regen');
-  const view = drawChase(world, mesh, s ? s.x : 0, { lean, nose }, ended, braking, scene, car), y = Math.round(view.horizon);
+  lamps += (braking - lamps) * Math.min(1, 2 * f); // the lamps fade on and off, so they can't flash
+  const at = !s ? 0 : s.done ? s.x : Math.min(TRACK.length, s.x + s.v * late), moved = at - lastX; lastX = at;
+  if (moved < 0) step = 0; else step += (moved - step) * 0.3; // a new run starts fresh
+  const view = drawChase(world, mesh, at, { lean, nose }, ended, lamps, scene, car, step), y = Math.round(view.horizon);
+  const keep = moved < 0 ? 0 : V.blurMax * Math.max(0, Math.min(1, (step - V.blurFrom) / (V.blurTo - V.blurFrom))); // how much of the last picture stays: the blur
   const sky = x.createLinearGradient(0, y - V.h * 0.6, 0, y); sky.addColorStop(0, col.sky); sky.addColorStop(1, col.low);
   x.fillStyle = sky; x.fillRect(0, 0, V.w, V.h);
   x.fillStyle = col.hill;
   for (let i = 0; i < V.w; i++) { const a = view.heading * V.lens + i; x.fillRect(i, y - Math.round(9 + 5 * Math.sin(a / 41) + 3 * Math.sin(a / 17 + 1)), 1, 40); } // far hills, sliding past as you turn
   x.fillStyle = col.grass[0]; x.fillRect(0, y, V.w, V.h);
-  put(scene);
+  put(x, scene);
+  rx.globalAlpha = 1 - keep; rx.drawImage(low, 0, 0); x.drawImage(road, 0, 0);
   x.fillStyle = 'rgba(10,20,28,.4)'; x.beginPath(); // the shadow
   [[0.1, -1], [mesh.L, -0.9], [mesh.L, 0.9], [0.1, 1]].forEach(([a, z], i) => { const p = view.screen(a, 0.02, z * mesh.half); i ? x.lineTo(p[0], p[1]) : x.moveTo(p[0], p[1]); });
   x.fill();
-  put(car);
+  put(x, car);
   if (s && !s.done && s.gripUse > 0.97) for (let i = 0; i < 8; i++) { // tyres at the limit: smoke
-    const t = (s.t * 4 + i * 0.37) % 1, p = view.screen(st.info.axles.rear - t * 2, 0.2 + t * 0.7, (i & 1 ? 1 : -1) * mesh.half), r = Math.round(p[2] * (0.15 + t * 0.4));
+    const t = (now / 400 + i * 0.37) % 1, p = view.screen(st.info.axles.rear - t * 2, 0.2 + t * 0.7, (i & 1 ? 1 : -1) * mesh.half), r = Math.round(p[2] * (0.15 + t * 0.4));
     x.fillStyle = 'rgba(225,230,234,' + (0.7 * (1 - t)).toFixed(2) + ')'; x.fillRect(Math.round(p[0] - r), Math.round(p[1] - r), 2 * r, 2 * r);
   }
   out.imageSmoothingEnabled = false; out.drawImage(low, 0, 0, w, h); out.imageSmoothingEnabled = true;

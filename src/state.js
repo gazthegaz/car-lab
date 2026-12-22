@@ -8,7 +8,7 @@ import { buildSpec } from './sim.js';
 export const st = { pts: null, info: null, color: COLORS[0], sys: 'ev', power: null, size: 80, wheel: 'm', wheelC: null, tire: 'std', brake: 'disc', susp: 'sport', suspC: null, frame: 'steel', panels: 'steel', vc: 90, mode: 'cruise', best: null, bold: 85, skill: 80, page: 'power', mult: 4, log: [] };
 Object.assign(st, { wing: 'none', aero: [] }); // B05 aero: rear wing key, list of add-on keys
 Object.assign(st, { chassis: { wb: 'medium', track: 'normal', mount: null, bodyWb: 'medium', drive: null } }); // B13a chassis: wheelbase, track, engine position (null = the power system's own); B21 drive: 'all' for all-wheel drive, null = the position's own
-export const app = { sim: null, idleWheel: 0, sims: [], run: null }; // B23: sims, one Sim per course (sim is sims[0], the Hill circuit); run, this drive's results (log.js)
+export const app = { sim: null, idleWheel: 0, sims: [], run: null, late: 0 }; // B23: sims, one Sim per course (sim is sims[0], the Hill circuit); run, this drive's results (log.js)
 export const spec = () => buildSpec(st);
 export const driver = () => ({ boldness: st.bold / 100, skill: st.skill / 100 });
 // B07 extras, all off: stability control, roll cage ([] or ['on']) and comfort extras (a list of COMFORT keys)

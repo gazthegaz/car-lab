@@ -25,20 +25,23 @@ export function course3d(T, col) {
   let out = [];
   /* a spot d metres along, s metres right of the middle, y above the road */
   const spot = (d, s, y = 0) => { const [x, z] = at(d), h = headingAt(d, T); return [x - s * Math.sin(h), height(d, T) + y, z + s * Math.cos(h)]; };
-  const fan = (pts, c, flat = true) => { for (let i = 1; i + 1 < pts.length; i++) out.push({ p: [...pts[0], ...pts[i], ...pts[i + 1]], c, flat }); };
+  /* stripe { c, len }: this piece is part of a pattern that repeats every len metres, and c is the pattern's average colour */
+  const fan = (pts, c, flat = true, stripe = null) => { for (let i = 1; i + 1 < pts.length; i++) out.push({ p: [...pts[0], ...pts[i], ...pts[i + 1]], c, flat, stripe }); };
   const upright = (d, s0, s1, y0, y1, c) => fan([spot(d, s0, y0), spot(d, s1, y0), spot(d, s1, y1), spot(d, s0, y1)], c); // a flat board facing the driver
+  const blend = (a, b, f = 0.5) => a.map((v, i) => v + (b[i] - v) * f), pattern = (a, b, pieces, f) => ({ c: blend(a, b, f), len: pieces * V.step });
+  const grassS = pattern(...C.grass, 4), roadS = pattern(...C.road, 4), kerbS = pattern(RED, WHITE, 2), dashS = pattern(roadS.c, C.line, 3, 1 / 3);
   const bend = d => T.corners.find(k => d >= k.at - V.step && d < k.at + k.len + V.step);
   for (let d = START; d < T.length + AFTER; d += V.step) {
     out = []; pieces.push(out);
     const e = d + V.step, m = d + V.step / 2, i = Math.round(d / V.step), k = bend(m), two = (i >> 1) & 1;
     const inside = k ? Math.min(V.grass, k.radius * V.insideGrass) : V.grass, L = k?.dir === 'left' ? inside : V.grass, R = k?.dir === 'right' ? inside : V.grass;
-    const band = (s0, s1, c, drop0 = 0, drop1 = 0) => fan([spot(d, s0, drop0), spot(d, s1, drop1), spot(e, s1, drop1), spot(e, s0, drop0)], c);
+    const band = (s0, s1, c, stripe, drop0 = 0, drop1 = 0) => fan([spot(d, s0, drop0), spot(d, s1, drop1), spot(e, s1, drop1), spot(e, s0, drop0)], c, true, stripe);
     const g = C.grass[two];
-    if (d >= T.length) { band(-V.grass, V.grass, g); continue; } // behind the wall: just grass
+    if (d >= T.length) { band(-V.grass, V.grass, g, grassS); continue; } // behind the wall: just grass
     const side = k ? V.kerb : V.edge, w = V.road, kc = k ? (i & 1 ? RED : WHITE) : C.line;
-    band(-L, -w - side, g, -1); band(w + side, R, g, 0, -1);
-    band(-w - side, -w, kc); band(w, w + side, kc);
-    band(-w, -0.12, C.road[two]); band(0.12, w, C.road[two]); band(-0.12, 0.12, i % 3 ? C.road[two] : C.line); // the dashed middle line
+    band(-L, -w - side, g, grassS, -1); band(w + side, R, g, grassS, 0, -1);
+    band(-w - side, -w, kc, k ? kerbS : null); band(w, w + side, kc, k ? kerbS : null);
+    band(-w, -0.12, C.road[two], roadS); band(0.12, w, C.road[two], roadS); band(-0.12, 0.12, i % 3 ? C.road[two] : C.line, dashS); // the dashed middle line
     // trees
     for (let t = Math.ceil(d / V.trees); t * V.trees < e; t++) {
       const right = rand(t) > 0.5, room = (right ? R : L) - 3, s = 10 + rand(t + 0.3) * 16; if (s > room) continue;
@@ -77,9 +80,9 @@ export function pose(s, c) {
 }
 
 /* Draws the world into scene and the car into car (two pictures of the same size). x: the sim's distance (the car's nose), m.
-   body: { lean, nose }, ended: '' or how the drive ended, braking: true lights the brake lamps.
+   body: { lean, nose }, ended: '' or how the drive ended, braking: 0 to 1, how bright the brake lamps are. step: m driven since the last frame.
    Returns { horizon: the dot row where the sky meets the ground, heading: the camera's, screen(x, y, z): where a spot on the car lands }. */
-export function drawChase(world, mesh, x, body, ended, braking, scene, car) {
+export function drawChase(world, mesh, x, body, ended, braking, scene, car, step = 0) {
   const { T, at } = world, mid = x - mesh.L / 2, [cx, cz] = at(mid), cy = height(mid, T), h = headingAt(mid, T);
   const slope = d => trackGrade(Math.max(0, Math.min(T.length, d)), T) * V.hills, here = Math.atan(slope(mid));
   const hc = (headingAt(mid - V.lag, T) + h) / 2, up = (here + Math.atan(slope(mid + 20))) / 2 - V.tilt; // the camera turns late and looks along the slope
@@ -89,7 +92,14 @@ export function drawChase(world, mesh, x, body, ended, braking, scene, car) {
   const lens = { k: V.lens, x: scene.w / 2, y: scene.h * 0.41 };
   clear(scene); clear(car);
   const i0 = Math.max(0, Math.floor((mid - V.back - START) / V.step)), near = [];
-  for (let i = i0; i < Math.min(world.pieces.length, i0 + Math.ceil(V.ahead / V.step)); i++) near.push(...world.pieces[i]);
+  const ramp = (v, a, b) => Math.max(0, Math.min(1, (v - a) / (b - a)));
+  for (let i = i0; i < Math.min(world.pieces.length, i0 + Math.ceil(V.ahead / V.step)); i++) {
+    const far = ramp((i - i0) * V.step, V.stripeFar, V.stripeGone);
+    for (const t of world.pieces[i]) {
+      const f = t.stripe ? Math.max(far, ramp(step / t.stripe.len, V.stripeFrom, V.stripeTo)) : 0; // too fast or too far to see: melt into the plain colour
+      near.push(f ? { ...t, c: t.c.map((v, j) => v + (t.stripe.c[j] - v) * f) } : t);
+    }
+  }
   paint(near, toCam, lens, scene, { c: world.haze, from: V.haze, to: V.ahead });
   // the car: the body leans and dips over its wheels, then the whole car turns with the road and the slope
   const over = ended === 'rolled', yaw = h + (ended === 'spun' ? 2.3 : 0), cc = Math.cos(yaw), sc = Math.sin(yaw), cs = Math.cos(here), ss = Math.sin(here);
@@ -101,7 +111,7 @@ export function drawChase(world, mesh, x, body, ended, braking, scene, car) {
     const f = a * cs - b * ss, y = a * ss + b * cs; return toCam(cx + f * cc - z * sc, cy + y, cz + f * sc + z * cc);
   };
   const lampOn = [255, 70, 45], lampOff = [120, 28, 24];
-  paint(mesh.tris.map(t => t.part === 'tail' ? { ...t, flat: true, c: braking ? lampOn : lampOff } : t), place, lens, car); outline(car);
+  paint(mesh.tris.map(t => t.part === 'tail' ? { ...t, flat: true, c: lampOff.map((v, j) => v + (lampOn[j] - v) * braking) } : t), place, lens, car); outline(car);
   const screen = (X, Y, Z) => { const [a, b, c] = place(X, Y, Z, { part: 'wheel' }); return [lens.x + a / c * lens.k, lens.y - b / c * lens.k, lens.k / c]; };
   return { horizon: lens.y + Math.tan(up) * lens.k, heading: hc, screen };
 }

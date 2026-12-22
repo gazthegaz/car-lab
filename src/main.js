@@ -111,6 +111,7 @@ function frame(now) {
     acc += dt * st.mult; let n = 0;
     while (acc >= 0.02 && n < 1500 && sims.some(s => !s.done)) { keepPace(sims, 0.02); acc -= 0.02; n++; } // Speedway and Endurance keep pace with the Hill circuit
     if (acc > 1) acc = 0;
+    app.late = acc; // sim seconds not stepped yet: the chase view glides over them
     updateHud();
   }
   const view = (pageOf(st.page) || {}).view; // only the visible page's canvas is drawn
