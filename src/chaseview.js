@@ -17,10 +17,12 @@ export const chaseOn = () => chase;
   $('#views').appendChild(b);
 });
 
-const canvas = () => { const c = document.createElement('canvas'); c.width = V.w; c.height = V.h; return c; };
-const low = canvas(), x = low.getContext('2d'), road = canvas(), rx = road.getContext('2d'), // road: the world without the car, which can blur
-   layer = canvas(), lx = layer.getContext('2d'), scene = picture(V.w, V.h), car = picture(V.w, V.h);
-const put = (to, pic) => { lx.putImageData(new ImageData(pic.rgba, V.w, V.h), 0, 0); to.drawImage(layer, 0, 0); };
+// Safari copies one canvas to another late: change the first too soon and the copy shows the change. So each picture has a canvas of its own,
+// and willReadFrequently keeps these small canvases off the graphics chip, where the late copying happens.
+const canvas = () => { const c = document.createElement('canvas'); c.width = V.w; c.height = V.h; return c.getContext('2d', { willReadFrequently: true }); };
+const x = canvas(), low = x.canvas, rx = canvas(), road = rx.canvas, // road: the world without the car, which can blur
+  layer = () => Object.assign(picture(V.w, V.h), { on: canvas() }), scene = layer(), car = layer();
+const put = (to, pic) => { pic.on.putImageData(new ImageData(pic.rgba, V.w, V.h), 0, 0); to.drawImage(pic.on.canvas, 0, 0); };
 const worlds = {}; // the day's and the night's course, each made once
 let lean = 0, nose = 0, lamps = 0, last = 0, lastX = 0, speed = 0; // speed: m of road per real second, evened out
 
