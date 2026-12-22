@@ -4,7 +4,6 @@ One file for what isn't code: what's waiting on the author, what's next, the dec
 
 ## Waiting on the author
 
-- **Public repo and GitHub Pages:** public or private, the name, and when to push. Nothing is pushed.
 - **Prices:** after B01 (the engine builder), check that carbon plus a big V8 or twin-turbo six is about $200k and that a family car is about $30k.
 
 ## Next, in order
@@ -82,3 +81,4 @@ Builds Car Lab for their kids, and maybe later other kids, as edutainment about 
 - 2026-12-22: ready-made cars, asked for by the author ("another 5 or more... based on real cars... shouldn't be able to hit any achievements"): M3, McLaren GTS, Corvette, Mustang GT, Camry hybrid, Prius, Model 3, Rivian R1T, F-150, Mirage. Each carries its real power, and corrections for the weight, drag and price the lab's sums miss (this closes the M3's gaps above). As they come they win no trophies or stars; change any part and it counts as your own. New for all cars: CVT, Hatchback and Pickup bodies. For the author to judge: that rule, and the published weights, times and drag, which are "about".
 - 2026-12-22: drag and prices retuned against the ten real cars, asked for by the author ("fix drag and prices"). Cd is now 0.21 + 0.48 F³ + 0.17 R³, so ordinary bodies land near real ones (sedan 0.27, wedge 0.35, brick still 0.86). Cheaper base car and small engines, dearer V8, V10, V12, big motors and fuel cells. Trophy, star and test numbers moved to fit. The teardrop's lead over the sedan is small now, because the sedan is already slippery.
 - 2026-12-22: weights retuned against the ten real cars, asked for by the author ("Fix the weights"). The frame and interior now grow with length squared, most of the body is seats, glass and wiring (so aluminium and carbon save less, as in real life), powerful cars carry 0.5 kg per kW of stronger parts, and batteries include their case and cooling. A wider track widens the whole body. The teardrop is now as long as the sedan. Normal tyre load is 375 kg. Trophy and star numbers moved to fit. Still off: the Rivian comes out about 240 kg light, the Camry 220 kg light (the sedan is a smaller car), the M3 130 kg heavy.
+- 2026-12-22: on GitHub, decided by the author: public repo `gazthegaz/car-lab`, live on GitHub Pages, and `main` is pushed after each piece of work. Old brief branches stay local.

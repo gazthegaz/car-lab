@@ -6,6 +6,8 @@ educational car-building games.
 
 No build step and no runtime dependencies: plain HTML, CSS and ES modules.
 
+Play it: https://gazthegaz.github.io/car-lab/
+
 ## Run it
 
 ```bash

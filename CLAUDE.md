@@ -18,7 +18,7 @@ If anything contradicts these, stop and ask the author.
 6. **Quick picks stay simple and keep their numbers.** Depth hides behind a "Customise" expander; a one-click pick gives the same results as before.
 7. **Tests are short tests of a rule:** one car, one drive. No long sweeps.
 8. **Check anything visible in the browser** before calling it done, including the console.
-9. **Commit after each piece of work,** saying what changed and how to try it. **Never push or create a GitHub repo** until the author says so.
+9. **Commit after each piece of work,** saying what changed and how to try it. **Then push `main`,** with the tests green: the repo is public and the push updates the live game (https://gazthegaz.github.io/car-lab/). Push only `main`, never brief branches, and never force-push.
 10. **Say "inspired by" Car Builder;** never use its name or branding in the app.
 11. **Never a bare brief number to the author:** write "B01 (the engine builder)", never "B01" alone.
 
