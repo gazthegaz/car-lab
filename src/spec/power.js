@@ -26,9 +26,10 @@ export function engine(p) {
   const boostP = 1 + (as.powerMul - 1) * tu.boostMul, boostF = 1 + (as.forceMul - 1) * tu.boostMul;
   const block = (ENGINE.base + ENGINE.perL * L + ENGINE.perCyl * ly.count) * fu.massMul + ly.mass;
   const cost = (ENGINE.costBase + ENGINE.costPerL * L + ENGINE.costPerCyl * ly.count + ly.cost + fu.cost + as.cost) * tu.costMul;
+  const R = p.rated, P = R ? R.kW : Pna * boostP, F = R ? R.N * gb.forceMul : Fna * boostF; // rated: a real engine's own numbers (POWER_PRESETS)
   return {
-    P: Pna * boostP, F: Fna * boostF, Plow: Pna, Flow: Fna, boostV: as.boostV,
-    T: L * TORQUE.NmPerL * fu.forceMul * boostF, // N·m, the engine's twist (shown only)
+    P, F, Plow: P / boostP, Flow: F / boostF, boostV: as.boostV,
+    T: R ? R.Nm : L * TORQUE.NmPerL * fu.forceMul * boostF, // N·m, the engine's twist (shown only)
     pt: block + as.mass + gb.mass, dh: ly.dh,
     eff: fu.eff * Math.pow(ENGINE.refL / L, ENGINE.sizePenalty) * ly.effMul * as.effMul * tu.effMul * gb.effMul,
     shifts: gb.shifts, shiftTime: gb.shiftTime, ride: ly.ride, price: fu.price,

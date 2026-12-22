@@ -161,6 +161,11 @@ export const POWER_PRESETS = {
     power: { type: 'ice', fuel: 'gasoline', L: 6.5, layout: 'v8', asp: 'na', tune: 'sport', gearbox: 'auto8' , mount: 'frontR' } },
   tti6: { n: 'Twin-turbo inline 6', sys: 'gas', hint: 'A smooth 3 litre six with two turbos, like a German sports car.',
     power: { type: 'ice', fuel: 'gasoline', L: 3.0, layout: 'i6', asp: 'twin', tune: 'sport', gearbox: 'dct7' , mount: 'frontR' } },
+  /* A real engine: rated = the numbers from its maker, used in place of the sums below (setting a new size, fuel, cylinders,
+     air intake or tune goes back to the sums). kW and Nm: BMW's 473 hp and 406 lb-ft. N: push in first gear, set so a whole M3
+     does 0-100 km/h in about 4.2 s, like the real one. */
+  s58: { n: 'BMW M3 straight six', sys: 'gas', hint: 'The real M3 engine: 473 hp and 406 lb\u00b7ft from 3 litres and two turbos, with a 6-speed manual.',
+    power: { type: 'ice', fuel: 'gasoline', L: 3.0, layout: 'i6', asp: 'twin', tune: 'sport', gearbox: 'manual6', mount: 'frontR', rated: { kW: 353, Nm: 550, N: 14000 } } },
   diesel4: { n: 'Diesel 4', sys: 'gas', hint: 'A 2 litre diesel: strong push low down and very thrifty.',
     power: { type: 'ice', fuel: 'diesel', L: 2.0, layout: 'i4', asp: 'turboS', tune: 'road', gearbox: 'auto8' , mount: 'frontF' } },
   f1_2014: { n: 'F1 2014-style hybrid', sys: 'hyb', hint: 'F1 from 2014 to 2025: a 1.6 L V6 turbo race engine does most of the work, with a 120 kW motor.',
@@ -252,6 +257,7 @@ export const TUNE = {
    effMul = efficiency times this (gears and oil pumps waste a little). */
 export const GEARBOX = {
   manual5: { n: '5-speed manual', mass: 20, forceMul: 1.0, effMul: 1.0, shifts: 2, shiftTime: 0.35, cost: 1200, hint: 'Light, cheap and efficient. Changing gear by hand is slow.' },
+  manual6: { n: '6-speed manual', mass: 30, forceMul: 1.05, effMul: 1.0, shifts: 2, shiftTime: 0.3, cost: 1800, hint: 'One more gear than the 5-speed, so the engine stays in its happy zone. You still do the shifting!' },
   auto8: { n: '8-speed automatic', mass: 45, forceMul: 1.1, effMul: 0.97, shifts: 3, shiftTime: 0.2, cost: 3000, hint: 'A short first gear for a strong start. Heavy, and its oil pump costs a little energy.' },
   dct7: { n: '7-speed twin-clutch', mass: 35, forceMul: 1.05, effMul: 0.99, shifts: 3, shiftTime: 0.03, cost: 4500, hint: 'Two clutches take turns, so it shifts in a blink. Expensive.' },
   ecvt: { n: 'e-CVT (hybrids only)', mass: 15, forceMul: 1.0, effMul: 1.0, shifts: 0, shiftTime: 0, cost: 2000, hybridOnly: true, hint: 'No gears at all: the motor and engine share the work smoothly.' },
@@ -369,6 +375,8 @@ export const BRAKE = {
    wb: the chassis wheelbase the preset picks (CHASSIS.wb; medium if not given) */
 export const PRESETS = {
   sedan: { n: 'Sedan', p: [[0.1, 0.25], [0.4, 0.05], [4.0, 0.05], [4.4, 0.25], [4.4, 0.5], [3.5, 0.78], [2.85, 1.33], [1.7, 1.38], [0.8, 1.0], [0.1, 0.8]] },
+  // the BMW M3 (2021 to 2027): 4.79 m long and 1.43 m tall
+  sports: { n: 'Sports sedan', wb: 'long', p: [[0.02, 0.35], [0.12, 0.12], [0.35, 0], [4.45, 0], [4.7, 0.08], [4.79, 0.3], [4.68, 0.52], [4.3, 0.66], [3.45, 0.8], [2.65, 1.18], [2.3, 1.23], [1.85, 1.22], [1.4, 1.14], [0.7, 0.88], [0.1, 0.86], [0, 0.65]] },
   brick: { n: 'Brick', p: [[0, 0], [4, 0], [4, 1.4], [0, 1.4]] },
   // B13b: a mid-engine wedge with a cabin bubble, tall enough for a seated driver (the old flat wedge had no room for one)
   wedge: { n: 'Wedge', p: [[0, 0], [4.4, 0], [4.4, 0.3], [3.3, 0.6], [2.7, 1.22], [1.9, 1.25], [0, 0.95]] },
@@ -649,6 +657,7 @@ export const CAGE = { n: 'Roll cage', mass: 40, hShare: 0.8, stiff: 0.03, cost: 
    ride: bumpiness points (negative = comfier; see RIDE_STARS for how points become stars). */
 export const COMFORT = {
   ac:    { n: 'Air conditioning', mass: 22, acc: 1.0, ride: 0,    cost: 1500, hint: 'Cool air, but the pump runs all the time: 1 kW.' },
+  luxury: { n: 'Luxury cabin',    mass: 150, acc: 0.2, ride: -0.1, cost: 3000, hint: 'Big powered seats, thick glass, screens and lots of speakers. Lovely, but it weighs as much as two grown-ups.' },
   quiet: { n: 'Sound deadening',  mass: 25, acc: 0,   ride: -0.3, cost: 800,  hint: 'Thick mats under the carpet. Quieter and smoother, heavier.' },
 };
 
@@ -1159,4 +1168,18 @@ export const CHASE = {
   textS: 0.4,                       // s, the words over the test drive stay at least this long, so they can be read
   day: { sky: '#7fc4ea', low: '#d9eff7', hill: '#86aab0', grass: ['#5da24e', '#549646'], road: ['#5c656d', '#57606a'], line: '#f4f6f7', trunk: '#6d5238', tree: '#2f7a44' },
   night: { sky: '#131c3a', low: '#5a4a72', hill: '#27304c', grass: ['#264a3a', '#214235'], road: ['#363d49', '#323944'], line: '#c9d2de', trunk: '#40342c', tree: '#1c4a38' }, // dark mode: dusk
+};
+
+/* ---------- Ready-made cars (in "My cars") ----------
+   A real car as a whole set of picks. car: any of the picks in src/state.js; the rest stay as the app starts.
+   Your paint, driver and test choices stay as they are. */
+export const READY = {
+  m3: { n: 'BMW M3 manual (2027)', // the real one: rear-wheel drive, 473 hp, about 1,780 kg with a driver, 0-100 km/h in about 4.2 s. The lab's is about 5 % lighter
+    car: {
+      preset: 'sports', sys: 'gas', size: 100, power: { ...POWER_PRESETS.s58.power, preset: 's58', presetName: POWER_PRESETS.s58.n },
+      chassis: { wb: 'long', track: 'normal', mount: null, bodyWb: 'long', drive: null },
+      wheelC: { rim: 19, width: 275, aspect: 35, mat: 'alloy' }, tire: 'grip', brake: 'big',
+      suspC: { type: 'parts', springs: 'medium', dampers: 'active', bars: 'thin', height: 'std', stiff: SUSP_CUSTOM.stiff, drop: SUSP_CUSTOM.drop, firm: SUSP_CUSTOM.firm },
+      frame: 'steel', panels: 'steel', wing: 'lip', aero: ['tray'], esc: ['on'], comfort: ['ac', 'luxury', 'quiet'],
+    } },
 };

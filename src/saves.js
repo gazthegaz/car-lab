@@ -2,7 +2,7 @@
 // Autosave: scheduleSave() after each change (bin.js refreshSpec, the paint swatches), saveNow() on pagehide; startCar() loads the autosaved car at start-up.
 // wireSaves() sets up the "My cars" dialog (#saves), opened by the #myCars button in the car summary. The pure part is src/builds.js.
 import { st, DEFAULTS } from './state.js';
-import { PRESETS, COLORS, SAVES, SYS } from './tuning.js';
+import { PRESETS, COLORS, SAVES, SYS, READY } from './tuning.js';
 import { presetPx } from './body.js';
 import { buildSpec } from './sim.js';
 import { $, $$, fmt, hi } from './dom.js';
@@ -79,7 +79,7 @@ function picture(cv, s, info) {
 function render() {
   const store = getStore(), on = storageWorks(), full = firstEmpty(store) < 0;
   const note = !on ? 'Saving is off in this browser, so your cars last until you close the page.' : full ? 'All ' + SAVES.slots + ' spaces are full. Tap Save here on a car to replace it.' : '';
-  const cars = store.slots.map(x => x && readBuild(x.build));
+  const cars = store.slots.map(x => x && readBuild(x.build)), ready = Object.fromEntries(Object.keys(READY).map(k => [k, readBuild(readyBuild(k)).st]));
   dlg.innerHTML =
     '<div class="saveshead"><h2>My cars</h2><button class="btn ghost close" data-act="close" aria-label="Close My cars">\u2715</button></div>' +
     '<p class="savesmsg" role="status">' + esc(msg || note) + '</p>' +
@@ -93,11 +93,19 @@ function render() {
         '<small>' + esc(x.at) + '</small><span class="slotline">' + esc((SYS[s.sys]?.name ?? '') + ' \u00b7 ' + money(c.cost) + ' \u00b7 ' + fmt(c.m) + ' kg') + '</span>' +
         '<div class="slotbtns"><button class="btn" data-act="load" data-i="' + i + '">Load</button><button class="btn ghost" data-act="rename" data-i="' + i + '">Rename</button>' +
         '<button class="btn ghost" data-act="del" data-i="' + i + '">Delete</button>' + '<button class="btn ghost" data-act="compare" data-i="' + i + '">Compare</button>' /* B15 compare */ + (full ? here : '') + '</div></li>';
+    }).join('') + '</ul><h3>Ready-made cars</h3><ul class="slots">' + Object.entries(READY).map(([k, r]) => {
+      const c = buildSpec(ready[k]);
+      return '<li class="slot"><canvas data-ready="' + k + '" aria-hidden="true"></canvas><b class="slotname">' + esc(r.n) + '</b><span class="slotline">' + esc(c.name + ' \u00b7 ' + money(c.cost) + ' \u00b7 ' + fmt(c.m) + ' kg') + '</span>' +
+        '<div class="slotbtns"><button class="btn" data-act="ready" data-k="' + k + '">Load</button><button class="btn ghost" data-act="readyCompare" data-k="' + k + '">Compare</button></div></li>';
     }).join('') + '</ul>';
+  for (const k in READY) picture($('[data-ready="' + k + '"]', dlg), ready[k], ready[k].info);
   store.slots.forEach((x, i) => { if (x) picture($('[data-pic="' + i + '"]', dlg), cars[i].st, cars[i].st.info); });
   const inp = $('input.slotname', dlg);
   if (inp) { inp.value = store.slots[renaming].name; inp.focus(); inp.select(); }
 }
+
+/* a ready-made car as a build, with your own paint, driver and test choices */
+const readyBuild = k => ({ v: 1, st: { ...toSaved(DEFAULTS).st, color: st.color, bold: st.bold, skill: st.skill, vc: st.vc, mode: st.mode, ...READY[k].car } });
 
 /* save the current car in slot i; false (with a message) if storage is full */
 function saveTo(i) {
@@ -127,6 +135,10 @@ function onClick(e) {
       if (!confirm('Load "' + name + '"? Your current car will be replaced. Save it first if you want to keep it.')) return;
       if (!applyBuild(store.slots[i].build)) alert(REFUSED);
       return done();
+    case 'ready':
+      if (!confirm('Load the ' + READY[b.dataset.k].n + '? Your current car will be replaced. Save it first if you want to keep it.')) return;
+      applyBuild(readyBuild(b.dataset.k)); return done();
+    case 'readyCompare': pinFromSave({ name: READY[b.dataset.k].n, build: readyBuild(b.dataset.k) }); dlg.close(); $('#summary.open #sumClose')?.click(); location.hash = 'compare'; return;
     case 'compare': pinFromSave(store.slots[i]); dlg.close(); $('#summary.open #sumClose')?.click(); location.hash = 'compare'; return; // B15 compare: pin it as A
   }
   render();
