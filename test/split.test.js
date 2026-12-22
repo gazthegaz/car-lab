@@ -6,7 +6,7 @@ import { notes, NOTE_RULES, STATS } from '../src/report.js';
 
 const here = new URL('.', import.meta.url);
 
-test('buildSpec gives the same numbers as before the split (test/fixtures/spec-before-split.json)', () => {
+test('buildSpec gives the recorded numbers (test/fixtures/spec-before-split.json)', () => {
   const fixture = JSON.parse(readFileSync(new URL('fixtures/spec-before-split.json', here)));
   for (const { name, opts, spec } of fixture) {
     const c = makeSpec(opts);
@@ -27,6 +27,6 @@ test('every report note rule gives a string or null; the default car gets the Cd
   const { out, spec } = drive();
   const drv = { boldness: DEFAULTS.boldness, skill: DEFAULTS.skill };
   for (const rule of NOTE_RULES) { const n = rule(out, spec, drv); assert.ok(n === null || typeof n === 'string'); }
-  assert.match(notes(out, spec, drv)[0], /^Average shape for the air \(Cd 0\.47\)/);
+  assert.match(notes(out, spec, drv)[0], /^Average shape for the air \(Cd 0\.27\)/);
   for (const m of STATS) { const x = m(out, spec, { best: null }); assert.ok(x === null || ('label' in x && 'value' in x && 'unit' in x)); }
 });

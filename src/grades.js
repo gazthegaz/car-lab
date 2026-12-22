@@ -34,7 +34,7 @@ const why = o => ({
 }[o.kind] ?? 'it did not finish');
 const and = xs => xs.length < 2 ? xs.join('') : xs.slice(0, -1).join(', ') + ' and ' + xs[xs.length - 1];
 /* "Under 110 s gets a B." The next grade up and what it needs, or nothing at A. */
-const next = (score, cuts, say) => score >= SCORE.A ? ' Top marks.' : ' ' + say(cuts[SCORE.A - score - 1]) + ' gets a' + (score === SCORE.F ? ' D' : ' ' + LETTERS[score + 1]) + '.';
+const next = (score, cuts, say) => score >= SCORE.A ? ' Top marks.' : ' ' + say(cuts[SCORE.A - score - 1]) + ' gets a' + (score === SCORE.F ? ' D' : (LETTERS[score + 1] === 'A' ? 'n A' : ' ' + LETTERS[score + 1])) + '.';
 const QUIET_WORDS = { ev: 'a quiet motor', h2: 'a quiet motor', hybrid: 'a mostly quiet hybrid', ice: 'a noisy engine' };
 
 /* ---------- the seven grades ---------- */

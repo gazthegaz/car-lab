@@ -15,10 +15,10 @@ const hybrid = (motorKW, battKWh) => custom('hyb', { ...SYS.hyb.power, simple: f
 test('each quick pick composes to the numbers it always had (sedan, 80 %)', () => {
   // m kg, Pmax W, Fmax N, eff, regen, cost $: the values from before the engine builder
   const old = {
-    gas: [1296.16, 110000, 4200, 0.26, 0, 25138.8],
-    ev: [1545.76, 140000, 6500, 0.9, 0.65, 30858.8],
-    hyb: [1349.76, 100000, 5500, 0.34, 0.5, 29538.8],
-    h2: [1301.36, 120000, 5500, 0.55, 0.45, 41418.8],
+    gas: [1296.16, 110000, 4200, 0.26, 0, 22138.8],
+    ev: [1545.76, 140000, 6500, 0.9, 0.65, 30358.8],
+    hyb: [1349.76, 100000, 5500, 0.34, 0.5, 26538.8],
+    h2: [1301.36, 120000, 5500, 0.55, 0.45, 44918.8],
   };
   for (const [sys, want] of Object.entries(old)) {
     const c = makeSpec({ sys }), got = [c.m, c.Pmax, c.Fmax, c.eff, c.regen, c.cost];
@@ -129,7 +129,8 @@ test('the F1-style presets keep their full motor power (their batteries are buil
 test('the quick picks drive exactly as before the hybrid fixes', () => {
   // rebaselined for B04 (wheels and tyres): real wheel weights lower the centre of mass a little (about 0.06 s quicker)
   // rebaselined for B22 (tyre load): braking and launches feel the car's weight (ev 115.09, gas 117.35, hyb 116.96, h2 114.49 s before)
-  const old = { ev: 115.21450181791103, gas: 117.25738199284342, hyb: 116.91266860110326, h2: 114.39695431235178 };
+  // rebaselined 2026-12-22: realistic drag, about 0.6 s quicker
+  const old = { ev: 114.68129285376696, gas: 116.54655772859535, hyb: 116.18127289310922, h2: 113.73823210705243 };
   for (const [sys, t] of Object.entries(old)) assert.ok(Math.abs(drive({ sys, trial: true }).out.finishT - t) < 1e-6, sys);
 });
 

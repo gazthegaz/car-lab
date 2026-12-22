@@ -37,7 +37,7 @@ export function analyze(px, axlesPx) {
   F = Math.min(1, F / H); R = Math.min(1, R / H);
   const axles = axlesPx ? { rear: (axlesPx.rear - minx) / 100, front: (axlesPx.front - minx) / 100 } : { rear: 0.22 * L, front: 0.78 * L };
   const gap = axlesPx ? Math.max(0, (STAGE.ground - CORNER.clearance * 100 - maxy) / 100) : 0;
-  return { m, minx, maxx, miny, maxy, L, H, area: A2 / 2, F, R, Cd: AERO.cdBase + AERO.cdFront * F + AERO.cdRear * R, A: H * AERO.frontalWidth, axles, gap };
+  return { m, minx, maxx, miny, maxy, L, H, area: A2 / 2, F, R, Cd: AERO.cdBase + AERO.cdFront * F ** AERO.cdCurve + AERO.cdRear * R ** AERO.cdCurve, A: H * AERO.frontalWidth, axles, gap };
 }
 
 /* a preset's outline on the stage, its middle over the middle of the wheelbase, sitting on the floor line */

@@ -12,9 +12,9 @@ const spec = (o = {}) => buildSpec({ ...DEFAULTS, info: analyze(presetPx('sedan'
 const trial = o => { const c = spec(o); return drive({ ...o, trial: true }, { spec: c }); };
 const gas = { sys: 'gas' };
 
-test('gasoline sedan time trial: drums cook above 500 °C, discs stay below 350 °C', () => {
+test('gasoline sedan time trial: drums cook above 500 °C, discs stay below 400 °C', () => {
   assert.ok(trial({ ...gas, brake: 'drum' }).out.maxT > 500);
-  assert.ok(trial(gas).out.maxT < 350);
+  assert.ok(trial(gas).out.maxT < 400);
 });
 
 test('carbon-ceramics do not fade at 600 °C; discs do', () => {

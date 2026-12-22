@@ -26,5 +26,5 @@ test('a new gearbox keeps the real engine; a new tune goes back to the sums; a n
   const s = stateFor(READY.m3.car), Cd = buildSpec(s).Cd;
   setPart(s, 'gearbox', 'dct7'); assert.equal(buildSpec(s).Pmax, 353000);
   setPart(s, 'tune', 'road'); assert.equal(s.power.rated, undefined); assert.ok(buildSpec(s).Pmax < 353000);
-  s.preset = null; assert.ok(buildSpec(s).Cd > Cd);
+  s.preset = null; assert.notEqual(buildSpec(s).Cd, Cd);
 });

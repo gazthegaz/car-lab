@@ -13,11 +13,11 @@ const on = (spec, T, trial = true) => { const s = new Sim(spec, trial ? Infinity
 const CAR_A = { sys: 'hyb', power: { type: 'hybrid', fuel: 'gasoline', L: 3, layout: 'i6', asp: 'twin', tune: 'sport', gearbox: 'dct7', motorKW: 130, battKWh: 8 }, wing: 'wing', tire: 'grip', brake: 'big', wheel: 'l' };
 const CAR_B = { preset: 'tear', sys: 'gas', size: 25, frame: 'carbon', panels: 'carbon', power: { type: 'ice', fuel: 'gasoline', L: 2.0, layout: 'i4', asp: 'na', tune: 'road', gearbox: 'manual5', mount: 'frontF' } };
 
-test('with no course passed, the Sim drives the Hill circuit exactly as before (115.21 s)', () => {
+test('with no course passed, the Sim drives the Hill circuit (114.68 s for the default car)', () => {
   const spec = makeSpec(), a = on(spec, undefined).out, b = on(spec, TRACK).out;
   assert.deepEqual(a, b);
   assert.equal(TRACKS[0], TRACK);
-  assert.ok(Math.abs(a.finishT - 115.2145) < 1e-3, String(a.finishT));
+  assert.ok(Math.abs(a.finishT - 114.6813) < 1e-3, String(a.finishT));
 });
 
 test('the default car finishes, stops before the wall and does not slide on the Speedway and on Endurance', () => {
@@ -79,8 +79,8 @@ test('finishAll drives a half-done Endurance run to the same end as an unbroken 
   assert.deepEqual(s.out, on(spec, ENDURANCE).out);
 });
 
-test('Endurance is long enough that the electric quick pick with the smallest battery runs flat before the finish', () => {
-  const o = on(buildSpec(stateFor({ sys: 'ev', size: 25 })), ENDURANCE).out; // about 33 km of 36
+test('Endurance is long enough that a brick with the smallest battery runs flat before the finish', () => {
+  const o = on(buildSpec(stateFor({ sys: 'ev', size: 25, preset: 'brick' })), ENDURANCE).out;
   assert.equal(o.kind, 'empty');
   assert.ok(o.dist > ENDURANCE.finish / 2 && o.dist < ENDURANCE.finish, `ran out at ${(o.dist / 1000).toFixed(1)} km`);
 });

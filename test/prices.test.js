@@ -6,7 +6,7 @@ import { buildSpec } from '../src/sim.js';
 import { analyze, presetPx } from '../src/body.js';
 import { makeSpec } from './helpers.js';
 
-const TOL = 0.2; // the lab price may be 20 % above or below the market price
+const TOL = 0.15; // the lab price may be 15 % above or below the market price
 
 /* the app's own starting picks (src/state.js), with extras off */
 const BASE = { sys: 'ev', size: 80, wheel: 'm', wheelC: null, tire: 'std', brake: 'disc', susp: 'sport', suspC: null, frame: 'steel', panels: 'steel', power: null,

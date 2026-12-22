@@ -69,7 +69,7 @@ test('less skilled drivers think the car grips more than it does', () => {
 });
 
 test('less skilled drivers brake later for the wall', () => {
-  const car = { sys: 'gas', brake: 'drum', vc: 140, boldness: 0.7 }; // timid in bends, so only the wall matters
+  const car = { sys: 'gas', brake: 'drum', vc: 130, boldness: 0.7 }; // timid in bends, so only the wall matters
   const pro = drive({ ...car, skill: 1 }).out, learner = drive({ ...car, skill: 0 }).out;
   assert.equal(learner.kind, 'stopped');
   assert.ok(learner.left < pro.left, `learner ${learner.left} m vs pro ${pro.left} m from the wall`);

@@ -9,18 +9,18 @@ const card = (opts = {}) => {
   return reportCard(makeSpec(o), o.sys, { boldness: o.boldness, skill: o.skill });
 };
 
-test('report card: the default car is a B Family car, with Speed C and Efficiency C', () => {
+test('report card: the default car is a B Family car, with Speed C and Efficiency B', () => {
   const r = card();
   assert.equal(r.overall, 'B');
   assert.equal(r.g.speed.letter, 'C');
-  assert.equal(r.g.efficiency.letter, 'C');
+  assert.equal(r.g.efficiency.letter, 'B');
   assert.equal(r.persona.n, 'Family car');
-  assert.match(r.g.speed.line, /115\.\d s/);
+  assert.match(r.g.speed.line, /114\.\d s/);
 });
 
 test('report card: every grade line shows its number', () => {
   const r = card(), t = r.tests;
-  const want = { speed: t.trial.finishT.toFixed(1), handling: '0.8', efficiency: String(Math.round(t.cruise.whkm)), range: String(Math.round(t.cruise.range)), comfort: '3 of 5 stars', cost: '$30,9' };
+  const want = { speed: t.trial.finishT.toFixed(1), handling: '0.8', efficiency: String(Math.round(t.cruise.whkm)), range: String(Math.round(t.cruise.range)), comfort: '3 of 5 stars', cost: '$30,4' };
   for (const [k, s] of Object.entries(want)) assert.ok(r.g[k].line.includes(s), r.g[k].line);
   assert.match(r.g.safety.line, /^Safety A: /);
 });
