@@ -19,12 +19,12 @@ const group = GROUPS.find(g => g.key === 'chassis.drive');
 // Rule 6: numbers from main before B21 (mass kg, price $, 0-100 s, sideways grip m/s², efficiency). A price brief that moves $ updates them.
 // B22 (tyre load): launch grip now feels the car's weight, so the V8 (6.37 s) and the F1 2026 (4.2 s) reach 100 a little later.
 const BEFORE = {
-  gas: [{ sys: 'gas' }, [1296.16, 22138.8, 9.79, 8.64467, 0.26]],
-  ev: [{ sys: 'ev' }, [1545.76, 30358.8, 7.13, 8.46294, 0.9]],
-  hyb: [{ sys: 'hyb' }, [1349.76, 26538.8, 7.86, 8.58625, 0.34]],
-  h2: [{ sys: 'h2' }, [1301.36, 44918.8, 7.09, 8.63352, 0.55]],
-  v8: [{ sys: 'gas', power: { ...POWER_PRESETS.v8.power } }, [1511.16, 136613.8, 6.41, 8.4295, 0.19967]],
-  f1_2026: [{ sys: 'hyb', power: { ...POWER_PRESETS.f1_2026.power } }, [1480.36, 1072638.8, 4.22, 8.46076, 0.22889]],
+  gas: [{ sys: 'gas' }, [1278.672, 22143.04, 9.67, 8.80542, 0.26]],
+  ev: [{ sys: 'ev' }, [1639.272, 30363.04, 7.57, 8.52275, 0.9]],
+  hyb: [{ sys: 'hyb' }, [1327.272, 26543.04, 7.72, 8.75015, 0.34]],
+  h2: [{ sys: 'h2' }, [1288.872, 44923.04, 7.02, 8.78797, 0.55]],
+  v8: [{ sys: 'gas', power: { ...POWER_PRESETS.v8.power } }, [1656.568, 136618.04, 6.36, 8.42331, 0.19967]],
+  f1_2026: [{ sys: 'hyb', power: { ...POWER_PRESETS.f1_2026.power } }, [1782.216, 1072643.04, 4.45, 8.31309, 0.22889]],
 };
 test('quick picks and engine presets keep the numbers they had before B21 (chassis.drive null)', () => {
   for (const [k, [o, want]] of Object.entries(BEFORE)) {

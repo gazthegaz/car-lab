@@ -9,15 +9,15 @@ import { resultCell, courseNote, courseLabel, finishAll, keepPace } from '../src
 
 const drv = { boldness: DEFAULTS.boldness, skill: DEFAULTS.skill };
 const on = (spec, T, trial = true) => { const s = new Sim(spec, trial ? Infinity : DEFAULTS.vc / 3.6, null, drv, T); while (!s.done) s.step(0.02); return s; };
-// the author's two cars, rebuilt: A, a heavy hybrid (about 1,730 kg, 490 kW); B, a light petrol car (about 920 kg, 110 kW)
+// the author's two cars, rebuilt: A, a heavy hybrid (about 1,900 kg, 490 kW); B, a light petrol car (about 1,000 kg, 110 kW)
 const CAR_A = { sys: 'hyb', power: { type: 'hybrid', fuel: 'gasoline', L: 3, layout: 'i6', asp: 'twin', tune: 'sport', gearbox: 'dct7', motorKW: 130, battKWh: 8 }, wing: 'wing', tire: 'grip', brake: 'big', wheel: 'l' };
 const CAR_B = { preset: 'tear', sys: 'gas', size: 25, frame: 'carbon', panels: 'carbon', power: { type: 'ice', fuel: 'gasoline', L: 2.0, layout: 'i4', asp: 'na', tune: 'road', gearbox: 'manual5', mount: 'frontF' } };
 
-test('with no course passed, the Sim drives the Hill circuit (114.68 s for the default car)', () => {
+test('with no course passed, the Sim drives the Hill circuit (115.26 s for the default car)', () => {
   const spec = makeSpec(), a = on(spec, undefined).out, b = on(spec, TRACK).out;
   assert.deepEqual(a, b);
   assert.equal(TRACKS[0], TRACK);
-  assert.ok(Math.abs(a.finishT - 114.6813) < 1e-3, String(a.finishT));
+  assert.ok(Math.abs(a.finishT - 115.2567) < 1e-3, String(a.finishT));
 });
 
 test('the default car finishes, stops before the wall and does not slide on the Speedway and on Endurance', () => {
@@ -33,7 +33,7 @@ test('the default car finishes, stops before the wall and does not slide on the 
 
 test('the Speedway rewards power: the heavy fast car beats the light one by much more than on the Hill circuit', () => {
   const A = buildSpec(stateFor(CAR_A)), B = buildSpec(stateFor(CAR_B));
-  assert.ok(A.Pmax > 450e3 && A.m > 1650 && B.Pmax < 120e3 && B.m < 950, 'the two cars');
+  assert.ok(A.Pmax > 450e3 && A.m > 1650 && B.Pmax < 120e3 && B.m < 1200, 'the two cars');
   const gap = T => on(B, T).out.finishT - on(A, T).out.finishT;
   const hill = gap(TRACK), speedway = gap(SPEEDWAY); // about 6.4 s and 14.7 s
   assert.ok(speedway > 1.8 * hill, `hill ${hill.toFixed(1)} s, speedway ${speedway.toFixed(1)} s`);

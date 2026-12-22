@@ -9,7 +9,7 @@ import { notes } from '../src/report.js';
 import { CORNER, TRACK, RHO, G, POWER_PRESETS } from '../src/tuning.js';
 
 const drv = { boldness: DEFAULTS.boldness, skill: DEFAULTS.skill };
-// a heavy hybrid with a rear wing and grippy tyres, about 1,730 kg and 490 kW (like the author's car A)
+// a heavy hybrid with a rear wing and grippy tyres, about 1,900 kg and 490 kW (like the author's car A)
 const HEAVY_WING = { sys: 'hyb', power: { type: 'hybrid', fuel: 'gasoline', L: 3, layout: 'i6', asp: 'twin', tune: 'sport', gearbox: 'dct7', motorKW: 130, battKWh: 8 }, wing: 'wing', tire: 'grip', brake: 'big', wheel: 'l' };
 
 test('loadGrip: 1 at the reference load, less for heavier cars, more for lighter ones up to the cap', () => {
@@ -65,7 +65,7 @@ test('the default car: time trial within 1 s of before B22 (115.09 s), finishes,
 test('a heavy truck gets the loaded-tyres note; a light carbon teardrop gets the light-tyres note', () => {
   const truck = drive({ body: 'truck' });
   assert.ok(notes(truck.out, truck.spec, drv).some(n => /^Your car is heavy, so each tyre carries a lot\./.test(n)));
-  const light = drive({ body: 'tear', size: 50, frame: 'carbon', panels: 'carbon' });
+  const light = drive({ body: 'tear', size: 25, frame: 'carbon', panels: 'carbon' });
   assert.ok(notes(light.out, light.spec, drv).some(n => /^Your car is light, so each tyre carries only a little\./.test(n)));
   assert.ok(!notes(drive().out, makeSpec(), drv).some(n => /each tyre carries/.test(n)), 'the default car gets neither');
 });

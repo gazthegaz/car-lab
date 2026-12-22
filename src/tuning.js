@@ -60,7 +60,7 @@ export const CORNER = {
   bodyCg: 0.3,           // the body's own mass sits this share of its height above the bottom
   powertrainHeight: 0.45,// m, height of the engine or motor's centre
   seatHeight: 0.55,      // m, height of the driver's centre
-  refTireLoad: 350,      // kg on each tyre where grip is "normal" (a 1,400 kg car)
+  refTireLoad: 375,      // kg on each tyre where grip is "normal" (a 1,500 kg car)
   loadSens: 0.2,         // how fast grip per kg drops as tyres are loaded more (0 = never). B22: in bends, braking, launches, regen and downforce
   maxLoadBonus: 1.12,    // B22: a very light car's tyres aren't working hard, so they grip a bit more per kilo, up to 12 % more
   cornerMargin: 5,       // m, driver aims to be at corner speed this far before the bend
@@ -91,10 +91,14 @@ export const AERO = {
 
 /* ---------- How mass adds up (kg) ---------- */
 export const MASS = {
-  interior: 78.888,    // kg, seats, glass, dashboard (the same whatever the material). Was 110 before wheels got
-                       // their real weight: the 31.112 kg the Medium wheels gained came off here, so the default car weighs the same.
+  /* Checked against ten real cars (see READY). A longer car is also wider, taller inside and needs a stronger floor,
+     so the frame and the insides grow with length squared: twice as long is four times as heavy. */
+  refLength: 4.3,      // m, the length the frame and interior numbers below are for (the sedan's)
+  lengthPower: 2,      // the "squared"
+  interior: 430,       // kg, seats, glass, dashboard, doors' insides, wiring, heater (the same whatever the material)
   frame: 190,          // kg, the chassis frame if it is made of steel (MATERIAL.mul scales it)
-  bodyPerArea: 160,    // kg of steel body panels per m² of side-view area (MATERIAL.mul scales it)
+  bodyPerArea: 60,     // kg of steel body panels per m² of side-view area (MATERIAL.mul scales it)
+  perKW: 0.5,          // kg for each kW of power: bigger gears, shafts, pipes and radiators to handle it
   driver: 75,          // kg
 };
 
@@ -167,7 +171,7 @@ export const POWER_PRESETS = {
      air intake or tune goes back to the sums). kW and Nm: BMW's 473 hp and 406 lb-ft. N: push in first gear, set so a whole M3
      does 0-100 km/h in about 4.2 s, like the real one. cost: $, set so a whole M3 costs what the real one does. */
   s58: { n: 'BMW M3 straight six', sys: 'gas', hint: 'The real M3 engine: 473 hp and 406 lb\u00b7ft from 3 litres and two turbos, with a 6-speed manual.',
-    power: { type: 'ice', fuel: 'gasoline', L: 3.0, layout: 'i6', asp: 'twin', tune: 'sport', gearbox: 'manual6', mount: 'frontR', rated: { kW: 353, Nm: 550, N: 17100, cost: 59000 } } },
+    power: { type: 'ice', fuel: 'gasoline', L: 3.0, layout: 'i6', asp: 'twin', tune: 'sport', gearbox: 'manual6', mount: 'frontR', rated: { kW: 353, Nm: 550, N: 16500, cost: 58800 } } },
   diesel4: { n: 'Diesel 4', sys: 'gas', hint: 'A 2 litre diesel: strong push low down and very thrifty.',
     power: { type: 'ice', fuel: 'diesel', L: 2.0, layout: 'i4', asp: 'turboS', tune: 'road', gearbox: 'auto8' , mount: 'frontF' } },
   f1_2014: { n: 'F1 2014-style hybrid', sys: 'hyb', hint: 'F1 from 2014 to 2025: a 1.6 L V6 turbo race engine does most of the work, with a 120 kW motor.',
@@ -314,10 +318,10 @@ export const MOTOR = {
    regenMul = regen times this (some batteries can't soak up charge fast when you brake). */
 export const BATTERY = {
   lead: { n: 'Lead-acid', mk: 28, effMul: 0.85, cRate: 1.5, regenMul: 0.6, costPerKWh: 150, hint: 'Like a starter battery. Very heavy: that is why early electric cars were slow.' },
-  sodium: { n: 'Sodium-ion', mk: 8, effMul: 0.98, cRate: 4, regenMul: 1, costPerKWh: 75, hint: 'Made with salt instead of lithium. Cheap, but heavier.' },
-  lfp: { n: 'LFP (lithium iron)', mk: 7, effMul: 1.0, cRate: 5, regenMul: 1, costPerKWh: 95, hint: 'Tough, safe and long-lasting. A bit heavy.' },
-  nmc: { n: 'NMC (lithium)', mk: 5.5, effMul: 1.0, cRate: 7, regenMul: 1, costPerKWh: 130, hint: 'Packs lots of energy into each kilogram.' },
-  solid: { n: 'Solid-state', mk: 3.6, effMul: 1.01, cRate: 8, regenMul: 1, costPerKWh: 350, hint: 'Light and powerful. Still being invented, so very expensive.' },
+  sodium: { n: 'Sodium-ion', mk: 9.5, effMul: 0.98, cRate: 4, regenMul: 1, costPerKWh: 75, hint: 'Made with salt instead of lithium. Cheap, but heavier.' },
+  lfp: { n: 'LFP (lithium iron)', mk: 8.5, effMul: 1.0, cRate: 5, regenMul: 1, costPerKWh: 95, hint: 'Tough, safe and long-lasting. A bit heavy.' },
+  nmc: { n: 'NMC (lithium)', mk: 7, effMul: 1.0, cRate: 7, regenMul: 1, costPerKWh: 130, hint: 'Packs lots of energy into each kilogram.' },
+  solid: { n: 'Solid-state', mk: 5, effMul: 1.01, cRate: 8, regenMul: 1, costPerKWh: 350, hint: 'Light and powerful. Still being invented, so very expensive.' },
 };
 export const EV = { cap: 80, acc: 0.3, storeH: 0.3, price: 0.15 }; // kWh at 100 % on the slider; kW of accessories; battery height (m, low in the floor); $ per kWh from the wall
 
@@ -343,11 +347,15 @@ export const FC = { F: 5500, mass: 65, regen: 0.45, acc: 0.6, cap: 120, motorCos
    Seats, glass, lights, wiring, paint, and putting it all together.
    B20: the part prices are checked against about ten real 2026 cars, from a $24,000 Kia to a $240,000
    McLaren (test/prices.test.js), so a car built here costs about what the real one does. */
-export const COST = { base: 5500 }; // $
+export const COST = {
+  base: 5500,      // $
+  panelMul: 2.67,  // a kg of body panel costs this many times a kg of frame: it is pressed, smoothed, painted and fitted
+};
 
 /* ---------- Body and frame materials ----------
-   body mass = MASS.interior + frame material mul × MASS.frame + panel material mul × MASS.bodyPerArea × side area
-   cost      = costPerKg × the mass of that part
+   size      = (length / MASS.refLength) squared
+   body mass = size × (MASS.interior + frame material mul × MASS.frame) + panel material mul × MASS.bodyPerArea × side area
+   cost      = costPerKg × the mass of that part (× COST.panelMul for the panels)
    stiff     a stiffer frame lets the suspension do its job: less weight shifts in corners (taken off the suspension's k)
    frame     false if it is too floppy to build a frame from */
 export const MATERIAL = {
@@ -385,7 +393,7 @@ export const PRESETS = {
   brick: { n: 'Brick', p: [[0, 0], [4, 0], [4, 1.4], [0, 1.4]] },
   // B13b: a mid-engine wedge with a cabin bubble, tall enough for a seated driver (the old flat wedge had no room for one)
   wedge: { n: 'Wedge', p: [[0, 0], [4.4, 0], [4.4, 0.3], [3.3, 0.6], [2.7, 1.22], [1.9, 1.25], [0, 0.95]] },
-  tear: { n: 'Teardrop', p: [[0, 0.5], [0.9, 0.22], [1.9, 0.05], [2.8, 0], [3.6, 0.02], [4.3, 0.12], [4.8, 0.3], [4.85, 0.5], [4.5, 0.8], [3.9, 1.15], [3.1, 1.35], [2.3, 1.38], [1.5, 1.15], [0.7, 0.85], [0.2, 0.62]] },
+  tear: { n: 'Teardrop', p: [[0, 0.5], [0.79, 0.22], [1.68, 0.05], [2.49, 0], [3.19, 0.02], [3.81, 0.12], [4.25, 0.3], [4.3, 0.5], [3.99, 0.8], [3.46, 1.15], [2.75, 1.35], [2.04, 1.38], [1.33, 1.15], [0.62, 0.85], [0.18, 0.62]] },
   // a cab in the middle and an open bed at the back
   pickup: { n: 'Pickup', wb: 'long', p: [[0, 0.15], [0.15, 0], [5.4, 0], [5.55, 0.15], [5.6, 0.7], [5.45, 0.95], [4.3, 1.08], [3.75, 1.62], [3.5, 1.7], [2.3, 1.7], [2.05, 1.62], [1.95, 1.05], [0.03, 1.05]] },
   truck: { n: 'Truck', wb: 'long', p: [[0, 0], [5.6, 0], [5.6, 0.9], [5.2, 1.0], [4.6, 1.05], [4.5, 1.9], [0, 1.9]] }
@@ -402,8 +410,8 @@ export const NOTES = {
   brakeHotC: 420,      // °C, brakes hotter than this at their peak get the "scorching hot" note
   brakeHeatShare: 0.6, // brake heat bigger than this share of the air's energy counts as "a lot thrown away"
   heavyKg: 1900,       // kg, cars heavier than this get the "heavy car" note
-  loadHeavy: 0.97,     // B22: tyres this loaded (3 % or more grip lost per kilo, about 1,620 kg and up) get the "loaded tyres" note
-  loadLight: 1.05,     // B22: tyres this lightly loaded (5 % or more grip gained per kilo, about 1,100 kg and under) get the "light tyres" note
+  loadHeavy: 0.97,     // B22: tyres this loaded (3 % or more grip lost per kilo, about 1,740 kg and up) get the "loaded tyres" note
+  loadLight: 1.05,     // B22: tyres this lightly loaded (5 % or more grip gained per kilo, about 1,180 kg and under) get the "light tyres" note
   lowEff: 0.4,         // below this share of energy reaching the wheels, blame the engine's heat
   timid: 0.75,         // boldness below this (75 % of the limit) is a timid driver
   learner: 0.3,        // skill below this (30 %) is a learner driver
@@ -572,7 +580,7 @@ export const GRADES = {
   dt: 0.02,            // s, the hidden tests step the physics this often, like the test drive does
   speed: [100, 110, 120, 132],          // s on the time trial, lower is better (slower, or not finishing, is F)
   handling: [1.15, 0.95, 0.80, 0.60],   // g of sideways push before it slides or tips, higher is better
-  efficiency: [170, 230, 300, 800],     // Wh per km at 90 km/h, lower is better
+  efficiency: [175, 240, 310, 800],     // Wh per km at 90 km/h, lower is better
   range: [350, 250, 180, 110],          // km on a full load at 90 km/h, higher is better
   cost: [25000, 35000, 50000, 80000],   // $ for the car, lower is better
   /* Safety starts at A and drops one letter per warning. 4 warnings, or any roll, spin or crash, is F. */
@@ -694,25 +702,25 @@ export const BADGES = [
     when: r => r.c.cost >= 150000 && r.card.g.comfort.score === A && ok(r.cruise) && ok(r.trial) },
   { id: 'feather', test: 'trial', n: 'Featherweight', icon: '\u{1FAB6}', hint: 'Build a car lighter than 900 kg that finishes the time trial.',
     when: r => r.c.m < 900 && ok(r.trial) },
-  { id: 'goat', test: 'trial', n: 'Mountain goat', icon: '\u{1F410}', hint: 'A lap in 105 s or less, using 470 Wh or less to climb the hill. Light cars climb cheaply.',
-    when: r => ok(r.trial) && r.trial.finishT <= 105 && r.trial.climbWh !== null && r.trial.climbWh <= 470 },
+  { id: 'goat', test: 'trial', n: 'Mountain goat', icon: '\u{1F410}', hint: 'A lap in 105 s or less, using 490 Wh or less to climb the hill. Light cars climb cheaply.',
+    when: r => ok(r.trial) && r.trial.finishT <= 105 && r.trial.climbWh !== null && r.trial.climbWh <= 490 },
   { id: 'daily', n: 'Daily driver', icon: '\u{1F697}', hint: 'Get an A for comfort and at least a B for handling, efficiency, range and cost.',
     when: r => r.card.g.comfort.score === A && [r.card.g.handling, r.card.g.efficiency, r.card.g.range, r.card.g.cost].every(g => g.score >= B) },
   { id: 'glass', test: 'trial', n: 'Glass cannon', icon: '\u{1F4A5}', hint: 'A lap in 105 s or less, with a D or F for safety. Fast but fragile!',
     when: r => ok(r.trial) && r.trial.finishT <= 105 && r.card.g.safety.score <= D },
   { id: 'brick', test: 'trial', n: 'Brick that flies', icon: '\u{1F9F1}', hint: 'A lap in 105 s or less with a boxy body (drag Cd 0.75 or more).',
     when: r => r.c.Cd >= 0.75 && ok(r.trial) && r.trial.finishT <= 105 },
-  { id: 'eco', test: 'cruise', n: 'Eco star', icon: '\u{1F331}', hint: 'Cruise at 90 km/h on 150 Wh per km or less.',
-    when: r => ok(r.cruise) && r.cruise.whkm <= 150 },
-  // 99 s, not 105: slick tyres alone on the default car already do 99.9 s, and one click shouldn't earn a badge
+  { id: 'eco', test: 'cruise', n: 'Eco star', icon: '\u{1F331}', hint: 'Cruise at 90 km/h on 160 Wh per km or less.',
+    when: r => ok(r.cruise) && r.cruise.whkm <= 160 },
+  // 99 s, not 105: slick tyres alone on the default car already do 100.3 s, and one click shouldn't earn a badge
   { id: 'quick', test: 'trial', n: 'Quick lap', icon: '\u23F1\uFE0F', hint: 'Finish the time trial in 99 s or less.',
     when: r => ok(r.trial) && r.trial.finishT <= 99 },
   { id: 'demon', test: 'trial', n: 'Speed demon', icon: '\u{1F525}', hint: 'Finish the time trial in 97 s or less.',
     when: r => ok(r.trial) && r.trial.finishT <= 97 },
   { id: 'carpet', test: 'trial', n: 'Magic carpet', icon: '\u{1F9DE}', hint: 'Get an A for comfort and a lap in 106 s or less.',
     when: r => r.card.g.comfort.score === A && ok(r.trial) && r.trial.finishT <= 106 },
-  { id: 'hauler', test: 'cruise', n: 'Long hauler', icon: '\u{1F69A}', hint: 'Go 400 km or more on a full load at 90 km/h.',
-    when: r => ok(r.cruise) && r.cruise.range >= 400 },
+  { id: 'hauler', test: 'cruise', n: 'Long hauler', icon: '\u{1F69A}', hint: 'Go 380 km or more on a full load at 90 km/h.',
+    when: r => ok(r.cruise) && r.cruise.range >= 380 },
   { id: 'top', n: 'Top of the class', icon: '\u{1F393}', hint: 'Get an A overall on the report card.',
     when: r => r.card.score === A },
   { id: 'roly', n: 'Roly-poly', icon: '\u{1F643}', hint: 'Roll a car over. Failing is part of the fun!',
@@ -759,14 +767,14 @@ export const CHASSIS = {
     medium: { n: 'Medium', m: 2.7, spin: 0, hint: 'The usual distance between the axles.' },
     long: { n: 'Long', m: 3.0, spin: 0.05, hint: 'Wheels far apart: calm and steady when it slides, and room for a big engine.' },
   },
-  /* Track: the distance between the left and right wheels, m. The frame's mass and the car's front area
+  /* Track: the distance between the left and right wheels, m. The body's mass and the car's front area
      grow with it (times track / normal track). cost: extra $ (a narrow car saves a little). */
   track: {
     narrow: { n: 'Narrow', m: 1.45, cost: -300, hint: 'Light and slips through the air, but it tips over sooner.' },
     normal: { n: 'Normal', m: 1.6, cost: 0, hint: 'The usual width.' },
     wide: { n: 'Wide', m: 1.75, cost: 800, hint: 'Grips and resists tipping, but it is heavier and pushes more air.' },
   },
-  refTrack: 1.6,     // m, the track the frame mass and front area are measured at
+  refTrack: 1.6,     // m, the track the body mass and front area are measured at
   /* Balance: inside this band (0.40 to 0.60 on the front) the car uses all four tyres' grip.
      Past it, the busier end's tyres give up first. */
   balanceBand: 0.10, // how far from 50/50 the weight can be before it matters (0.10 = 40 % to 60 % front)
@@ -795,7 +803,6 @@ export const CHASSIS = {
     width: { i: 0.55, v: 0.70, f: 0.85 }, // m (× s), how wide the block is: inline, V, flat
     gearbox: 0.3,      // m of gearbox behind an engine that sits lengthways
   },
-  extraH: 0.35,        // m, height of the extra frame a wide track adds (a narrow one takes it away)
   launchNoteWf: 0.45,  // rear-drive cars with at most this share of weight on the front get the "great launch" note
 };
 
@@ -972,38 +979,38 @@ const priceRule = extra => ({ say: x => 'Price ' + usd(capAt(x.lab, extra)) + ' 
   ok: r => Math.round(r.c.cost / 100) * 100 <= capAt(r.lab, extra), now: r => 'Price is ' + usd(r.c.cost) });
 const isType = (types, say) => ({ say, ok: r => types.includes(r.c.picks?.type), now: r => 'Power is ' + r.c.name });
 export const CHALLENGES = [
-  // 114.7 s at the start. Sport tyres alone: 106.2 s, $30,700 (2 stars).
-  // 3 stars: sport tyres, battery 50 %, race suspension: 102.7 s, $30,000.
+  // 115.3 s at the start. Sport tyres alone: 106.7 s, $30,700 (2 stars).
+  // 3 stars: sport tyres, battery 50 %, race suspension: 103.0 s, $30,000.
   { id: 'quickCheap', n: 'Quick and cheap', icon: '\u{1F4A8}', start: {}, test: 'trial',
     goal: 'A time trial in 110 s or less', keep: [priceRule(1200)], // $1,200 more than the lab sedan, at most
     score: r => okEnd(r.trial) ? r.trial.finishT : null, unit: 's', dp: 1, lower: true,
     stars: [110, 107, 104], // s for 1, 2 and 3 stars
     hint: 'The tyres are the only part touching the road. Which part would let it corner faster without costing much?' },
-  // 283 km at the start. Teardrop, aluminium frame and panels, eco tyres: 363 km (2 stars).
-  // 3 stars: the same with the battery at 100 %: 427 km.
+  // 268 km at the start. Teardrop, aluminium frame and panels, eco tyres: 321 km (1 star).
+  // 3 stars: the same with the battery at 100 %: 373 km.
   { id: 'longCharge', n: '300 km on one charge', icon: '\u{1F50B}', start: {}, test: 'cruise',
     goal: 'A range of 300 km or more at 90 km/h', keep: [isType(['ev'], 'Battery electric')],
     score: r => okEnd(r.cruise) ? r.cruise.range : null, unit: 'km', dp: 0, lower: false,
-    stars: [300, 340, 380], // km for 1, 2 and 3 stars
+    stars: [300, 335, 370], // km for 1, 2 and 3 stars
     hint: 'Range is how much energy you carry divided by how fast you use it. What does the car push against at 90 km/h?' },
-  // 884 Wh per km at the start. The Diesel 4 engine alone: 739 Wh per km (1 star).
-  // 3 stars: Diesel 4, aluminium frame and panels: 625 Wh per km.
+  // 869 Wh per km at the start. The Diesel 4 engine alone: 728 Wh per km (1 star).
+  // 3 stars: Diesel 4, teardrop, aluminium frame and panels, narrow track: 611 Wh per km.
   { id: 'thrifty', n: 'Thrifty petrol', icon: '\u26FD', start: { sys: 'gas' }, test: 'cruise',
     goal: 'Cruise on 750 Wh per km or less', keep: [isType(['ice'], 'An engine only (no electric motor)')],
     score: r => okEnd(r.cruise) ? r.cruise.whkm : null, unit: 'Wh per km', dp: 0, lower: true,
     stars: [750, 690, 630], // Wh per km for 1, 2 and 3 stars
     hint: 'Some engines waste less of their fuel as heat. And a lighter car needs less push up every hill.' },
-  // Rolls over at the start. Sport tyres, race suspension, wide track: 113.9 s (2 stars). Sport tyres alone: 115.5 s (1 star).
-  // 3 stars: the same with an aluminium frame and panels: 108.7 s.
+  // Rolls over at the start. Sport tyres alone: 114.7 s (1 star).
+  // 3 stars: sport tyres, race suspension, wide track, aluminium frame and panels: 111.8 s.
   { id: 'truck', n: 'Tame the truck', icon: '\u{1F69A}', start: { preset: 'truck', chassis: { wb: 'long', bodyWb: 'long' }, tire: 'slick', bold: 100 }, test: 'trial',
     goal: 'A time trial in 118 s or less',
     keep: [{ say: 'Keep the truck body', ok: r => r.st.preset === 'truck', now: () => 'The body is not the truck' },
       { say: 'Keep boldness at 100 % or more', ok: r => r.st.bold >= 100, now: r => 'Boldness is ' + r.st.bold + ' %' }], // %
     score: r => okEnd(r.trial) ? r.trial.finishT : null, unit: 's', dp: 1, lower: true,
-    stars: [118, 115, 112], // s for 1, 2 and 3 stars
+    stars: [118, 113.5, 112], // s for 1, 2 and 3 stars
     hint: 'Grippy tyres alone tip it over. What keeps a tall car flat in bends, and what makes it harder to tip?' },
-  // 674 °C (and a 119.9 s lap) at the start. Plain discs: 356 °C, not yet. Discs and ducts: 299 °C (1 star).
-  // Big vented discs on large wheels: 212 °C, 117.2 s (2 stars). 3 stars: the same with cooling ducts: 182 °C.
+  // 668 °C (and a 119.0 s lap) at the start. Plain discs: 354 °C, not yet. Discs and ducts: 297 °C (1 star).
+  // Big vented discs on large wheels: 211 °C, 116.3 s (2 stars). 3 stars: the same with cooling ducts: 181 °C.
   { id: 'coolBrakes', n: 'Cool brakes', icon: '\u{1F9CA}', start: { sys: 'gas', brake: 'drum' }, test: 'trial',
     goal: 'Peak brake heat of 310 \u00b0C or less on the time trial',
     keep: [isType(['ice'], 'An engine only (no electric motor)'),
@@ -1011,31 +1018,31 @@ export const CHALLENGES = [
     score: r => okEnd(r.trial) ? r.trial.maxT : null, unit: '\u00b0C', dp: 0, lower: true,
     stars: [310, 220, 190], // °C for 1, 2 and 3 stars
     hint: 'An engine car can\u2019t charge a battery when it slows, so all that speed becomes brake heat. How could the brakes hold more heat, or lose it faster?' },
-  // 378 Wh per km at the start. Aluminium frame and panels, eco tyres: 311 Wh per km (1 star).
-  // 3 stars: aluminium, eco tyres, narrow track, battery 50 %: 279 Wh per km.
+  // 361 Wh per km at the start. Aluminium frame and panels, eco tyres: 316 Wh per km (1 star).
+  // 3 stars: aluminium, eco tyres, narrow track, battery 50 %: 274 Wh per km.
   { id: 'brick', n: 'Slippery brick', icon: '\u{1F9F1}', start: { preset: 'brick' }, test: 'cruise',
     goal: 'Cruise on 320 Wh per km or less',
     keep: [{ say: 'Stay boxy: drag Cd 0.75 or more', ok: r => r.c.Cd >= 0.75, now: r => 'Drag Cd is ' + r.c.Cd.toFixed(2) }], // Cd, a brick is about 0.86
     score: r => okEnd(r.cruise) ? r.cruise.whkm : null, unit: 'Wh per km', dp: 0, lower: true,
     stars: [320, 300, 285], // Wh per km for 1, 2 and 3 stars
     hint: 'You can\u2019t fix the shape, so the air drag stays. What else uses energy on a flat cruise?' },
-  // 114.7 s at the start. Full slicks alone: 99.9 s, not yet. Teardrop, battery 50 %, aluminium, full slicks, race suspension: 95.8 s, $36,800 (2 stars).
-  // 3 stars: the same with the wide track: 93.5 s, $37,600.
+  // 115.3 s at the start. Full slicks alone: 100.3 s, not yet. Teardrop, battery 50 %, aluminium, full slicks, race suspension: 96.3 s, $36,000 (2 stars).
+  // 3 stars: the same with the hatchback body: about 94.5 s, $35,500.
   { id: 'sprint', n: 'Electric sprint', icon: '\u26A1', start: {}, test: 'trial',
     goal: 'A time trial in 99 s or less',
     keep: [isType(['ev'], 'Battery electric'), priceRule(9000)], // $9,000 more than the lab sedan, at most
     score: r => okEnd(r.trial) ? r.trial.finishT : null, unit: 's', dp: 1, lower: true,
     stars: [99, 97, 95], // s for 1, 2 and 3 stars
     hint: 'Grip helps in the bends, but every kilogram has to be pushed up the hill and slowed for the corners.' },
-  // 252 km at the start. Teardrop, aluminium frame and panels, eco tyres, tank 100 %: 372 km (2 stars).
-  // 3 stars: the same in carbon fibre: 424 km.
+  // 255 km at the start. Teardrop, aluminium frame and panels, eco tyres, tank 100 %: 353 km (2 stars).
+  // 3 stars: the same in carbon fibre: 374 km.
   { id: 'hydrogen', n: 'Hydrogen highway', icon: '\u{1F4A7}', start: { sys: 'h2' }, test: 'cruise',
     goal: 'A range of 300 km or more at 90 km/h', keep: [isType(['h2'], 'Hydrogen fuel cell')],
     score: r => okEnd(r.cruise) ? r.cruise.range : null, unit: 'km', dp: 0, lower: false,
-    stars: [300, 340, 380], // km for 1, 2 and 3 stars
+    stars: [300, 335, 365], // km for 1, 2 and 3 stars
     hint: 'A bigger tank carries more, but it\u2019s heavy. What else makes each kilometre cheaper?' },
   // C (2.14 points) at the start. Diesel 4, teardrop, sport tyres, comfort suspension: B, 2.43 points, $27,200 (1 star).
-  // 3 stars: the gasoline engine, teardrop, semi-slicks, comfort, aluminium frame and panels, tank 100 %: 2.71 points, $27,000.
+  // 3 stars: Diesel 4, teardrop, semi-slicks, comfort suspension, tank 100 %: 2.71 points, $27,500.
   { id: 'petrolPass', n: 'Top marks for petrol', icon: '\u{1F393}', start: { sys: 'gas' }, test: 'both',
     goal: 'An overall grade of B or better (2.4 points)',
     keep: [isType(['ice', 'hybrid'], 'An engine or a hybrid'), priceRule(1200)], // $1,200 more than the lab sedan, at most
@@ -1187,43 +1194,43 @@ export const CHASE = {
    real: what the lab's simple body sums miss, for this body only: kg of extra parts (minus = lighter), drag times CdMul, and $ on the cabin. */
 export const READY = {
   m3: { n: 'BMW M3 manual (2027)', hint: 'Rear-wheel drive, 6-speed manual.', is: { hp: 473, kg: 1780, t100: 4.2, Cd: 0.33, cost: 90000 },
-    car: { preset: 'sports', sys: 'gas', size: 100, real: { body: 'sports', kg: 108, CdMul: 1.15 },
+    car: { preset: 'sports', sys: 'gas', size: 100, real: { body: 'sports', kg: -128, CdMul: 1.15 },
       power: { ...POWER_PRESETS.s58.power, preset: 's58', presetName: POWER_PRESETS.s58.n },
       chassis: { wb: 'long', track: 'normal', mount: null, bodyWb: 'long', drive: null }, wheelC: { rim: 19, width: 275, aspect: 35, mat: 'alloy' }, tire: 'grip', brake: 'big', suspC: { type: 'parts', springs: 'medium', dampers: 'active', bars: 'thin', height: 'std', stiff: 5, drop: 0.03, firm: 'soft' }, frame: 'steel', panels: 'steel', wing: 'lip', aero: [], esc: ['on'], comfort: ['ac', 'luxury', 'quiet'] } },
   gts: { n: 'McLaren GTS (2026)', hint: 'A mid-engine supercar.', is: { hp: 626, kg: 1595, t100: 3.2, Cd: 0.35, cost: 229900 },
-    car: { preset: 'wedge', sys: 'gas', size: 100, real: { body: 'wedge', kg: 389, CdMul: 1 },
-      power: { type: 'ice', fuel: 'gasoline', L: 4, layout: 'v8', asp: 'twin', tune: 'sport', gearbox: 'dct7', mount: 'mid', preset: 'real', presetName: 'McLaren V8 twin turbo', rated: { kW: 467, Nm: 630, N: 14700, cost: 157000 } },
+    car: { preset: 'wedge', sys: 'gas', size: 100, real: { body: 'wedge', kg: 17, CdMul: 1 },
+      power: { type: 'ice', fuel: 'gasoline', L: 4, layout: 'v8', asp: 'twin', tune: 'sport', gearbox: 'dct7', mount: 'mid', preset: 'real', presetName: 'McLaren V8 twin turbo', rated: { kW: 467, Nm: 630, N: 14700, cost: 156300 } },
       chassis: { wb: 'medium', track: 'wide', mount: null, bodyWb: 'medium', drive: null }, wheelC: { rim: 20, width: 305, aspect: 30, mat: 'forged' }, tire: 'grip', brake: 'ceramic', susp: 'race', frame: 'carbon', panels: 'alu', wing: 'lip', aero: [], esc: ['on'], comfort: ['ac'] } },
   vette: { n: 'Chevrolet Corvette (2026)', hint: 'Mid engine, V8.', is: { hp: 490, kg: 1725, t100: 3.3, Cd: 0.32, cost: 79000 },
-    car: { preset: 'wedge', sys: 'gas', size: 100, real: { body: 'wedge', kg: 341, CdMul: 0.92 },
-      power: { type: 'ice', fuel: 'gasoline', L: 6.2, layout: 'v8', asp: 'na', tune: 'road', gearbox: 'dct7', mount: 'mid', preset: 'real', presetName: 'Corvette 6.2 L V8', rated: { kW: 365, Nm: 630, N: 14900, cost: 33300 } },
+    car: { preset: 'wedge', sys: 'gas', size: 100, real: { body: 'wedge', kg: 57, CdMul: 0.92 },
+      power: { type: 'ice', fuel: 'gasoline', L: 6.2, layout: 'v8', asp: 'na', tune: 'road', gearbox: 'dct7', mount: 'mid', preset: 'real', presetName: 'Corvette 6.2 L V8', rated: { kW: 365, Nm: 630, N: 14900, cost: 33200 } },
       chassis: { wb: 'medium', track: 'wide', mount: null, bodyWb: 'medium', drive: null }, wheelC: { rim: 20, width: 305, aspect: 30, mat: 'alloy' }, tire: 'grip', brake: 'big', susp: 'sport', frame: 'alu', panels: 'glass', wing: 'lip', aero: [], esc: ['on'], comfort: ['ac'] } },
   mustang: { n: 'Ford Mustang GT manual (2026)', hint: 'An American muscle car.', is: { hp: 480, kg: 1772, t100: 5, Cd: 0.36, cost: 51000 },
-    car: { preset: 'sports', sys: 'gas', size: 100, real: { body: 'sports', kg: 229, CdMul: 1.23 },
-      power: { type: 'ice', fuel: 'gasoline', L: 5, layout: 'v8', asp: 'na', tune: 'road', gearbox: 'manual6', mount: 'frontR', preset: 'real', presetName: 'Mustang 5.0 L V8', rated: { kW: 358, Nm: 563, N: 11100, cost: 27400 } },
+    car: { preset: 'sports', sys: 'gas', size: 100, real: { body: 'sports', kg: -9, CdMul: 1.23 },
+      power: { type: 'ice', fuel: 'gasoline', L: 5, layout: 'v8', asp: 'na', tune: 'road', gearbox: 'manual6', mount: 'frontR', preset: 'real', presetName: 'Mustang 5.0 L V8', rated: { kW: 358, Nm: 563, N: 11100, cost: 27200 } },
       chassis: { wb: 'medium', track: 'normal', mount: null, bodyWb: 'medium', drive: null }, wheelC: { rim: 19, width: 275, aspect: 40, mat: 'alloy' }, tire: 'grip', brake: 'big', susp: 'sport', frame: 'steel', panels: 'steel', wing: 'none', aero: [], esc: ['on'], comfort: ['ac'] } },
   camry: { n: 'Toyota Camry hybrid (2026)', hint: 'An everyday family car.', is: { hp: 225, kg: 1640, t100: 7.5, Cd: 0.27, cost: 30000 },
-    car: { preset: 'sedan', sys: 'hyb', size: 100, real: { body: 'sedan', kg: 232, CdMul: 1.01 },
+    car: { preset: 'sedan', sys: 'hyb', size: 100, real: { body: 'sedan', kg: 221, CdMul: 1.01 },
       power: { type: 'hybrid', fuel: 'gasoline', L: 2.5, layout: 'i4', asp: 'na', tune: 'road', gearbox: 'ecvt', mount: 'frontF', preset: 'real', presetName: 'Camry 2.5 L hybrid', rated: { kW: 137, Nm: 221, N: 4300, cost: 5800 }, motorKW: 31, battKWh: 1 },
       chassis: { wb: 'medium', track: 'normal', mount: null, bodyWb: 'medium', drive: null }, wheelC: { rim: 17, width: 205, aspect: 65, mat: 'alloy' }, tire: 'allseason', brake: 'disc', susp: 'soft', frame: 'hss', panels: 'steel', wing: 'none', aero: [], esc: ['on'], comfort: ['ac', 'quiet'] } },
   prius: { n: 'Toyota Prius (2026)', hint: 'The famous fuel saver.', is: { hp: 194, kg: 1480, t100: 7.6, Cd: 0.27, cost: 28550 },
-    car: { preset: 'tear', sys: 'hyb', size: 100, real: { body: 'tear', kg: 68, CdMul: 1.2 },
-      power: { type: 'hybrid', fuel: 'gasoline', L: 2, layout: 'i4', asp: 'na', tune: 'road', gearbox: 'ecvt', mount: 'frontF', preset: 'real', presetName: 'Prius 2.0 L hybrid', rated: { kW: 112, Nm: 188, N: 3500, cost: 4900 }, motorKW: 33, battKWh: 1 },
+    car: { preset: 'tear', sys: 'hyb', size: 100, real: { body: 'tear', kg: 128, CdMul: 1.17 },
+      power: { type: 'hybrid', fuel: 'gasoline', L: 2, layout: 'i4', asp: 'na', tune: 'road', gearbox: 'ecvt', mount: 'frontF', preset: 'real', presetName: 'Prius 2.0 L hybrid', rated: { kW: 112, Nm: 188, N: 3500, cost: 5300 }, motorKW: 33, battKWh: 1 },
       chassis: { wb: 'medium', track: 'normal', mount: null, bodyWb: 'medium', drive: null }, wheelC: { rim: 17, width: 195, aspect: 60, mat: 'alloy' }, tire: 'allseason', brake: 'disc', susp: 'soft', frame: 'hss', panels: 'steel', wing: 'none', aero: [], esc: ['on'], comfort: ['ac'] } },
   model3: { n: 'Tesla Model 3 (2026)', hint: 'A rear-drive electric car.', is: { hp: 260, kg: 1823, t100: 5.2, Cd: 0.22, cost: 42500 },
-    car: { preset: 'sedan', sys: 'ev', size: 100, real: { body: 'sedan', kg: 138, CdMul: 0.79 },
+    car: { preset: 'sedan', sys: 'ev', size: 100, real: { body: 'sedan', kg: -3, CdMul: 0.79 },
       power: { type: 'ev', motor: 'perf', battery: 'nmc', preset: 'real', presetName: 'Model 3 motor', rated: { kW: 194, Nm: 350, N: 11200, cost: 14000, kWh: 78 } },
       chassis: { wb: 'medium', track: 'normal', mount: null, bodyWb: 'medium', drive: null }, wheelC: { rim: 18, width: 245, aspect: 45, mat: 'alloy' }, tire: 'std', brake: 'disc', susp: 'sport', frame: 'hss', panels: 'steel', wing: 'none', aero: [], esc: ['on'], comfort: ['ac', 'quiet'] } },
   r1t: { n: 'Rivian R1T (2026)', hint: 'An electric adventure truck.', is: { hp: 665, kg: 3175, t100: 3.6, Cd: 0.3, cost: 80000 },
-    car: { preset: 'pickup', sys: 'ev', size: 100, real: { body: 'pickup', kg: 1036, CdMul: 0.65 },
-      power: { type: 'ev', motor: 'dual', battery: 'nmc', preset: 'real', presetName: 'Rivian twin motors', rated: { kW: 496, Nm: 1124, N: 32000, cost: 31000, kWh: 109 } },
+    car: { preset: 'pickup', sys: 'ev', size: 100, real: { body: 'pickup', kg: 239, CdMul: 0.65 },
+      power: { type: 'ev', motor: 'dual', battery: 'nmc', preset: 'real', presetName: 'Rivian twin motors', rated: { kW: 496, Nm: 1124, N: 32000, cost: 30300, kWh: 109 } },
       chassis: { wb: 'long', track: 'wide', mount: null, bodyWb: 'long', drive: null }, wheelC: { rim: 21, width: 275, aspect: 55, mat: 'alloy' }, tire: 'std', brake: 'big', susp: 'sport', suspC: { type: 'air', springs: 'medium', dampers: 'sport', bars: 'none', height: 'std', stiff: 5, drop: 0.03, firm: 'soft' }, frame: 'steel', panels: 'alu', wing: 'none', aero: ['tray'], esc: ['on'], comfort: ['ac', 'quiet'] } },
   f150: { n: 'Ford F-150 V8 4x4 (2026)', hint: 'A big pickup truck.', is: { hp: 400, kg: 2295, t100: 6.5, Cd: 0.4, cost: 55000 },
-    car: { preset: 'pickup', sys: 'gas', size: 100, real: { body: 'pickup', kg: 556, CdMul: 0.83 },
-      power: { type: 'ice', fuel: 'gasoline', L: 5, layout: 'v8', asp: 'na', tune: 'road', gearbox: 'auto8', mount: 'frontR', preset: 'real', presetName: 'F-150 5.0 L V8', rated: { kW: 298, Nm: 556, N: 10200, cost: 22800 } },
+    car: { preset: 'pickup', sys: 'gas', size: 100, real: { body: 'pickup', kg: 21, CdMul: 0.83 },
+      power: { type: 'ice', fuel: 'gasoline', L: 5, layout: 'v8', asp: 'na', tune: 'road', gearbox: 'auto8', mount: 'frontR', preset: 'real', presetName: 'F-150 5.0 L V8', rated: { kW: 298, Nm: 556, N: 10200, cost: 22200 } },
       chassis: { wb: 'long', track: 'wide', mount: null, bodyWb: 'long', drive: 'all' }, wheelC: { rim: 18, width: 275, aspect: 65, mat: 'alloy' }, tire: 'allseason', brake: 'disc', susp: 'soft', frame: 'steel', panels: 'alu', wing: 'none', aero: [], esc: ['on'], comfort: ['ac'] } },
   mirage: { n: 'Mitsubishi Mirage (2024)', hint: 'A tiny, cheap city car.', is: { hp: 78, kg: 1020, t100: 12, Cd: 0.28, cost: 16700 },
-    car: { preset: 'hatch', sys: 'gas', size: 100, real: { body: 'hatch', kg: -218, CdMul: 0.82, cost: -600 },
+    car: { preset: 'hatch', sys: 'gas', size: 100, real: { body: 'hatch', kg: -13, CdMul: 0.82, cost: -400 },
       power: { type: 'ice', fuel: 'gasoline', L: 1.2, layout: 'i3', asp: 'na', tune: 'road', gearbox: 'cvt', mount: 'frontF', preset: 'real', presetName: 'Mirage 1.2 L', rated: { kW: 58, Nm: 100, N: 2600, cost: 1500 } },
       chassis: { wb: 'short', track: 'narrow', mount: null, bodyWb: 'short', drive: null }, wheelC: { rim: 14, width: 175, aspect: 65, mat: 'steel' }, tire: 'hard', brake: 'drum', susp: 'soft', frame: 'steel', panels: 'steel', wing: 'none', aero: [], esc: ['on'], comfort: ['ac'] } },
 };

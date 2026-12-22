@@ -1,5 +1,5 @@
 // The report after a drive: verdict, head, four result tiles (STATS: stat makers) with the lab sedan under each, the efficiency scale, a details line (DETAILS), energy bars (this run and the last, one scale) and test driver notes (NOTE_RULES: (out, spec, drv) → string | null).
-import { G, TRACK, CORNER, GRIP, MASS, ASPIRATION, LAYOUT, NOTES, ASPECT, WHEEL_NOTES, SUSP_NOTES, SUSP_TYPE, CAGE, ENERGY_BARS } from './tuning.js';
+import { G, TRACK, CORNER, GRIP, ASPIRATION, LAYOUT, NOTES, ASPECT, WHEEL_NOTES, SUSP_NOTES, SUSP_TYPE, CAGE, ENERGY_BARS } from './tuning.js';
 import { RHO, AERO_FIT } from './tuning.js'; // B05 aero
 import { BRAKE, BRAKE_HEAT } from './tuning.js'; // B06 brakes
 
@@ -59,7 +59,7 @@ export const NOTE_RULES = [
   (o, c) => c.B.dec > BRAKE.disc.dec && c.bdec < c.B.dec ? 'Your brakes could stop at ' + g(c.B.dec) + ', but your tyres can only stop at ' + g(c.bdec) + '. Try stickier tyres to use them.' : null,
   (o, c) => c.brakeSnap ? BRAKE[c.brakeSnap].n + ' brakes need ' + BRAKE[c.brakeSnap].minRim + '-inch wheels or bigger, so this car used Disc brakes instead.' : null,
   (o, c) => c.regen > 0 && o.regen > 0 ? 'Regenerative braking put back ' + fmt(o.regen / 3600, 0) + ' Wh on the downhill and the stops.' : null,
-  (o, c) => c.frame === 'carbon' || c.panels === 'carbon' ? 'Carbon fibre saved ' + fmt(MASS.frame + MASS.bodyPerArea * c.area - c.frameM - c.panelM) + ' kg over an all-steel body, but the frame and panels cost ' + money(c.costParts.frame + c.costParts.panels) + '. Lighter cars climb, stop and turn with less energy.' : null,
+  (o, c) => c.frame === 'carbon' || c.panels === 'carbon' ? 'Carbon fibre saved ' + fmt(c.metalSaved) + ' kg over an all-steel body, but the frame and panels cost ' + money(c.costParts.frame + c.costParts.panels) + '. Lighter cars climb, stop and turn with less energy.' : null,
   // the power system: turbo lag, the hybrid battery, all-wheel drive, thirsty engines
   (o, c) => c.boostV > NOTES.lagMs ? 'Turbo lag: the ' + ASPIRATION[c.picks.asp].n.toLowerCase() + ' is spun by the exhaust, so it hardly helps until about ' + fmt(c.boostV * 3.6) + ' km/h. Below that the engine only makes ' + fmt(c.Plow / 1000) + ' of its ' + fmt(c.Pmax / 1000) + ' kW. A twin turbo or a supercharger gives the push sooner.' : null,
   (o, c) => !c.mot ? null : o.flats > 0 ? 'The ' + c.mot.kWh.toFixed(1) + ' kWh hybrid battery ran flat after ' + fmt(o.flatX) + ' m' + (o.flats > 1 ? ' (and ' + o.flats + ' times in all)' : '') + '. Flat out, the ' + fmt(c.mot.P / 1000) + ' kW motor empties it in about ' + fmt(c.mot.B0 * c.mot.eff / c.mot.P) + ' s. Then the engine worked alone until braking put some charge back.'

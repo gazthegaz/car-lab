@@ -6,7 +6,7 @@ import { GROUPS, pickWheelQuick } from '../src/groups/wheels.js';
 import { trackH } from '../src/sim.js';
 
 const W = (rim, width, aspect, mat = 'alloy') => ({ rim, width, aspect, mat });
-const base = JSON.parse('{"shard":{"m":1536.76,"hcg":0.5106771649444285,"Crr":0.008404207363564085,"mu":0.75,"cost":29958.8},"sstd":{"m":1536.76,"hcg":0.5106771649444285,"Crr":0.011555785124900617,"mu":1,"cost":30058.8},"sgrip":{"m":1536.76,"hcg":0.5106771649444285,"Crr":0.01680841472712817,"mu":1.3,"cost":30358.8},"mhard":{"m":1545.76,"hcg":0.5109837490942967,"Crr":0.008,"mu":0.75,"cost":30258.8},"mstd":{"m":1545.76,"hcg":0.5109837490942967,"Crr":0.011,"mu":1,"cost":30358.8},"mgrip":{"m":1545.76,"hcg":0.5109837490942967,"Crr":0.016,"mu":1.3,"cost":30658.8},"lhard":{"m":1558.36,"hcg":0.5123772684103801,"Crr":0.00755137732583184,"mu":0.75,"cost":30758.8},"lstd":{"m":1558.36,"hcg":0.5123772684103801,"Crr":0.010383143823018779,"mu":1,"cost":30858.8},"lgrip":{"m":1558.36,"hcg":0.5123772684103801,"Crr":0.01510275465166368,"mu":1.3,"cost":31158.8}}');
+const base = JSON.parse('{"shard":{"m":1623.159364,"hcg":0.4865643381947059,"Crr":0.008401507890952209,"mu":0.75,"cost":29963.036},"sstd":{"m":1623.159364,"hcg":0.4865643381947059,"Crr":0.011552073350059287,"mu":1,"cost":30063.036},"sgrip":{"m":1623.159364,"hcg":0.4865643381947059,"Crr":0.016803015781904417,"mu":1.3,"cost":30363.036},"mhard":{"m":1639.272062,"hcg":0.4869588079250141,"Crr":0.008009844371415947,"mu":0.75,"cost":30263.036},"mstd":{"m":1639.272062,"hcg":0.4869588079250141,"Crr":0.011013536010696925,"mu":1,"cost":30363.036},"mgrip":{"m":1639.272062,"hcg":0.4869588079250141,"Crr":0.016019688742831894,"mu":1.3,"cost":30663.036},"lhard":{"m":1662.306506,"hcg":0.4892751018774512,"Crr":0.007551660525491867,"mu":0.75,"cost":30763.036},"lstd":{"m":1662.306506,"hcg":0.4892751018774512,"Crr":0.010383533222551316,"mu":1,"cost":30863.036},"lgrip":{"m":1662.306506,"hcg":0.4892751018774512,"Crr":0.015103321050983734,"mu":1.3,"cost":31163.036}}');
 
 test('quick picks keep their numbers (before B04): Crr, grip and price within 0.5 %; real wheel weights move mass a little', () => {
   for (const [k, old] of Object.entries(base)) {
@@ -18,7 +18,7 @@ test('quick picks keep their numbers (before B04): Crr, grip and price within 0.
     assert.equal(c.mi, c.m, k + ': a quick-pick wheel spins like a normal one');
   }
   // real wheels lower the centre of mass a touch, so the default car is a little quicker
-  assert.ok(Math.abs(drive({ trial: true }).out.finishT - 114.68) < 0.1);
+  assert.ok(Math.abs(drive({ trial: true }).out.finishT - 115.26) < 0.1);
 });
 
 test('the size reads like a real tyre, and 205/55 R17 is 0.329 m in radius', () => {

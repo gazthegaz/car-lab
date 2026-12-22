@@ -1,6 +1,6 @@
 // Spec piece: apply(state, spec) adds the power system (picks, push, efficiency, storage), its two mass items and costParts.power. Pure: no DOM.
 // Also the composer that turns power-system part picks into the numbers the physics needs.
-import { SYS, ENGINE, LAYOUT, FUEL, ASPIRATION, TUNE, GEARBOX, HYBRID, MOTOR, BATTERY, EV, FC_STACK, H2_TANK, FC, GRIP, KWH, CORNER, TORQUE } from '../tuning.js';
+import { SYS, ENGINE, LAYOUT, FUEL, ASPIRATION, TUNE, GEARBOX, HYBRID, MOTOR, BATTERY, EV, FC_STACK, H2_TANK, FC, GRIP, KWH, CORNER, TORQUE, MASS } from '../tuning.js';
 
 /* the picks to use: the kid's custom picks, or the quick pick's bundle */
 export const powerPicks = state => state.power ?? SYS[state.sys].power;
@@ -98,6 +98,7 @@ export function apply(state, c) {
     powerCosts: pu.costs, price: pu.price, shifts: pu.shifts, shiftTime: pu.shiftTime, motorP: pu.motorP,
     powerRide: pu.ride, // added to the suspension's ride stars (a rough engine shakes the seat)
   });
-  c.massItems.push({ n: 'powertrain', kg: pu.pt, h: CORNER.powertrainHeight + pu.dh }, { n: 'energy store', kg: storeM, h: pu.storeH });
+  c.massItems.push({ n: 'powertrain', kg: pu.pt, h: CORNER.powertrainHeight + pu.dh }, { n: 'energy store', kg: storeM, h: pu.storeH },
+    { n: 'stronger parts', kg: MASS.perKW * pu.P, h: CORNER.powertrainHeight }); // gears, shafts, pipes and cooling, spread along the car
   c.costParts.power = pu.costs.reduce((x, y) => x + y[1], 0);
 }

@@ -11,7 +11,7 @@ test('an all-steel car weighs what it always did (300 kg of frame and interior)'
 
 test('carbon fibre: much lighter, much pricier', () => {
   const steel = makeSpec(), carbon = makeSpec({ frame: 'carbon', panels: 'carbon' });
-  assert.ok(steel.m - carbon.m > 300, `saves ${steel.m - carbon.m} kg`);
+  assert.ok(steel.m - carbon.m > 180, `saves ${steel.m - carbon.m} kg`);
   assert.ok(carbon.cost - steel.cost > 30000, `costs ${carbon.cost - steel.cost} more`);
 });
 

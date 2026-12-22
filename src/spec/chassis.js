@@ -1,7 +1,7 @@
-// Spec piece: apply(state, spec) adds the chassis (wb, track, mount, layout), scales the front area A by the track, the mounting's mass items and costParts.chassis. Needs spec.A (body.js) and spec.picks (power.js). Pure: no DOM.
+// Spec piece: apply(state, spec) adds the chassis (wb, track, mount, layout), scales the front area A by the track, the mounting's mass items and costParts.chassis. Needs spec.A, bodyM and bodyH (body.js) and spec.picks (power.js). Pure: no DOM.
 // Also layout(state): where every heavy part sits, and chassisTotals(spec): the weight split, launch grip and cornering balance (buildSpec runs it after all pieces).
 // B21: driveKey(state), which wheels push; all-wheel drive adds a mass item, spinning mass, costParts.drive, a drivetrain loss (c.eff, c.mot.eff) and c.awd.
-import { CHASSIS, MOUNT, LAYOUT, MOTOR, GRIP, CORNER, MASS, DRIVE } from '../tuning.js';
+import { CHASSIS, MOUNT, LAYOUT, MOTOR, GRIP, CORNER, DRIVE } from '../tuning.js';
 import { powerPicks } from './power.js';
 
 /* the kid's chassis picks, with the defaults filled in.
@@ -82,12 +82,12 @@ export function layoutWith(state, mount) {
 /* Reads state.chassis, state.sys and state.power. */
 export function apply(state, c) {
   const ch = chassisOf(state), lay = layout(state), M = MOUNT[lay.mount], T = CHASSIS.track[ch.track];
-  const wide = lay.track / CHASSIS.refTrack; // a wider car has a wider frame and a wider front
+  const wide = lay.track / CHASSIS.refTrack; // a wider car has a wider body and a wider front
   Object.assign(c, { chassis: ch, layout: lay, wb: lay.wb, track: lay.track, mount: lay.mount, A: c.A * wide });
   // where each mass item sits along the car (any item not listed sits mid-wheelbase)
   c.massAt = { driver: lay.driver.x, powertrain: lay.engine.x, 'energy store': lay.store.x, 'engine mounting': lay.engine.x };
   if (M.kg > 0) c.massItems.push({ n: 'engine mounting', kg: M.kg, h: CORNER.powertrainHeight });
-  if (wide !== 1) c.massItems.push({ n: 'frame width', kg: (c.frameM ?? MASS.frame) * (wide - 1), h: CHASSIS.extraH });
+  if (wide !== 1) c.massItems.push({ n: 'body width', kg: c.bodyM * (wide - 1), h: c.bodyH });
   c.costParts.chassis = M.cost + T.cost;
   // B21: all-wheel drive added to an engine, hybrid or hydrogen car (an electric car's Twin motors are already in its power system)
   if (driveKey(state, c.picks, lay.mount) === 'all' && c.picks.type !== 'ev') {

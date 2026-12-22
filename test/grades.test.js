@@ -15,7 +15,7 @@ test('report card: the default car is a B Family car, with Speed C and Efficienc
   assert.equal(r.g.speed.letter, 'C');
   assert.equal(r.g.efficiency.letter, 'B');
   assert.equal(r.persona.n, 'Family car');
-  assert.match(r.g.speed.line, /114\.\d s/);
+  assert.match(r.g.speed.line, /115\.\d s/);
 });
 
 test('report card: every grade line shows its number', () => {

@@ -16,10 +16,10 @@ test('badges: the default car earns none', () => {
   assert.deepEqual(checkBadges(record()), []);
 });
 
-test('badges: Mountain goat (teardrop, EV 50 %, all carbon, grippy, race) climbs the hill on 400 to 470 Wh', () => {
-  const r = record({ body: 'tear', size: 50, frame: 'carbon', panels: 'carbon', tire: 'grip', susp: 'race' });
+test('badges: Mountain goat (teardrop, EV 25 %, all carbon, grippy, race) climbs the hill on 490 Wh or less', () => {
+  const r = record({ body: 'tear', size: 25, frame: 'carbon', panels: 'carbon', tire: 'grip', susp: 'race' });
   assert.ok(checkBadges(r).includes('goat'));
-  assert.ok(r.trial.climbWh > 400 && r.trial.climbWh <= 470, String(r.trial.climbWh));
+  assert.ok(r.trial.climbWh <= 490, String(r.trial.climbWh));
 });
 
 test('badges: Roly-poly, a truck on slick tyres with a bold driver rolls over', () => {

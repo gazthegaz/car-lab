@@ -8,7 +8,8 @@ import { st, app } from './state.js';
 import { drawCar, drawWheel } from './draw.js';
 import { setBody } from './bin.js';
 import { radius, wheelOf } from './spec/wheels.js';
-import { HARD, MASS, MATERIAL, CORNER, EDIT, PRESETS } from './tuning.js';
+import { bodyMass } from './spec/body.js';
+import { HARD, CORNER, EDIT, PRESETS } from './tuning.js';
 import { simplify, nearestDot, nearestSegment, addDot, removeDot, moveDot, pushUndo } from './edit.js'; // B19 edit
 import { roundPx } from './builds.js'; // B16 saves
 
@@ -217,7 +218,8 @@ function applySnap(parts) {
   glow = res.moved.length ? { lines: res.moved.map(m => m.line), t: performance.now() } : null;
   let msg = '';
   if (res.moved.length && parts) {
-    const kg = Math.round(MASS.bodyPerArea * (analyze(res.px).area - analyze(st.stroke).area) * MATERIAL[st.panels ?? 'steel'].mul);
+    const kgOf = px => { const b = bodyMass(analyze(px), st.frame ?? 'steel', st.panels ?? 'steel'); return b.interior + b.frameM + b.panelM; };
+    const kg = Math.round(kgOf(res.px) - kgOf(st.stroke));
     msg = moveText(res.moved, hard.wb, kg);
   } else if (res.moved.length) msg = moveText(res.moved, hard.wb);
   else if (parts && lastMoved) msg = 'Everything fits inside your own drawing again.';

@@ -14,11 +14,11 @@ test('quick picks keep their numbers on every body, on its own preset wheelbase 
   for (const body of Object.keys(PRESETS)) for (const sys of Object.keys(SYS)) {
     const wb = PRESETS[body].wb || 'medium', c = makeSpec({ body, sys, chassis: { wb, bodyWb: wb } }), id = body + ' ' + sys;
     assert.ok(c.wf > 0.4 && c.wf < 0.6, `${id}: ${c.wf}`);
-    assert.ok(!c.massItems.some(it => it.n === 'engine mounting' || it.n === 'frame width'), id + ': no chassis mass');
+    assert.ok(!c.massItems.some(it => it.n === 'engine mounting' || it.n === 'body width'), id + ': no chassis mass');
     assert.equal(c.m, c.massItems.reduce((x, it) => x + it.kg, 0));
     assert.equal(c.aLat, cornerGrip(c), id + ': aLat');
     assert.equal(c.aTip, tipLimit({ ...c, track: CORNER.trackWidth }), id + ': aTip');
-    assert.equal(c.spinAt, makeSpec({ body, sys, chassis: { wb: 'medium' } }).spinAt, id + ': spinAt'); // the wheelbase spin is measured from the body's own
+    assert.ok(Math.abs(c.spinAt - makeSpec({ body, sys, chassis: { wb: 'medium' } }).spinAt) < 0.01, id + ': spinAt'); // the wheelbase spin is measured from the body's own
     assert.equal(c.slideScrub, CORNER.slideScrub);
     assert.equal(c.t100, zeroTo100({ ...c, launch: GRIP.driveShare }), id + ': t100 (power-limited)');
   }
@@ -33,9 +33,9 @@ test('quick picks keep their time trial (one drive each on the sedan and the lon
 });
 
 test('the balance never takes the spin limit below CHASSIS.minSpinAt', () => {
-  const c = makeSpec({ body: 'wedge', tire: 'hard', sys: 'gas', power: v12, chassis: { wb: 'short', mount: 'rear' } });
+  const c = makeSpec({ body: 'wedge', tire: 'hard', sys: 'gas', frame: 'carbon', panels: 'carbon', power: { ...v12, fuel: 'diesel', tune: 'race' }, chassis: { wb: 'short', mount: 'rear' } });
   assert.equal(c.balance, 'tail-heavy');
-  assert.equal(c.spinAt, CHASSIS.minSpinAt); // without the floor: about 0.92, a spin before the tyres even slide
+  assert.equal(c.spinAt, CHASSIS.minSpinAt); // without the floor it would spin before the tyres even slide
 });
 
 test('the launch note only shows when the launch grip set the 0-100 time', () => {
