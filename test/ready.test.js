@@ -1,28 +1,30 @@
-// Ready-made cars (READY in tuning.js): the BMW M3 lands close to the real one, and a real engine's numbers go when you change the engine.
+// Ready-made cars (READY in tuning.js): each lands close to the real car, drives home safely, and wins nothing until a part is changed.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { READY } from '../src/tuning.js';
-import { stateFor } from '../src/builds.js';
+import { READY, UNITS } from '../src/tuning.js';
+import { stateFor, readyKey, toSaved, fromSaved } from '../src/builds.js';
 import { buildSpec, Sim } from '../src/sim.js';
 import { setPart } from '../src/groups/power.js';
 import { DT } from './helpers.js';
 
-const m3 = () => stateFor(READY.m3.car), near = (a, b, tol, what) => assert.ok(Math.abs(a / b - 1) <= tol, `${what}: ${a} against ${b}`);
-
-test('the ready-made M3 loads with every pick kept, and is close to the real car', () => {
-  const s = m3(), c = buildSpec(s);
-  for (const [k, v] of Object.entries(READY.m3.car)) assert.deepEqual(s[k], v, k);
-  near(c.Pmax / 1000, 353, 0.01, 'kW'); near(c.torque, 550, 0.01, 'N·m'); near(c.m, 1780, 0.08, 'kg with a driver'); near(c.t100, 4.2, 0.08, '0-100 s'); near(c.cost, 90000, 0.12, '$');
-  assert.ok(!c.awd, "rear-wheel drive");
+for (const [k, r] of Object.entries(READY)) test(`ready-made: the ${r.n} matches the real one and gets home`, () => {
+  const s = stateFor(r.car), c = buildSpec(s);
+  for (const [f, v] of Object.entries(r.car)) assert.deepEqual(s[f], v, f); // no pick was dropped as unknown
+  const near = (a, b, tol, what) => assert.ok(Math.abs(a / b - 1) <= tol, `${what}: ${a} against ${b}`);
+  near(c.Pmax / 1000 * UNITS.hpPerKW, r.is.hp, 0.01, 'hp'); near(c.m, r.is.kg, 0.02, 'kg'); near(c.t100, r.is.t100, 0.05, '0-100'); near(c.cost, r.is.cost, 0.02, '$'); near(c.Cd, r.is.Cd, 0.03, 'Cd');
+  const d = new Sim(c, Infinity, null, { boldness: 0.85, skill: 0.8 }); while (!d.done) d.step(DT);
+  assert.equal(d.out.kind, 'stopped');
 });
 
-test('the M3 finishes its time trial and stops before the wall', () => {
-  const s = new Sim(buildSpec(m3()), Infinity, null, { boldness: 0.85, skill: 0.8 }); while (!s.done) s.step(DT);
-  assert.equal(s.out.kind, 'stopped');
+test('a ready-made car is spotted after saving, with any paint or driver, until a part changes', () => {
+  const s = stateFor({ ...READY.m3.car, color: '#c8440f', bold: 60 });
+  assert.equal(readyKey(fromSaved(toSaved(s))), 'm3');
+  s.tire = 'slick'; assert.equal(readyKey(s), null); assert.equal(readyKey(stateFor({})), null);
 });
 
-test('a new gearbox keeps the real engine; a new tune goes back to the sums', () => {
-  const s = m3();
+test('a new gearbox keeps the real engine; a new tune goes back to the sums; a new shape loses the real body numbers', () => {
+  const s = stateFor(READY.m3.car), Cd = buildSpec(s).Cd;
   setPart(s, 'gearbox', 'dct7'); assert.equal(buildSpec(s).Pmax, 353000);
   setPart(s, 'tune', 'road'); assert.equal(s.power.rated, undefined); assert.ok(buildSpec(s).Pmax < 353000);
+  s.preset = null; assert.ok(buildSpec(s).Cd > Cd);
 });

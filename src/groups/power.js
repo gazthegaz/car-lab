@@ -16,7 +16,7 @@ const isHybrid = st => type(st) === 'hybrid';
 export function setPart(st, f, v) {
   const p = { ...powerPicks(st), [f]: v };
   delete p.preset; delete p.presetName; delete p.simple;
-  if (['L', 'layout', 'fuel', 'asp', 'tune'].includes(f)) delete p.rated; // a changed engine isn't the real one any more; a new gearbox leaves it alone
+  if (['L', 'layout', 'fuel', 'asp', 'tune', 'motor', 'battery'].includes(f)) delete p.rated; // a changed engine isn't the real one any more; a new gearbox leaves it alone
   if (f === 'L') p.layout = snapLayout(p.L, p.layout);
   st.power = p;
 }

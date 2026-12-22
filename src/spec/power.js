@@ -25,7 +25,7 @@ export function engine(p) {
   const Fna = ENGINE.F2L * Math.pow(L / ENGINE.refL, ENGINE.forceExp) * fu.forceMul * gb.forceMul;
   const boostP = 1 + (as.powerMul - 1) * tu.boostMul, boostF = 1 + (as.forceMul - 1) * tu.boostMul;
   const block = (ENGINE.base + ENGINE.perL * L + ENGINE.perCyl * ly.count) * fu.massMul + ly.mass;
-  const cost = (ENGINE.costBase + ENGINE.costPerL * L + ENGINE.costPerCyl * ly.count + ly.cost + fu.cost + as.cost) * tu.costMul;
+  const cost = p.rated?.cost ?? (ENGINE.costBase + ENGINE.costPerL * L + ENGINE.costPerCyl * ly.count + ly.cost + fu.cost + as.cost) * tu.costMul;
   const R = p.rated, P = R ? R.kW : Pna * boostP, F = R ? R.N * gb.forceMul : Fna * boostF; // rated: a real engine's own numbers (POWER_PRESETS)
   return {
     P, F, Plow: P / boostP, Flow: F / boostF, boostV: as.boostV,
@@ -60,11 +60,11 @@ export function powerUnit(p, size) {
     return { ...h, regen: HYBRID.regen, mot: { P: mo.P, F: mo.F, eff: HYBRID.motorEff, kWh: p.battKWh } };
   }
   if (p.type === 'ev') {
-    const mo = MOTOR[p.motor], b = BATTERY[p.battery], capKWh = EV.cap * size / 100, P = Math.min(mo.P, capKWh * b.cRate);
+    const mo = MOTOR[p.motor], b = BATTERY[p.battery], R = p.rated, cap = R?.kWh ?? EV.cap, capKWh = cap * size / 100, P = Math.min(R?.kW ?? mo.P, capKWh * b.cRate), F = R?.N ?? mo.F; // rated: a real car's own numbers
     return {
-      ...one, P, F: mo.F, T: mo.P * TORQUE.motorNmPerKW, Plow: P, Flow: mo.F, pt: mo.mass, eff: mo.eff * b.effMul, regen: mo.regen * b.regenMul, acc: EV.acc,
-      cap: EV.cap, capKWh, mk: b.mk, storeH: EV.storeH, drive: mo.drive, price: EV.price, motorP: mo.P,
-      costs: [[mo.n, mo.cost], [b.n + ' battery (' + Math.round(capKWh) + ' kWh)', b.costPerKWh * capKWh]],
+      ...one, P, F, T: R?.Nm ?? mo.P * TORQUE.motorNmPerKW, Plow: P, Flow: F, pt: mo.mass, eff: mo.eff * b.effMul, regen: mo.regen * b.regenMul, acc: EV.acc,
+      cap, capKWh, mk: b.mk, storeH: EV.storeH, drive: mo.drive, price: EV.price, motorP: R?.kW ?? mo.P,
+      costs: [[mo.n, R?.cost ?? mo.cost], [b.n + ' battery (' + Math.round(capKWh) + ' kWh)', b.costPerKWh * capKWh]],
     };
   }
   const s = FC_STACK[p.stack], tk = H2_TANK[p.tank], capKWh = FC.cap * size / 100;

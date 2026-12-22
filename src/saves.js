@@ -93,9 +93,9 @@ function render() {
         '<small>' + esc(x.at) + '</small><span class="slotline">' + esc((SYS[s.sys]?.name ?? '') + ' \u00b7 ' + money(c.cost) + ' \u00b7 ' + fmt(c.m) + ' kg') + '</span>' +
         '<div class="slotbtns"><button class="btn" data-act="load" data-i="' + i + '">Load</button><button class="btn ghost" data-act="rename" data-i="' + i + '">Rename</button>' +
         '<button class="btn ghost" data-act="del" data-i="' + i + '">Delete</button>' + '<button class="btn ghost" data-act="compare" data-i="' + i + '">Compare</button>' /* B15 compare */ + (full ? here : '') + '</div></li>';
-    }).join('') + '</ul><h3>Ready-made cars</h3><ul class="slots">' + Object.entries(READY).map(([k, r]) => {
+    }).join('') + '</ul><h3>Ready-made cars</h3><p class="savesmsg">Real cars with their real power, weight and price. They win no trophies or stars until you change a part.</p><ul class="slots">' + Object.entries(READY).map(([k, r]) => {
       const c = buildSpec(ready[k]);
-      return '<li class="slot"><canvas data-ready="' + k + '" aria-hidden="true"></canvas><b class="slotname">' + esc(r.n) + '</b><span class="slotline">' + esc(c.name + ' \u00b7 ' + money(c.cost) + ' \u00b7 ' + fmt(c.m) + ' kg') + '</span>' +
+      return '<li class="slot"><canvas data-ready="' + k + '" aria-hidden="true"></canvas><b class="slotname">' + esc(r.n) + '</b><span class="slotline">' + esc(r.hint + ' ' + fmt(r.is.hp) + ' hp \u00b7 ' + money(c.cost) + ' \u00b7 ' + fmt(c.m) + ' kg') + '</span>' +
         '<div class="slotbtns"><button class="btn" data-act="ready" data-k="' + k + '">Load</button><button class="btn ghost" data-act="readyCompare" data-k="' + k + '">Compare</button></div></li>';
     }).join('') + '</ul>';
   for (const k in READY) picture($('[data-ready="' + k + '"]', dlg), ready[k], ready[k].info);

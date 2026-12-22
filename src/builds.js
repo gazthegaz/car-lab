@@ -7,14 +7,14 @@ import { DEFAULTS } from './state.js';
 import { buildSpec } from './sim.js';
 import { GROUPS, getPath, setPath } from './pages.js';
 import { analyze, presetPx, snap, hardOf } from './body.js';
-import { PRESETS, SYS, SAVES } from './tuning.js';
+import { PRESETS, SYS, SAVES, READY } from './tuning.js';
 import { dropEvDrive } from './spec/chassis.js'; // B21: an electric build never keeps an AWD pick
 
 export const BUILDS_KEY = 'carlab.builds.v1';
 /* worked out from other fields (the outline and its numbers), belong to this visit (the run log, the best time), or are preferences (the page, the sim speed) */
 export const SKIP = ['pts', 'info', 'log', 'best', 'page', 'mult'];
 /* fields whose default may be swapped for null */
-const NULLABLE = ['power', 'wheelC', 'suspC', 'stroke', 'preset'];
+const NULLABLE = ['power', 'wheelC', 'suspC', 'stroke', 'preset', 'real'];
 
 const plain = v => v !== null && typeof v === 'object' && !Array.isArray(v);
 const kind = v => v === null ? 'null' : Array.isArray(v) ? 'array' : typeof v === 'number' ? (Number.isFinite(v) ? 'number' : 'bad') : typeof v;
@@ -94,6 +94,18 @@ export const fromSaved = obj => readBuild(obj).st;
 
 /* DEFAULTS plus a few fields (the same checks as loading), with the body snapped as the app does. Tests and challenges build cars with it. */
 export const stateFor = (partial = {}) => fromSaved({ v: 1, st: partial });
+
+/* ---------- ready-made cars (READY) ---------- */
+
+/* the driver, the paint and the kind of test aren't part of the car */
+const NOT_CAR = ['color', 'bold', 'skill', 'vc', 'mode', 'stroke'];
+const carKey = s => JSON.stringify(Object.keys(DEFAULTS).filter(k => !SKIP.includes(k) && !NOT_CAR.includes(k)).map(k => [k, s[k]]), (k, v) => v && typeof v === 'object' && !Array.isArray(v) ? Object.fromEntries(Object.entries(v).sort()) : v);
+let readyKeys = null; // each ready-made car's picks, worked out once
+/* the ready-made car this is, exactly as it came (its READY key), or null once any part is changed. These win no trophies or stars. */
+export function readyKey(state) {
+  readyKeys ??= Object.keys(READY).map(k => [k, carKey(stateFor(READY[k].car))]);
+  const me = carKey(state); return readyKeys.find(([, x]) => x === me)?.[0] ?? null;
+}
 
 /* ---------- the stored object ---------- */
 

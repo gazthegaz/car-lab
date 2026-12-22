@@ -163,9 +163,9 @@ export const POWER_PRESETS = {
     power: { type: 'ice', fuel: 'gasoline', L: 3.0, layout: 'i6', asp: 'twin', tune: 'sport', gearbox: 'dct7' , mount: 'frontR' } },
   /* A real engine: rated = the numbers from its maker, used in place of the sums below (setting a new size, fuel, cylinders,
      air intake or tune goes back to the sums). kW and Nm: BMW's 473 hp and 406 lb-ft. N: push in first gear, set so a whole M3
-     does 0-100 km/h in about 4.2 s, like the real one. */
+     does 0-100 km/h in about 4.2 s, like the real one. cost: $, set so a whole M3 costs what the real one does. */
   s58: { n: 'BMW M3 straight six', sys: 'gas', hint: 'The real M3 engine: 473 hp and 406 lb\u00b7ft from 3 litres and two turbos, with a 6-speed manual.',
-    power: { type: 'ice', fuel: 'gasoline', L: 3.0, layout: 'i6', asp: 'twin', tune: 'sport', gearbox: 'manual6', mount: 'frontR', rated: { kW: 353, Nm: 550, N: 14000 } } },
+    power: { type: 'ice', fuel: 'gasoline', L: 3.0, layout: 'i6', asp: 'twin', tune: 'sport', gearbox: 'manual6', mount: 'frontR', rated: { kW: 353, Nm: 550, N: 17100, cost: 56500 } } },
   diesel4: { n: 'Diesel 4', sys: 'gas', hint: 'A 2 litre diesel: strong push low down and very thrifty.',
     power: { type: 'ice', fuel: 'diesel', L: 2.0, layout: 'i4', asp: 'turboS', tune: 'road', gearbox: 'auto8' , mount: 'frontF' } },
   f1_2014: { n: 'F1 2014-style hybrid', sys: 'hyb', hint: 'F1 from 2014 to 2025: a 1.6 L V6 turbo race engine does most of the work, with a 120 kW motor.',
@@ -260,6 +260,7 @@ export const GEARBOX = {
   manual6: { n: '6-speed manual', mass: 30, forceMul: 1.05, effMul: 1.0, shifts: 2, shiftTime: 0.3, cost: 1800, hint: 'One more gear than the 5-speed, so the engine stays in its happy zone. You still do the shifting!' },
   auto8: { n: '8-speed automatic', mass: 45, forceMul: 1.1, effMul: 0.97, shifts: 3, shiftTime: 0.2, cost: 3000, hint: 'A short first gear for a strong start. Heavy, and its oil pump costs a little energy.' },
   dct7: { n: '7-speed twin-clutch', mass: 35, forceMul: 1.05, effMul: 0.99, shifts: 3, shiftTime: 0.03, cost: 4500, hint: 'Two clutches take turns, so it shifts in a blink. Expensive.' },
+  cvt: { n: 'CVT (no steps)', mass: 35, forceMul: 1.0, effMul: 0.94, shifts: 0, shiftTime: 0, cost: 1500, hint: 'A belt between two cones that change size, so there are no gear steps. Smooth and cheap, but the belt wastes some energy.' },
   ecvt: { n: 'e-CVT (hybrids only)', mass: 15, forceMul: 1.0, effMul: 1.0, shifts: 0, shiftTime: 0, cost: 2000, hybridOnly: true, hint: 'No gears at all: the motor and engine share the work smoothly.' },
 };
 
@@ -377,10 +378,14 @@ export const PRESETS = {
   sedan: { n: 'Sedan', p: [[0.1, 0.25], [0.4, 0.05], [4.0, 0.05], [4.4, 0.25], [4.4, 0.5], [3.5, 0.78], [2.85, 1.33], [1.7, 1.38], [0.8, 1.0], [0.1, 0.8]] },
   // the BMW M3 (2021 to 2027): 4.79 m long and 1.43 m tall
   sports: { n: 'Sports sedan', wb: 'long', p: [[0.02, 0.35], [0.12, 0.12], [0.35, 0], [4.45, 0], [4.7, 0.08], [4.79, 0.3], [4.68, 0.52], [4.3, 0.66], [3.45, 0.8], [2.65, 1.18], [2.3, 1.23], [1.85, 1.22], [1.4, 1.14], [0.7, 0.88], [0.1, 0.86], [0, 0.65]] },
+  // a small five-door: short nose, tall cabin, chopped tail
+  hatch: { n: 'Hatchback', wb: 'short', p: [[0, 0.3], [0.1, 0.05], [0.3, 0], [3.55, 0], [3.75, 0.1], [3.8, 0.35], [3.68, 0.58], [3.05, 0.8], [2.4, 1.28], [1.9, 1.32], [0.6, 1.24], [0.2, 0.8], [0.02, 0.66]] },
   brick: { n: 'Brick', p: [[0, 0], [4, 0], [4, 1.4], [0, 1.4]] },
   // B13b: a mid-engine wedge with a cabin bubble, tall enough for a seated driver (the old flat wedge had no room for one)
   wedge: { n: 'Wedge', p: [[0, 0], [4.4, 0], [4.4, 0.3], [3.3, 0.6], [2.7, 1.22], [1.9, 1.25], [0, 0.95]] },
   tear: { n: 'Teardrop', p: [[0, 0.5], [0.9, 0.22], [1.9, 0.05], [2.8, 0], [3.6, 0.02], [4.3, 0.12], [4.8, 0.3], [4.85, 0.5], [4.5, 0.8], [3.9, 1.15], [3.1, 1.35], [2.3, 1.38], [1.5, 1.15], [0.7, 0.85], [0.2, 0.62]] },
+  // a cab in the middle and an open bed at the back
+  pickup: { n: 'Pickup', wb: 'long', p: [[0, 0.15], [0.15, 0], [5.4, 0], [5.55, 0.15], [5.6, 0.7], [5.45, 0.95], [4.3, 1.08], [3.75, 1.62], [3.5, 1.7], [2.3, 1.7], [2.05, 1.62], [1.95, 1.05], [0.03, 1.05]] },
   truck: { n: 'Truck', wb: 'long', p: [[0, 0], [5.6, 0], [5.6, 0.9], [5.2, 1.0], [4.6, 1.05], [4.5, 1.9], [0, 1.9]] }
 };
 
@@ -1171,15 +1176,52 @@ export const CHASE = {
 };
 
 /* ---------- Ready-made cars (in "My cars") ----------
-   A real car as a whole set of picks. car: any of the picks in src/state.js; the rest stay as the app starts.
-   Your paint, driver and test choices stay as they are. */
+   Real cars, each a whole set of picks. They win no trophies or stars until a part is changed.
+   is: the real car: horsepower, kg with a 75 kg driver, seconds from 0 to 100 km/h, drag (Cd) and US price, $. Power and most prices are the
+       makers' own; the weights, times and drag are published or typical figures, so treat them as "about".
+   car: the picks (see src/state.js); anything left out stays as the app starts. Your paint, driver and test choices stay as they are.
+   power.rated: the real engine's or motor's own numbers instead of the lab's sums. kW, Nm: its power and twist. kWh: a full battery.
+       N (first-gear push) and cost ($) are set so the whole car matches the real one's 0-100 and price.
+   real: what the lab's simple body sums miss, for this body only: kg of extra parts (minus = lighter), drag times CdMul, and $ on the cabin. */
 export const READY = {
-  m3: { n: 'BMW M3 manual (2027)', // the real one: rear-wheel drive, 473 hp, about 1,780 kg with a driver, 0-100 km/h in about 4.2 s. The lab's is about 5 % lighter
-    car: {
-      preset: 'sports', sys: 'gas', size: 100, power: { ...POWER_PRESETS.s58.power, preset: 's58', presetName: POWER_PRESETS.s58.n },
-      chassis: { wb: 'long', track: 'normal', mount: null, bodyWb: 'long', drive: null },
-      wheelC: { rim: 19, width: 275, aspect: 35, mat: 'alloy' }, tire: 'grip', brake: 'big',
-      suspC: { type: 'parts', springs: 'medium', dampers: 'active', bars: 'thin', height: 'std', stiff: SUSP_CUSTOM.stiff, drop: SUSP_CUSTOM.drop, firm: SUSP_CUSTOM.firm },
-      frame: 'steel', panels: 'steel', wing: 'lip', aero: ['tray'], esc: ['on'], comfort: ['ac', 'luxury', 'quiet'],
-    } },
+  m3: { n: 'BMW M3 manual (2027)', hint: 'Rear-wheel drive, 6-speed manual.', is: { hp: 473, kg: 1780, t100: 4.2, Cd: 0.33, cost: 90000 },
+    car: { preset: 'sports', sys: 'gas', size: 100, real: { body: 'sports', kg: 108, CdMul: 0.64 },
+      power: { ...POWER_PRESETS.s58.power, preset: 's58', presetName: POWER_PRESETS.s58.n },
+      chassis: { wb: 'long', track: 'normal', mount: null, bodyWb: 'long', drive: null }, wheelC: { rim: 19, width: 275, aspect: 35, mat: 'alloy' }, tire: 'grip', brake: 'big', suspC: { type: 'parts', springs: 'medium', dampers: 'active', bars: 'thin', height: 'std', stiff: 5, drop: 0.03, firm: 'soft' }, frame: 'steel', panels: 'steel', wing: 'lip', aero: [], esc: ['on'], comfort: ['ac', 'luxury', 'quiet'] } },
+  gts: { n: 'McLaren GTS (2026)', hint: 'A mid-engine supercar.', is: { hp: 626, kg: 1595, t100: 3.2, Cd: 0.35, cost: 229900 },
+    car: { preset: 'wedge', sys: 'gas', size: 100, real: { body: 'wedge', kg: 389, CdMul: 0.58 },
+      power: { type: 'ice', fuel: 'gasoline', L: 4, layout: 'v8', asp: 'twin', tune: 'road', gearbox: 'dct7', mount: 'mid', preset: 'real', presetName: 'McLaren V8 twin turbo', rated: { kW: 467, Nm: 630, N: 14500, cost: 154500 } },
+      chassis: { wb: 'medium', track: 'wide', mount: null, bodyWb: 'medium', drive: null }, wheelC: { rim: 20, width: 305, aspect: 30, mat: 'forged' }, tire: 'grip', brake: 'ceramic', susp: 'race', frame: 'carbon', panels: 'alu', wing: 'lip', aero: [], esc: ['on'], comfort: ['ac'] } },
+  vette: { n: 'Chevrolet Corvette (2026)', hint: 'Mid engine, V8.', is: { hp: 490, kg: 1725, t100: 3.3, Cd: 0.32, cost: 79000 },
+    car: { preset: 'wedge', sys: 'gas', size: 100, real: { body: 'wedge', kg: 341, CdMul: 0.53 },
+      power: { type: 'ice', fuel: 'gasoline', L: 6.2, layout: 'v8', asp: 'na', tune: 'road', gearbox: 'dct7', mount: 'mid', preset: 'real', presetName: 'Corvette 6.2 L V8', rated: { kW: 365, Nm: 630, N: 14900, cost: 30800 } },
+      chassis: { wb: 'medium', track: 'wide', mount: null, bodyWb: 'medium', drive: null }, wheelC: { rim: 20, width: 305, aspect: 30, mat: 'alloy' }, tire: 'grip', brake: 'big', susp: 'sport', frame: 'alu', panels: 'glass', wing: 'lip', aero: [], esc: ['on'], comfort: ['ac'] } },
+  mustang: { n: 'Ford Mustang GT manual (2026)', hint: 'An American muscle car.', is: { hp: 480, kg: 1772, t100: 5, Cd: 0.36, cost: 51000 },
+    car: { preset: 'sports', sys: 'gas', size: 100, real: { body: 'sports', kg: 229, CdMul: 0.69 },
+      power: { type: 'ice', fuel: 'gasoline', L: 5, layout: 'v8', asp: 'na', tune: 'road', gearbox: 'manual6', mount: 'frontR', preset: 'real', presetName: 'Mustang 5.0 L V8', rated: { kW: 358, Nm: 563, N: 11100, cost: 24900 } },
+      chassis: { wb: 'medium', track: 'normal', mount: null, bodyWb: 'medium', drive: null }, wheelC: { rim: 19, width: 275, aspect: 40, mat: 'alloy' }, tire: 'grip', brake: 'big', susp: 'sport', frame: 'steel', panels: 'steel', wing: 'none', aero: [], esc: ['on'], comfort: ['ac'] } },
+  camry: { n: 'Toyota Camry hybrid (2026)', hint: 'An everyday family car.', is: { hp: 225, kg: 1640, t100: 7.5, Cd: 0.27, cost: 30000 },
+    car: { preset: 'sedan', sys: 'hyb', size: 100, real: { body: 'sedan', kg: 232, CdMul: 0.59 },
+      power: { type: 'hybrid', fuel: 'gasoline', L: 2.5, layout: 'i4', asp: 'na', tune: 'road', gearbox: 'ecvt', mount: 'frontF', preset: 'real', presetName: 'Camry 2.5 L hybrid', rated: { kW: 137, Nm: 221, N: 4300, cost: 3300 }, motorKW: 31, battKWh: 1 },
+      chassis: { wb: 'medium', track: 'normal', mount: null, bodyWb: 'medium', drive: null }, wheelC: { rim: 17, width: 205, aspect: 65, mat: 'alloy' }, tire: 'allseason', brake: 'disc', susp: 'soft', frame: 'hss', panels: 'steel', wing: 'none', aero: [], esc: ['on'], comfort: ['ac', 'quiet'] } },
+  prius: { n: 'Toyota Prius (2026)', hint: 'The famous fuel saver.', is: { hp: 194, kg: 1480, t100: 7.6, Cd: 0.27, cost: 28550 },
+    car: { preset: 'tear', sys: 'hyb', size: 100, real: { body: 'tear', kg: 68, CdMul: 1.16 },
+      power: { type: 'hybrid', fuel: 'gasoline', L: 2, layout: 'i4', asp: 'na', tune: 'road', gearbox: 'ecvt', mount: 'frontF', preset: 'real', presetName: 'Prius 2.0 L hybrid', rated: { kW: 112, Nm: 188, N: 3500, cost: 2400 }, motorKW: 33, battKWh: 1 },
+      chassis: { wb: 'medium', track: 'normal', mount: null, bodyWb: 'medium', drive: null }, wheelC: { rim: 17, width: 195, aspect: 60, mat: 'alloy' }, tire: 'allseason', brake: 'disc', susp: 'soft', frame: 'hss', panels: 'steel', wing: 'none', aero: [], esc: ['on'], comfort: ['ac'] } },
+  model3: { n: 'Tesla Model 3 (2026)', hint: 'A rear-drive electric car.', is: { hp: 260, kg: 1823, t100: 5.2, Cd: 0.22, cost: 42500 },
+    car: { preset: 'sedan', sys: 'ev', size: 100, real: { body: 'sedan', kg: 138, CdMul: 0.46 },
+      power: { type: 'ev', motor: 'perf', battery: 'nmc', preset: 'real', presetName: 'Model 3 motor', rated: { kW: 194, Nm: 350, N: 11200, cost: 11500, kWh: 78 } },
+      chassis: { wb: 'medium', track: 'normal', mount: null, bodyWb: 'medium', drive: null }, wheelC: { rim: 18, width: 245, aspect: 45, mat: 'alloy' }, tire: 'std', brake: 'disc', susp: 'sport', frame: 'hss', panels: 'steel', wing: 'none', aero: [], esc: ['on'], comfort: ['ac', 'quiet'] } },
+  r1t: { n: 'Rivian R1T (2026)', hint: 'An electric adventure truck.', is: { hp: 665, kg: 3175, t100: 3.6, Cd: 0.3, cost: 80000 },
+    car: { preset: 'pickup', sys: 'ev', size: 100, real: { body: 'pickup', kg: 1036, CdMul: 0.43 },
+      power: { type: 'ev', motor: 'dual', battery: 'nmc', preset: 'real', presetName: 'Rivian twin motors', rated: { kW: 496, Nm: 1124, N: 32000, cost: 28500, kWh: 109 } },
+      chassis: { wb: 'long', track: 'wide', mount: null, bodyWb: 'long', drive: null }, wheelC: { rim: 21, width: 275, aspect: 55, mat: 'alloy' }, tire: 'std', brake: 'big', susp: 'sport', suspC: { type: 'air', springs: 'medium', dampers: 'sport', bars: 'none', height: 'std', stiff: 5, drop: 0.03, firm: 'soft' }, frame: 'steel', panels: 'alu', wing: 'none', aero: ['tray'], esc: ['on'], comfort: ['ac', 'quiet'] } },
+  f150: { n: 'Ford F-150 V8 4x4 (2026)', hint: 'A big pickup truck.', is: { hp: 400, kg: 2295, t100: 6.5, Cd: 0.4, cost: 55000 },
+    car: { preset: 'pickup', sys: 'gas', size: 100, real: { body: 'pickup', kg: 556, CdMul: 0.54 },
+      power: { type: 'ice', fuel: 'gasoline', L: 5, layout: 'v8', asp: 'na', tune: 'road', gearbox: 'auto8', mount: 'frontR', preset: 'real', presetName: 'F-150 5.0 L V8', rated: { kW: 298, Nm: 556, N: 10200, cost: 20300 } },
+      chassis: { wb: 'long', track: 'wide', mount: null, bodyWb: 'long', drive: 'all' }, wheelC: { rim: 18, width: 275, aspect: 65, mat: 'alloy' }, tire: 'allseason', brake: 'disc', susp: 'soft', frame: 'steel', panels: 'alu', wing: 'none', aero: [], esc: ['on'], comfort: ['ac'] } },
+  mirage: { n: 'Mitsubishi Mirage (2024)', hint: 'A tiny, cheap city car.', is: { hp: 78, kg: 1020, t100: 12, Cd: 0.28, cost: 16700 },
+    car: { preset: 'hatch', sys: 'gas', size: 100, real: { body: 'hatch', kg: -218, CdMul: 0.47, cost: -3100 },
+      power: { type: 'ice', fuel: 'gasoline', L: 1.2, layout: 'i3', asp: 'na', tune: 'road', gearbox: 'cvt', mount: 'frontF', preset: 'real', presetName: 'Mirage 1.2 L', rated: { kW: 58, Nm: 100, N: 2600, cost: 1500 } },
+      chassis: { wb: 'short', track: 'narrow', mount: null, bodyWb: 'short', drive: null }, wheelC: { rim: 14, width: 175, aspect: 65, mat: 'steel' }, tire: 'hard', brake: 'drum', susp: 'soft', frame: 'steel', panels: 'steel', wing: 'none', aero: [], esc: ['on'], comfort: ['ac'] } },
 };

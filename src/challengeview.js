@@ -8,6 +8,7 @@ import { $, fmt } from './dom.js';
 import { money, theCorner } from './report.js';
 import { PAGES } from './pages.js';
 import { applyBuild, saveNow } from './saves.js';
+import { readyKey } from './builds.js';
 import { byId, checkChallenge, labCost, sayOf, record, loadChallenges, saveChallenges } from './challenges.js';
 
 let saved = loadChallenges(); // { active, done }, read once at start
@@ -82,7 +83,7 @@ const ENDS = { rolled: o => 'Rolled over in ' + theCorner(o.corner), spun: o => 
 
 /* s: the finished Sim (its out.card set). The result card for the active challenge, or '' when none is active. */
 export function challengeResult(s) {
-  const ch = byId(saved.active); if (!ch) return '';
+  const ch = byId(saved.active); if (!ch || readyKey(st)) return ''; // a ready-made car wins no stars (the trophies' note says so)
   const o = s.out, r = { c: s.c, cruise: o.card.tests.cruise, trial: o.card.tests.trial, card: o.card, run: o,
     st: { ...st, log: null, bold: Math.round(s.drv.boldness * 100), skill: Math.round(s.drv.skill * 100) }, lab: labCost() };
   const res = checkChallenge(ch, r), was = saved.done[ch.id] ?? null;

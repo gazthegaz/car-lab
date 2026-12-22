@@ -3,10 +3,12 @@
 // icon buttons; tapping one says its name and when you earned it, or its hint. renderShelf() draws it; shelfOpened() draws it,
 // then forgets the "new" dots (called when the sheet opens on a phone); shelfSeen() clears the dots now, when wide (called on each page change).
 // Badge data: BADGES in tuning.js.
-import { BADGES, GRADES, SCREEN } from './tuning.js';
+import { BADGES, GRADES, SCREEN, READY } from './tuning.js';
 import { checkBadges, newBadges, loadBadges, saveBadges } from './badges.js';
 import { money } from './report.js';
 import { $ } from './dom.js';
+import { st } from './state.js';
+import { readyKey } from './builds.js';
 
 let saved = loadBadges();   // { id: { at, car } }, read once at start
 const fresh = new Set();    // ids earned since the trophies were last seen (they get a dot)
@@ -23,6 +25,8 @@ const barDot = () => $('#sumBar')?.classList.toggle('newb', fresh.size > 0);
 
 /* After a run (s: the finished Sim, its out.card set): save any new badges and return the banner, or '' */
 export function awardBadges(s) {
+  const k = readyKey(st);
+  if (k) return '<p class="note">No trophies or stars for the ' + esc(READY[k].n) + ' as it comes: somebody else designed it! Change a part to make it your own.</p>';
   const o = s.out, r = { c: s.c, cruise: o.card.tests.cruise, trial: o.card.tests.trial, card: o.card, run: o };
   const won = newBadges(checkBadges(r), saved);
   if (!won.length) return '';
