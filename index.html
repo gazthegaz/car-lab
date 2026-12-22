@@ -30,9 +30,17 @@
     <div class="view" id="page-body" role="tabpanel" aria-labelledby="tab-body" hidden>
       <canvas id="cs" class="draw" tabindex="0" aria-label="Drawing area. Arrow keys move the selected dot, Delete removes it, comma and full stop pick the previous or next dot."></canvas><!-- B19 edit: focusable -->
       <p class="note turn-tip">Tip: turn your phone sideways for a bigger drawing area.</p>
+      <div class="body3d"><!-- the 3D car, next to the controls when there's room -->
+        <div>
+          <canvas id="c3" class="car3d" tabindex="0" role="img" aria-label="Your car in 3D. Drag, or use the arrow keys, to turn it."></canvas>
+          <p class="note"><b>Your car in 3D.</b> Drag it to turn it. It’s worked out from your side drawing, just for looks.</p>
+        </div>
+        <div>
       <div class="bar" id="presets"><span class="lbl">Start from</span><button class="btn ghost undo-body" id="undoBody" disabled>↶ Undo</button><!-- B19 edit --></div>
       <div class="bar" id="colors"><span class="lbl">Paint</span></div>
       <p class="note" id="sketchNote" aria-live="polite"><b>Draw with the mouse or your finger.</b> Press, drag around the outline of a car side view, and let go. The nose is on the right. The line closes itself and the wheels are added for you.</p>
+        </div>
+      </div>
     </div>
     <div class="view" id="page-materials" role="tabpanel" aria-labelledby="tab-materials" hidden></div>
     <div class="view" id="page-aero" role="tabpanel" aria-labelledby="tab-aero" hidden></div>

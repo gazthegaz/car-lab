@@ -315,6 +315,14 @@ function drawDots(x, px, snapped) {
   x.restore();
 }
 
+/* the body as it looks right now, for the 3D view: while a dot is dragged, the snapped line so far */
+let liveFrom = null, live = null;
+export function liveInfo() {
+  if (!drag || !preview) return st.info;
+  if (preview !== liveFrom) { liveFrom = preview; live = analyze(preview, hardFor().axlesPx); }
+  return live;
+}
+
 export function drawSketch() {
   const x = xs, bg = cssv('--cv'), grid = cssv('--cv-grid'), ink = cssv('--cv-ink');
   x.fillStyle = bg; x.fillRect(0, 0, 760, 340);

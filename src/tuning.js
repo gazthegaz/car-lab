@@ -1093,3 +1093,38 @@ export const COURSE_NOTES = {
 export const PACE = {
   maxSteps: 20000, // most extra sim steps one course may take in one frame (a stuck car can't freeze the page)
 };
+
+/* The 3D car on the Body page. The kid draws a side view; these numbers guess the rest:
+   how round it is, where the windows start, and how the little picture is drawn. Looks only: none of them change the physics. */
+export const CAR3D = {
+  // the shape, m unless it says otherwise
+  slice: 0.1,          // the body is cut into slices this long, like a loaf of bread
+  belt: 0.6,           // share of the body's height where the windows start
+  roofWidth: 0.76,     // the roof is this share of the body's width (the sides lean in above the windows' bottom edge)
+  sill: 0.25,          // below this height the sides tuck in a little...
+  tuck: 0.06,          // ...by up to this share of the width
+  edge: 0.06,          // rounding along the top and bottom edges
+  endRound: 0.7,       // how far from the nose and the tail the car starts to get narrower
+  noseTaper: 0.22,     // how much narrower the very front is (0.22 = 22 %)
+  tailTaper: 0.1,      // and the very back
+  glassSlope: 0.3,     // a roof line steeper than this, above the windows' bottom edge, is a windscreen
+  glassBack: 1.5,      // windows reach this far behind the driver
+  pillar: 0.45,        // the post between the windows is this far behind the driver's hips
+  archGap: 0.06,       // dark gap around each wheel
+  wheelOut: 0.02,      // the wheels stick out this far
+  wheelSides: 18,      // a wheel is drawn with this many straight edges
+  // the picture
+  w: 320, h: 144,      // px, small on purpose: big chunky dots like an old games console
+  shades: 7,           // how many steps from dark to light
+  dark: 0.58,          // brightness of a face turned right away from the lamp (1 = full)
+  light: [-0.3, 0.8, 0.65], // where the lamp is, seen from the camera: left, up, towards you
+  camDist: 11,         // m, camera to car
+  pxPerM: 56,          // px for 1 m at the car (smaller if the car wouldn't fit)
+  yaw: 0.65, pitch: 0.3, // radians, the first view: from the front corner, a little from above
+  pitchMin: 0.05, pitchMax: 1.2, // radians, how low and how high you can look from
+  spin: 0.35,          // radians a second, the slow turn before you touch it
+  dragTurn: 0.01,      // radians for each px you drag
+  keyTurn: 0.15,       // radians for each arrow key press
+  // paint for the parts that aren't body colour
+  glass: '#2a4658', tyre: '#1b2329', rim: '#b8c3cc', spoke: '#59656f', trim: '#20282e', head: '#fff3c4', tail: '#d33a2c', line: '#0a141c',
+};

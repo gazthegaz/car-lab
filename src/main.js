@@ -5,6 +5,7 @@ import { Sim } from './sim.js';
 import { $, $$, hi } from './dom.js';
 import { st, app, spec, driver } from './state.js';
 import { drawSketch, setStroke, pushOutline } from './sketch.js'; // B19 edit: pushOutline
+import { drawView3d } from './view3d.js'; // the 3D car on the Body page
 import { drawTunnel } from './tunnel.js';
 import { drawDrive } from './drive.js';
 import { drawTrace, pickGhosts } from './trace.js';
@@ -113,7 +114,7 @@ function frame(now) {
     updateHud();
   }
   const view = (pageOf(st.page) || {}).view; // only the visible page's canvas is drawn
-  if (view === 'sketch') drawSketch();
+  if (view === 'sketch') { drawSketch(); drawView3d(dt); }
   else if (view === 'tunnel') drawTunnel(dt);
   else if (view === 'drive') { drawDrive(); const g = pickGhosts(app.sim, st.log, st.mode); drawTrace(xtr, app.sim, g.ghost, g.best); }
   requestAnimationFrame(frame);

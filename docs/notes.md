@@ -73,3 +73,4 @@ Builds Car Lab for their kids, and maybe later other kids, as edutainment about 
 - B01b (split the code), 2026-12-19. Contracts are in README. Later: the Race tune note quotes the whole engine's cost.
 - B01c (hybrid fixes), 2026-12-19, ebd42f6. Hybrid battery C-rate 320. Later: the spec sheet doesn't show the C-rate cap on power and 0–100 for tiny-battery hybrids.
 - 2026-12-19: B22 (tyre load everywhere) and B23 (three courses at once) merged. Author to judge: Endurance 20 km vs 35 km (decided: 36 km, 9 laps), the Big V8 stops 1 m from the wall on Endurance, x4 Endurance takes about 2.4 min.
+- 2026-12-22: the 3D car on the Body page (step 1 of the author's "16-bit faux 3D" idea), worked out from the side drawing. Next, step 2: a chase view of the time trial on the Hill circuit using the same car (a Side / Chase switch). Author to judge: does the guessed shape look like the kid's car; window height, roof width and light are in CAR3D.
